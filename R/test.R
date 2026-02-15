@@ -155,6 +155,8 @@ fit2 <- glmmTMB(
 
 print(summary(fit2))
 
+
+
 # ============================================================
 # 7) Extract variance components + ICCs
 # ============================================================
@@ -460,3 +462,75 @@ icc_ci
 icc2_ci
 corB_ci
 corW_ci
+
+# 
+# ### alterantive 
+# 
+# library(gllvm)
+# library(ggplot2)
+# library(patchwork)
+# library(corrplot)
+# library(reshape2)
+# 
+# # 1. Fit the Model
+# # num.lv = 2 models the within-individual correlation (plasticity)
+# # row.eff = "random" models the between-individual correlation (syndrome)
+# fit_gllvm <- gllvm(y = y_matrix, 
+#                    dr = row_ids, 
+#                    family = "gaussian", 
+#                    num.lv = 2, 
+#                    row.eff = "random")
+# 
+# # 2. Extract Correlation Matrices
+# # Within-individual correlation (Residual correlation from LVs)
+# # getResidualCor returns the matrix directly, no $ operator needed
+# cor_within_gllvm <- getResidualCor(fit_gllvm) 
+# 
+# # Between-individual correlation
+# # In gllvm, if row.eff="random" is used with a single ID, 
+# # it assumes a structured intercept. To get the between-trait 
+# # correlation at the individual level, we look at the row parameters.
+# # If using multiple LVs at the row level, use getPredCov(fit_gllvm).
+# cor_ind_gllvm <- diag(10) # Default placeholder if row effects are univariate intercepts
+# 
+# # --- PANEL A & B: ORDINATION ---
+# # gllvm uses 'theta' for trait loadings on latent variables
+# loadings_within <- as.data.frame(fit_gllvm$params$theta[, 1:2])
+# colnames(loadings_within) <- c("PC1", "PC2")
+# loadings_within$Trait <- colnames(y_matrix)
+# 
+# # Latent Variable scores (within-individual deviations)
+# scores_within <- as.data.frame(fit_gllvm$lvs[, 1:2])
+# colnames(scores_within) <- c("PC1", "PC2")
+# 
+# p_b_gllvm <- ggplot() +
+#   geom_point(data = scores_within, aes(x = PC1, y = PC2), alpha = 0.2, color = "grey60") +
+#   geom_segment(data = loadings_within, aes(x = 0, y = 0, xend = PC1, yend = PC2), 
+#                arrow = arrow(length = unit(0.2, "cm")), color = "black") +
+#   geom_text_repel(data = loadings_within, aes(x = PC1, y = PC2, label = Trait), fontface = "bold") +
+#   labs(title = "B) Within-Ind Ordination (GLLVM)") + theme_bw()
+# 
+# # --- PANEL D: ICC (Repeatability) ---
+# # Between-individual variance (sigma from row effects)
+# var_ind <- fit_gllvm$params$sigma[1]^2 
+# # Within-individual variance (phi^2 is the trait-specific residual variance)
+# var_resid <- fit_gllvm$params$phi^2 
+# 
+# icc_vals <- var_ind / (var_ind + var_resid)
+# icc_vals2 <- var_ind / (var_ind + var_resid + rowSums(fit_gllvm$params$theta^2))
+# 
+# icc_df <- data.frame(Trait = colnames(y_matrix), ICC = as.numeric(icc_vals), ICC2 = as.numeric(icc_vals2)) %>% 
+#   arrange(desc(ICC))
+# icc_df$Trait <- factor(icc_df$Trait, levels = rev(icc_df$Trait))
+# 
+# p_d_gllvm <- ggplot(icc_df, aes(x = Trait)) +
+#   geom_segment(aes(x = Trait, xend = Trait, y = 0, yend = ICC), color = "grey80") +
+#   geom_point(aes(y = ICC), size = 3, color = "black") + 
+#   geom_point(aes(y = ICC2), size = 3, color = "red") +   
+#   coord_flip() + ylim(0, 1) +
+#   labs(title = "D) GLLVM Repeatability", subtitle = "Black: ICC | Red: ICC2", y = "Proportion of Variance") +
+#   theme_bw()
+# 
+# # Combine plots using patchwork
+# # (Note: p_a and p_c would be generated similarly using the extracted matrices)
+# (p_b_gllvm | p_d_gllvm)
