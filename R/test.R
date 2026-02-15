@@ -155,6 +155,79 @@ fit2 <- glmmTMB(
 
 print(summary(fit2))
 
+#########################
+# checking what d to take
+#########################
+
+# Function to check all combinations of d for between and within levels
+check_dimensions_grid <- function(df_long, d_max = 4) {
+  # Create a grid of all combinations
+  d_grid <- expand.grid(d_between = 1:d_max, d_within = 1:d_max)
+  results_list <- list()
+  
+  for(i in 1:nrow(d_grid)) {
+    db <- d_grid$d_between[i]
+    dw <- d_grid$d_within[i]
+    
+    message(sprintf("Fitting: Between-d = %d, Within-d = %d", db, dw))
+    
+    fit_d <- try(glmmTMB(
+      value ~ 0 + trait +
+        rr(0 + trait | ID,     d = db) +
+        rr(0 + trait | obs_ID, d = dw),
+      dispformula = ~ 0 + trait,
+      data = df_long,
+      REML = FALSE, # Use ML for AIC comparison of different fixed/random structures
+      control = glmmTMBControl(optCtrl = list(iter.max = 1e4, eval.max = 1e4))
+    ), silent = TRUE)
+    
+    if(!inherits(fit_d, "try-error")) {
+      results_list[[i]] <- data.frame(
+        d_between = db, 
+        d_within = dw, 
+        AIC = AIC(fit_d),
+        BIC = BIC(fit_d),
+        converged = TRUE
+      )
+    } else {
+      results_list[[i]] <- data.frame(
+        d_between = db, d_within = dw, AIC = NA, BIC = NA, converged = FALSE
+      )
+    }
+  }
+  
+  return(do.call(rbind, results_list))
+}
+
+# Run the grid search
+d_results <- check_dimensions_grid(df_long, d_max = 4)
+
+# Find the best combination (lowest AIC)
+best_model <- d_results[which.min(d_results$AIC), ]
+print(d_results)
+print(best_model)
+
+# > print(d_results)
+# d_between d_within      AIC      BIC converged
+# 1          1        1 13445.96 13706.65      TRUE
+# 2          2        1 13085.13 13404.47      TRUE
+# 3          3        1 12861.84 13233.32      TRUE
+# 4          4        1       NA       NA      TRUE
+# 5          1        2 13440.95 13760.29      TRUE
+# 6          2        2 13083.11 13461.11      TRUE
+# 7          3        2       NA       NA      TRUE
+# 8          4        2       NA       NA      TRUE
+# 9          1        3       NA       NA      TRUE
+# 10         2        3       NA       NA      TRUE
+# 11         3        3 12852.00 13334.28      TRUE
+# 12         4        3       NA       NA      TRUE
+# 13         1        4       NA       NA      TRUE
+# 14         2        4       NA       NA      TRUE
+# 15         3        4       NA       NA      TRUE
+# 16         4        4       NA       NA      TRUE
+# > print(best_model)
+# d_between d_within   AIC      BIC converged
+# 11         3        3 12852 13334.28      TRUE
 
 
 # ============================================================
