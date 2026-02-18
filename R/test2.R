@@ -141,9 +141,23 @@ df_long <- df %>%
 # 6) Fit rr() model with trait-specific residual SDs
 #    - add a robust optimizer control so it converges
 # ============================================================
+fit2 <- glmmTMB(
+  value ~ 0 + trait +
+    rr(0 + trait | ID,     d = 2) + diag(0 + trait|ID) + 
+   rr(0 + trait | obs_ID, d = 2) + diag(0 + trait|obs_ID),
+  dispformula = ~ 0,
+  data = df_long,
+  #REML = FALSE,
+  control = glmmTMBControl(
+    optCtrl = list(iter.max = 1e5, eval.max = 1e5)
+  )
+)
+
+print(summary(fit2))
+
 fit3 <- glmmTMB(
   value ~ 0 + trait +
-    rr(0 + trait | ID,     d = 3) +
+    rr(0 + trait | ID,     d = 3) + 
     rr(0 + trait | obs_ID, d = 3),
   dispformula = ~ 0 + trait,
   data = df_long,
@@ -154,6 +168,103 @@ fit3 <- glmmTMB(
 )
 
 print(summary(fit3))
+
+
+fit2b <- glmmTMB(
+  value ~ 0 + trait +
+    rr(0 + trait | ID,     d = 2) + diag(0 + trait|ID), #+ 
+    #rr(0 + trait | obs_ID, d = 3),
+  dispformula = ~ 0 + trait,
+  data = df_long,
+  #REML = FALSE,
+  control = glmmTMBControl(
+    optCtrl = list(iter.max = 1e5, eval.max = 1e5)
+  )
+)
+
+print(summary(fit2b))
+
+####
+
+# =========================================
+# TRUE correlations + comparison to fit2
+# =========================================
+library(glmmTMB)
+
+# safe cov2cor
+cov2cor_safe <- function(S) {
+  S <- as.matrix(S)
+  Dinv <- diag(1 / sqrt(diag(S)))
+  Dinv %*% S %*% Dinv
+}
+
+offdiag_rmse <- function(A, B) {
+  A <- as.matrix(A); B <- as.matrix(B)
+  stopifnot(all(dim(A) == dim(B)))
+  idx <- upper.tri(A, diag = FALSE)
+  sqrt(mean((A[idx] - B[idx])^2))
+}
+
+# ---- 1) TRUE correlation matrices from the DGP ----
+cor_B_true <- cov2cor_safe(cov_ind)
+cor_W_true <- cov2cor_safe(cov_e)
+
+# optional: set dimnames for readability
+tr_names <- paste0("B", 1:ncol(cor_B_true))
+dimnames(cor_B_true) <- list(tr_names, tr_names)
+dimnames(cor_W_true) <- list(tr_names, tr_names)
+
+# ---- 2) Extract estimated correlations from fit2 ----
+vc <- VarCorr(fit2)
+
+# These are the *total* correlations implied by each RE block
+cor_B_hat <- attr(vc$cond$ID,     "correlation")
+cor_W_hat <- attr(vc$cond$obs_ID, "correlation")
+
+# Ensure they are in the same order as TRUE
+# (glmmTMB uses 'traitB1' etc in your output; map to B1..B10)
+# If needed, reorder here:
+# ord <- match(paste0("traitB", 1:10), colnames(cor_B_hat))
+# cor_B_hat <- cor_B_hat[ord, ord]
+# cor_W_hat <- cor_W_hat[ord, ord]
+
+# ---- 3) Accuracy (estimated vs TRUE) ----
+cat("\nRMSE off-diagonals (Between): ", round(offdiag_rmse(cor_B_hat, cor_B_true), 3), "\n", sep="")
+cat("RMSE off-diagonals (Within):  ", round(offdiag_rmse(cor_W_hat, cor_W_true), 3), "\n", sep="")
+
+# ---- 4) Print side-by-side (optional quick sanity) ----
+cat("\nTRUE Between corr:\n"); print(round(cor_B_true, 2))
+cat("\nEST  Between corr (fit2):\n"); print(round(cor_B_hat, 2))
+
+cat("\nTRUE Within corr:\n");  print(round(cor_W_true, 2))
+cat("\nEST  Within corr (fit2):\n");  print(round(cor_W_hat, 2))
+
+rmse_to_truth <- function(est_cor, true_cor) {
+  est_cor  <- as.matrix(est_cor)
+  true_cor <- as.matrix(true_cor)
+  idx <- upper.tri(est_cor, diag = FALSE)
+  sqrt(mean((est_cor[idx] - true_cor[idx])^2))
+}
+
+rmse_B <- rmse_to_truth(out$cor_between_tot, cor_B_true)
+rmse_W <- rmse_to_truth(out$cor_within_tot,  cor_W_true)
+
+cat("RMSE to truth (Between):", rmse_B, "\n")
+cat("RMSE to truth (Within): ", rmse_W, "\n")
+
+# fit2b <- glmmTMB(
+#   value ~ 0 + trait +
+#     rr(0 + trait | ID,     d = 2) + diag(0 + trait | ID) +
+#     rr(0 + trait | obs_ID, d = 2) + diag(0 + trait | obs_ID),
+#   dispformula = ~ 0 + trait,
+#   data = df_long,
+#   #REML = FALSE,
+#   control = glmmTMBControl(
+#     optCtrl = list(iter.max = 1e5, eval.max = 1e5)
+#   )
+# )
+# 
+# print(summary(fit2b))
 
 # #########################
 # # checking what d to take
