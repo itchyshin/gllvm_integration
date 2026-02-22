@@ -14,7 +14,7 @@ set.seed(42)
 # 1) Setup Parameters
 # ============================================================
 n_ind    <- 100
-n_obs    <- 5
+n_obs    <- 10
 n_traits <- 10
 K        <- 2
 
@@ -142,9 +142,11 @@ df_long <- df %>%
 #    - add a robust optimizer control so it converges
 # ============================================================
 fit2 <- glmmTMB(
-  value ~ 0 + trait +
-    rr(0 + trait | ID,     d = 2) + diag(0 + trait|ID) + 
-   rr(0 + trait | obs_ID, d = 2) + diag(0 + trait|obs_ID),
+  value ~ 0 + trait + 
+    rr(0 + trait | ID,     d = 2) + 
+    diag(0 + trait|ID) + 
+   rr(0 + trait | obs_ID, d = 2) + 
+    diag(0 + trait|obs_ID),
   dispformula = ~ 0,
   data = df_long,
   #REML = FALSE,
@@ -155,34 +157,34 @@ fit2 <- glmmTMB(
 
 print(summary(fit2))
 
-fit3 <- glmmTMB(
-  value ~ 0 + trait +
-    rr(0 + trait | ID,     d = 3) + 
-    rr(0 + trait | obs_ID, d = 3),
-  dispformula = ~ 0 + trait,
-  data = df_long,
-  #REML = FALSE,
-  control = glmmTMBControl(
-    optCtrl = list(iter.max = 1e5, eval.max = 1e5)
-  )
-)
+# fit3 <- glmmTMB(
+#   value ~ 0 + trait +
+#     rr(0 + trait | ID,     d = 3) + 
+#     rr(0 + trait | obs_ID, d = 3),
+#   dispformula = ~ 0 + trait,
+#   data = df_long,
+#   #REML = FALSE,
+#   control = glmmTMBControl(
+#     optCtrl = list(iter.max = 1e5, eval.max = 1e5)
+#   )
+# )
+# 
+# print(summary(fit3))
 
-print(summary(fit3))
 
-
-fit2b <- glmmTMB(
-  value ~ 0 + trait +
-    rr(0 + trait | ID,     d = 2) + diag(0 + trait|ID), #+ 
-    #rr(0 + trait | obs_ID, d = 3),
-  dispformula = ~ 0 + trait,
-  data = df_long,
-  #REML = FALSE,
-  control = glmmTMBControl(
-    optCtrl = list(iter.max = 1e5, eval.max = 1e5)
-  )
-)
-
-print(summary(fit2b))
+# fit2b <- glmmTMB(
+#   value ~ 0 + trait +
+#     rr(0 + trait | ID,     d = 2) + diag(0 + trait|ID), #+ 
+#     #rr(0 + trait | obs_ID, d = 3),
+#   dispformula = ~ 0 + trait,
+#   data = df_long,
+#   #REML = FALSE,
+#   control = glmmTMBControl(
+#     optCtrl = list(iter.max = 1e5, eval.max = 1e5)
+#   )
+# )
+# 
+# print(summary(fit2b))
 
 ####
 
