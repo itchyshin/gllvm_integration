@@ -1,3 +1,5 @@
+# intial tries - including the bootstrap function and the rank selection function
+
 library(MASS)
 library(Matrix)
 library(dplyr)
