@@ -95,6 +95,7 @@ message("Duplicates in (obs_ID, trait): ", nrow(dup_check))
 
 # ---- fit model (as you had) ----
 d_B <- 2; d_W <- 2
+
 fit_gllvm <- glmmTMB(
   value ~ 0 + trait +
     rr(0 + trait | ID,     d = d_B) + diag(0 + trait | ID) +

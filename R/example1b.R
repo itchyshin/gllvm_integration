@@ -95,8 +95,8 @@ d_B <- 2
 d_W <- 2
 
 fit_gllvm <- glmmTMB(
-  value ~ 0 + trait + 
-    rr(0 + trait + (0 + trait)*zTmean | ID,     d = d_B) + diag(0 + trait + (0 + trait)*zTmean| ID) +
+  value ~ 0 + trait +  (0 + trait):zTmean + 
+    rr(0 + trait + (0 + trait):zTmean | ID,     d = d_B) + diag(0 + trait + (0 + trait):zTmean| ID) +
     rr(0 + trait| obs_ID, d = d_W) + diag(0 + trait| obs_ID),
   dispformula = ~ 0,
   data = df_long,
@@ -106,18 +106,16 @@ fit_gllvm <- glmmTMB(
 summary(fit_gllvm)
 
 
-# fit_gllvm2 <- glmmTMB(
-#   value ~ 0 + trait +
-#     (0 + trait):(Tmean + logW ) +
-#     rr(0 + trait*Treatment | ID,     d = d_B) + diag(0 + trait*Treatment | ID) +
-#    #rr(0 + trait*Treatment | obs_ID, d = d_W) + 
-#     diag(0 + trait*Treatment | obs_ID),
-#   dispformula = ~ 0,
-#   data = df_long,
-#   control = glmmTMBControl(optCtrl = list(iter.max = 1e5, eval.max = 1e5))
-# )
-# 
-# summary(fit_gllvm2)
+fit_gllvm2 <- glmmTMB(
+  value ~ 0 + trait +  (0 + trait):Treatment + 
+    rr(0 + trait + (0 + trait):Treatment | ID,     d = d_B) + diag(0 + trait + (0 + trait):Treatment| ID) +
+    rr(0 + trait| obs_ID, d = d_W) + diag(0 + trait| obs_ID),
+  dispformula = ~ 0,
+  data = df_long,
+  control = glmmTMBControl(optCtrl = list(iter.max = 1e5, eval.max = 1e5))
+)
+
+summary(fit_gllvm2)
 
 ## ============================================================
 ## Extractor (between/within cor, Rt, communalities)
