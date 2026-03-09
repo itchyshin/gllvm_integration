@@ -1,0 +1,16 @@
+trait1,trait2,correlation,level
+traitBMR_W,traitgizzard,1.0000000000000002,within
+traitactivity,traitgizzard,-1.0000000000000002,within
+traitfeeding,traitgizzard,1.0000000000000002,within
+traitfeeding,traitMassBMR,1.0000000000000002,within
+traitBMR_W,traitmass,1,within
+traitactivity,traitmass,-1,within
+traitgizzard,traitMassBMR,1,within
+traitmass,traitMassBMR,1,within
+traitBMR_W,traitMassBMR,1,within
+traitactivity,traitMassBMR,-1,within
+traitactivity,traitBMR_W,-1,within
+traitBMR_W,traitfeeding,1,within
+traitactivity,traitfeeding,-1,within
+traitgizzard,traitmass,0.9999999999999999,within
+traitfeeding,traitmass,0.9999999999999999,within
