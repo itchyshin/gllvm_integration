@@ -1,4 +1,4 @@
-,RNR,age,sex,year,diet,mass,tt,exp,gizzard,replicate,MassBMR,BMR_W,chamber,activity,feeding
+,RNR,age,sex,year,diet,mass,tt,exploration,gizzard,replicate,MassBMR,BMR_W,chamber,activity,feeding
 1,Z078506,J,F,0,H,175,1798047,0.241708365,8.090297,1,NA,NA,NA,NA,NA
 2,Z078506,J,F,0,T,181,1798187,0.161446501,4.617044,2,NA,NA,NA,NA,NA
 3,Z078506,J,F,0,H,167,1799562,0.518111074,10.332404,3,NA,NA,NA,NA,NA

@@ -36,7 +36,7 @@ dat <- read_csv(here("data", "bird", "knot_data.csv"), show_col_types = FALSE) %
 ## ------------------------------------------------------------
 ## 2) IDs and variables
 ## ------------------------------------------------------------
-traits_use <- c("mass", "gizzard", "BMR_W", "activity", "feeding")
+traits_use <- c("mass", "gizzard", "BMR_W", "activity", "feeding", "exploration")
 
 squeeze01 <- function(x, eps = 0.001) {
   ifelse(is.na(x), NA_real_, pmin(pmax(x, eps), 1 - eps))
@@ -50,7 +50,8 @@ dat <- dat %>%
     sex       = factor(sex),
     obs_ID    = interaction(RNR, year, replicate, drop = TRUE, sep = "_"),
     activity  = qlogis(squeeze01(activity)),
-    feeding   = qlogis(squeeze01(feeding))
+    feeding   = qlogis(squeeze01(feeding)),
+    exploration = qlogis(squeeze01(exploration))
   )
 
 ## ------------------------------------------------------------
