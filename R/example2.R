@@ -1,5 +1,5 @@
 ## ============================================================
-## Red knot: five-trait model
+## Red knot: six-trait model
 ##
 ## Response traits:
 ##   - mass
@@ -498,7 +498,7 @@ print(cor_within_tbl)
 ## ------------------------------------------------------------
 ## 12) Optional save outputs
 ## ------------------------------------------------------------
-# write.csv(model_table %>% select(-fit), "five_trait_model_grid.csv", row.names = FALSE)
+# write.csv(model_table %>% select(-fit), "six_trait_model_grid.csv", row.names = FALSE)
 # write.csv(as.data.frame(Sigma_B_total), "Sigma_B_total.csv")
 # write.csv(as.data.frame(Sigma_W_total), "Sigma_W_total.csv")
 # write.csv(as.data.frame(R_B), "R_B.csv")
@@ -508,7 +508,7 @@ print(cor_within_tbl)
 # write.csv(cor_within_tbl, "cor_within_tbl.csv", row.names = FALSE)
 
 ## ============================================================
-## Visualisation + bootstrap for chosen five-trait model
+## Visualisation + bootstrap for chosen six-trait model
 ## All plotted point estimates = bootstrap medians
 ## ============================================================
 
