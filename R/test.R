@@ -34,7 +34,7 @@ make_factor_cov <- function(Lambda, psi, u, target_var, jitter = 1e-6) {
 }
 
 # ----------------------------
-# Between-individual covariance (unchanged)
+# Between-individual covariance 
 # ----------------------------
 Lambda_B <- matrix(0, n_traits, K)
 Lambda_B[c(1,2), 1] <- c(-1.00, -0.70)
@@ -49,7 +49,7 @@ u_B <- c(0.25, 0.30, 0.25, 0.22, 0.35, 0.70, 0.22, 0.30, 0.40, 0.65)
 cov_ind <- make_factor_cov(Lambda_B, psi_B, u_B, target_var = v_ind)
 
 # ----------------------------
-# Within-individual covariance (UPDATED: stronger/shared structure)
+# Within-individual covariance 
 # ----------------------------
 Lambda_W <- matrix(0, n_traits, K)
 
@@ -90,7 +90,7 @@ df_long <- df %>%
     trait  = factor(trait, levels = paste0("B", 1:n_traits)),
     ID     = factor(ID),
     obs_ID = factor(paste(ID, obs, sep = "_")),
-    value  = as.numeric(scale(value))   # <- IMPORTANT: keep as numeric vector
+    value  = as.numeric(scale(value))   
   )
 
 # ============================================================
