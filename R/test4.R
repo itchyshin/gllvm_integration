@@ -11,7 +11,7 @@ library(ggrepel)
 library(patchwork)
 library(parallel)
 library(stringr)
-library(ggforce) # Required for geom_ellipse
+library(ggforce) 
 
 set.seed(100)
 
@@ -268,7 +268,7 @@ build_panel_C_ellipse <- function(boot_results, trait_levels) {
 }
 
 # ============================================================
-# D) Integration Indices with 95% Bootstrap CIs (Strict B1-B10 Order)
+# D) Integration Indices with 95% Bootstrap CIs 
 # ============================================================
 build_panel_D_ci <- function(boot_results) {
   
