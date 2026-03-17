@@ -31,9 +31,6 @@
 ## In other words:
 ##   Sigma_B = Lambda_B Lambda_B' + S_B
 ##   Sigma_W = Lambda_W Lambda_W' + S_W
-##
-## Pairwise correlations are therefore induced by the whole covariance
-## structure, not by eigenvalues alone.
 ## ============================================================
 
 rm(list = ls())
