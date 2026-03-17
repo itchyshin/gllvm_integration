@@ -274,6 +274,7 @@ make_scenario_truth_feasibility <- function(
   ## If signal is too strong relative to repeatability, the
   ## diagonal part will shrink toward the minimum value.
   ## ----------------------------------------------------------
+  # 0.05 to stop creating near-singular matrices that cause numerical issues
   uniq_var_B <- pmax(varB_target - shared_var_B, 0.05)
   uniq_var_W <- pmax(varW_target - shared_var_W, 0.05)
   
@@ -562,7 +563,7 @@ summarise_one_feasibility_result <- function(one_result) {
 
 run_feasibility_grid_parallel_safe <- function(
     scenarios,
-    repeatability = 0.4,
+    repeatability = 0.5,
     keep_full_results = FALSE,
     seed_offset = 1000,
     n_cores = max(1, parallel::detectCores() - 1)
@@ -783,7 +784,7 @@ small_run <- run_feasibility_grid_parallel_safe(
 small_run$summary
 
 agg_small <- aggregate_feasibility_summary(small_run$summary)
-agg_small
+print(agg_small, n = Inf)
 
 ## ============================================================
 ## 13) Suggested outputs to save

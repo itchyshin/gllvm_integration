@@ -1,5 +1,5 @@
 ## ============================================================
-## Version 2: Recovery simulation for two-level GLLVM
+## Recovery simulation for two-level GLLVM
 ## ------------------------------------------------------------
 ## Aim:
 ##   In the region where the model can be fitted, assess recovery of:
@@ -8,7 +8,7 @@
 ##     - between-individual covariance / correlation structure
 ##     - within-individual covariance / correlation structure
 ##     - repeatability
-##     - approximate communality
+##     - communality
 ##
 ## Design:
 ##   - uses the simpler direct truth construction from the
@@ -22,15 +22,23 @@
 ##   - computes recovery summaries
 ##
 ## Important note:
-##   Exact extraction of the model-implied Sigma_B and Sigma_W from
-##   glmmTMB reduced-rank fits is not straightforward. Here, recovery
-##   of covariance/correlation is summarized pragmatically using the
-##   covariance of fitted conditional modes from ranef():
-##      - ID     -> approximate between-individual structure
-##      - obs_ID -> approximate within-individual structure
+##   This version targets model-parameter recovery.
+##   It reconstructs:
 ##
-## This is a practical summary for simulation, but not identical to
-## reading off the internal variance parameters.
+##      Sigma_B_hat = Lambda_B_hat %*% t(Lambda_B_hat) + S_B_hat
+##      Sigma_W_hat = Lambda_W_hat %*% t(Lambda_W_hat) + S_W_hat
+##
+##   where:
+##      - Lambda_*_hat are extracted from the rr() structure
+##      - S_*_hat are extracted from the diagonal diag() structure
+##
+##   This is the correct target for parameter recovery.
+##
+##   Because glmmTMB internals may evolve across versions, the
+##   extraction helpers below are written defensively. If the exact
+##   decomposition cannot be reconstructed, the corresponding outputs
+##   are returned as NA rather than silently replaced by empirical
+##   BLUP covariances.
 ## ============================================================
 
 rm(list = ls())
@@ -56,11 +64,25 @@ library(pbapply)
 ## Safer covariance -> correlation conversion
 ## ------------------------------------------------------------
 cov2cor_safe <- function(Sigma) {
+  if (is.null(Sigma)) return(NULL)
+  if (!is.matrix(Sigma)) return(NULL)
+  if (nrow(Sigma) != ncol(Sigma)) return(NULL)
+  
   sd_vec <- sqrt(diag(Sigma))
+  if (any(!is.finite(sd_vec)) || any(sd_vec <= 0)) return(NULL)
+  
   Dinv <- diag(1 / sd_vec, nrow = length(sd_vec))
   R <- Dinv %*% Sigma %*% Dinv
   diag(R) <- 1
   R
+}
+
+## ------------------------------------------------------------
+## Safe correlation helper
+## ------------------------------------------------------------
+safe_cor <- function(x, y) {
+  out <- suppressWarnings(cor(x, y))
+  if (!is.finite(out)) NA_real_ else out
 }
 
 ## ------------------------------------------------------------
@@ -110,7 +132,6 @@ extract_pdHess <- function(fit) {
 ##
 ## level_variance:
 ##   variance budget available at that level
-##   e.g. repeatability for the between level
 ##
 ## Logic:
 ##   target average communality = target_comm
@@ -149,11 +170,7 @@ get_loading_sds <- function(
   
   weights <- weights / sum(weights)
   
-  ## If axis k gets expected contribution total_shared_var * weights[k],
-  ## then its loading SD is sqrt(contribution).
-  sds <- sqrt(total_shared_var * weights)
-  
-  sds
+  sqrt(total_shared_var * weights)
 }
 
 ## ------------------------------------------------------------
@@ -168,13 +185,20 @@ vec_lower_tri <- function(M, diag = FALSE) {
 ## ------------------------------------------------------------
 safe_cov <- function(X) {
   X <- as.matrix(X)
+  
+  if (is.null(dim(X))) {
+    X <- matrix(X, ncol = 1)
+  }
+  
   if (nrow(X) < 2) {
     return(matrix(NA_real_, ncol(X), ncol(X)))
   }
+  
   out <- try(stats::cov(X), silent = TRUE)
   if (inherits(out, "try-error")) {
     return(matrix(NA_real_, ncol(X), ncol(X)))
   }
+  
   out
 }
 
@@ -185,6 +209,7 @@ compare_matrix_lower <- function(M_hat, M_true) {
   if (is.null(M_hat) || is.null(M_true)) {
     return(list(cor = NA_real_, bias = NA_real_, rmse = NA_real_))
   }
+  
   if (!all(dim(M_hat) == dim(M_true))) {
     return(list(cor = NA_real_, bias = NA_real_, rmse = NA_real_))
   }
@@ -201,7 +226,7 @@ compare_matrix_lower <- function(M_hat, M_true) {
   y <- y[keep]
   
   list(
-    cor = suppressWarnings(cor(x, y)),
+    cor = safe_cor(x, y),
     bias = mean(x - y),
     rmse = sqrt(mean((x - y)^2))
   )
@@ -214,6 +239,7 @@ compare_vector <- function(x_hat, x_true) {
   if (is.null(x_hat) || is.null(x_true)) {
     return(list(cor = NA_real_, bias = NA_real_, rmse = NA_real_))
   }
+  
   if (length(x_hat) != length(x_true)) {
     return(list(cor = NA_real_, bias = NA_real_, rmse = NA_real_))
   }
@@ -227,22 +253,385 @@ compare_vector <- function(x_hat, x_true) {
   x_true <- x_true[keep]
   
   list(
-    cor = suppressWarnings(cor(x_hat, x_true)),
+    cor = safe_cor(x_hat, x_true),
     bias = mean(x_hat - x_true),
     rmse = sqrt(mean((x_hat - x_true)^2))
   )
 }
 
+## ------------------------------------------------------------
+## Utilities for matrix matching
+## ------------------------------------------------------------
+is_diagonal_matrix <- function(M, tol = 1e-10) {
+  if (!is.matrix(M)) return(FALSE)
+  if (nrow(M) != ncol(M)) return(FALSE)
+  all(abs(M[row(M) != col(M)]) < tol)
+}
+
+reorder_matrix_to_traits <- function(M, trait_names) {
+  if (is.null(M)) return(NULL)
+  if (!is.matrix(M)) return(NULL)
+  if (nrow(M) != ncol(M)) return(NULL)
+  
+  rn <- rownames(M)
+  cn <- colnames(M)
+  
+  if (!is.null(rn) && !is.null(cn) &&
+      all(trait_names %in% rn) && all(trait_names %in% cn)) {
+    M <- M[trait_names, trait_names, drop = FALSE]
+  }
+  
+  M
+}
+
+reorder_loadings_to_traits <- function(Lambda, trait_names) {
+  if (is.null(Lambda)) return(NULL)
+  if (!is.matrix(Lambda)) return(NULL)
+  
+  rn <- rownames(Lambda)
+  
+  if (!is.null(rn) && all(trait_names %in% rn)) {
+    Lambda <- Lambda[trait_names, , drop = FALSE]
+  } else {
+    if (nrow(Lambda) == length(trait_names)) {
+      rownames(Lambda) <- trait_names
+    }
+  }
+  
+  Lambda
+}
+
+## ------------------------------------------------------------
+## Recursively collect matrices from an object
+## ------------------------------------------------------------
+collect_matrices_recursive <- function(x, path = character(0)) {
+  out <- list()
+  
+  if (is.matrix(x)) {
+    out[[paste(path, collapse = "/")]] <- x
+    return(out)
+  }
+  
+  if (is.list(x)) {
+    nms <- names(x)
+    if (is.null(nms)) nms <- seq_along(x)
+    for (i in seq_along(x)) {
+      out <- c(
+        out,
+        collect_matrices_recursive(x[[i]], path = c(path, nms[i]))
+      )
+    }
+  }
+  
+  out
+}
+
+## ------------------------------------------------------------
+## Extract loadings from rr() terms
+##
+## Official glmmTMB route:
+##   fit$obj$env$report(fit$fit$parfull)$fact_load
+##
+## We map rr terms by the order in which they appear in the formula:
+##   1) ID rr term    if d_B > 0
+##   2) obs_ID rr term if d_W > 0
+## ------------------------------------------------------------
+extract_fact_load_list <- function(fit) {
+  rep_obj <- try(fit$obj$env$report(fit$fit$parfull), silent = TRUE)
+  if (inherits(rep_obj, "try-error") || is.null(rep_obj)) return(NULL)
+  
+  fact_load <- rep_obj$fact_load
+  if (is.null(fact_load)) return(NULL)
+  
+  if (is.matrix(fact_load)) {
+    fact_load <- list(fact_load)
+  }
+  
+  fact_load
+}
+
+extract_rr_loadings_by_group <- function(
+    fit,
+    d_B,
+    d_W,
+    trait_names
+) {
+  fact_load <- extract_fact_load_list(fit)
+  
+  Lambda_B_hat <- NULL
+  Lambda_W_hat <- NULL
+  
+  if (is.null(fact_load)) {
+    return(list(
+      Lambda_B_hat = NULL,
+      Lambda_W_hat = NULL
+    ))
+  }
+  
+  rr_counter <- 0
+  
+  if (d_B > 0) {
+    rr_counter <- rr_counter + 1
+    if (length(fact_load) >= rr_counter) {
+      Lambda_B_hat <- as.matrix(fact_load[[rr_counter]])
+      Lambda_B_hat <- reorder_loadings_to_traits(Lambda_B_hat, trait_names)
+    }
+  } else {
+    Lambda_B_hat <- matrix(0, nrow = length(trait_names), ncol = 0)
+    rownames(Lambda_B_hat) <- trait_names
+  }
+  
+  if (d_W > 0) {
+    rr_counter <- rr_counter + 1
+    if (length(fact_load) >= rr_counter) {
+      Lambda_W_hat <- as.matrix(fact_load[[rr_counter]])
+      Lambda_W_hat <- reorder_loadings_to_traits(Lambda_W_hat, trait_names)
+    }
+  } else {
+    Lambda_W_hat <- matrix(0, nrow = length(trait_names), ncol = 0)
+    rownames(Lambda_W_hat) <- trait_names
+  }
+  
+  list(
+    Lambda_B_hat = Lambda_B_hat,
+    Lambda_W_hat = Lambda_W_hat
+  )
+}
+
+## ------------------------------------------------------------
+## Extract diagonal uniqueness matrix for one grouping factor
+##
+## Strategy:
+##   - inspect VarCorr(fit)$cond[[group_name]]
+##   - recursively collect matrix-valued entries
+##   - among square matrices of size n_traits, choose a diagonal one
+## ------------------------------------------------------------
+extract_diag_S_from_VarCorr <- function(
+    fit,
+    group_name,
+    trait_names
+) {
+  vc <- try(VarCorr(fit), silent = TRUE)
+  if (inherits(vc, "try-error") || is.null(vc)) return(NULL)
+  
+  cond_part <- vc$cond
+  if (is.null(cond_part)) return(NULL)
+  if (is.null(cond_part[[group_name]])) return(NULL)
+  
+  mats <- collect_matrices_recursive(cond_part[[group_name]])
+  
+  if (length(mats) == 0) return(NULL)
+  
+  n_traits <- length(trait_names)
+  
+  mats <- mats[vapply(
+    mats,
+    function(M) is.matrix(M) && nrow(M) == n_traits && ncol(M) == n_traits,
+    logical(1)
+  )]
+  
+  if (length(mats) == 0) return(NULL)
+  
+  ## Prefer diagonal matrices whose dimnames match trait names
+  diag_candidates <- mats[vapply(mats, is_diagonal_matrix, logical(1))]
+  
+  if (length(diag_candidates) == 0) return(NULL)
+  
+  score_candidate <- function(M) {
+    score <- 0
+    rn <- rownames(M)
+    cn <- colnames(M)
+    if (!is.null(rn) && all(trait_names %in% rn)) score <- score + 1
+    if (!is.null(cn) && all(trait_names %in% cn)) score <- score + 1
+    score
+  }
+  
+  scores <- vapply(diag_candidates, score_candidate, numeric(1))
+  S_hat <- diag_candidates[[which.max(scores)]]
+  S_hat <- reorder_matrix_to_traits(S_hat, trait_names)
+  
+  ## If no dimnames are available but dimensions match, assign trait names
+  if (is.null(rownames(S_hat)) && nrow(S_hat) == n_traits) {
+    rownames(S_hat) <- trait_names
+  }
+  if (is.null(colnames(S_hat)) && ncol(S_hat) == n_traits) {
+    colnames(S_hat) <- trait_names
+  }
+  
+  S_hat
+}
+
+## ------------------------------------------------------------
+## Reconstruct model-implied covariance matrices
+## ------------------------------------------------------------
+extract_model_implied_cov_from_fit <- function(
+    fit,
+    d_B,
+    d_W,
+    trait_names
+) {
+  load_obj <- extract_rr_loadings_by_group(
+    fit = fit,
+    d_B = d_B,
+    d_W = d_W,
+    trait_names = trait_names
+  )
+  
+  Lambda_B_hat <- load_obj$Lambda_B_hat
+  Lambda_W_hat <- load_obj$Lambda_W_hat
+  
+  S_B_hat <- extract_diag_S_from_VarCorr(
+    fit = fit,
+    group_name = "ID",
+    trait_names = trait_names
+  )
+  
+  S_W_hat <- extract_diag_S_from_VarCorr(
+    fit = fit,
+    group_name = "obs_ID",
+    trait_names = trait_names
+  )
+  
+  ## If d = 0, we still need a zero-column Lambda
+  if (is.null(Lambda_B_hat) && d_B == 0) {
+    Lambda_B_hat <- matrix(0, nrow = length(trait_names), ncol = 0)
+    rownames(Lambda_B_hat) <- trait_names
+  }
+  
+  if (is.null(Lambda_W_hat) && d_W == 0) {
+    Lambda_W_hat <- matrix(0, nrow = length(trait_names), ncol = 0)
+    rownames(Lambda_W_hat) <- trait_names
+  }
+  
+  ## For diagonal-only models, S should contain the whole covariance
+  if (d_B == 0 && is.null(S_B_hat)) {
+    S_B_hat <- NULL
+  }
+  if (d_W == 0 && is.null(S_W_hat)) {
+    S_W_hat <- NULL
+  }
+  
+  Sigma_B_hat <- NULL
+  Sigma_W_hat <- NULL
+  
+  if (!is.null(Lambda_B_hat) && !is.null(S_B_hat)) {
+    Sigma_B_hat <- Lambda_B_hat %*% t(Lambda_B_hat) + S_B_hat
+  } else if (d_B == 0 && !is.null(S_B_hat)) {
+    Sigma_B_hat <- S_B_hat
+  }
+  
+  if (!is.null(Lambda_W_hat) && !is.null(S_W_hat)) {
+    Sigma_W_hat <- Lambda_W_hat %*% t(Lambda_W_hat) + S_W_hat
+  } else if (d_W == 0 && !is.null(S_W_hat)) {
+    Sigma_W_hat <- S_W_hat
+  }
+  
+  if (!is.null(Sigma_B_hat) && !is_finite_square_matrix(Sigma_B_hat)) {
+    Sigma_B_hat <- NULL
+  }
+  if (!is.null(Sigma_W_hat) && !is_finite_square_matrix(Sigma_W_hat)) {
+    Sigma_W_hat <- NULL
+  }
+  
+  R_B_hat <- cov2cor_safe(Sigma_B_hat)
+  R_W_hat <- cov2cor_safe(Sigma_W_hat)
+  
+  list(
+    Lambda_B_hat = Lambda_B_hat,
+    Lambda_W_hat = Lambda_W_hat,
+    S_B_hat = S_B_hat,
+    S_W_hat = S_W_hat,
+    Sigma_B_hat = Sigma_B_hat,
+    Sigma_W_hat = Sigma_W_hat,
+    R_B_hat = R_B_hat,
+    R_W_hat = R_W_hat
+  )
+}
+
+## ------------------------------------------------------------
+## Exact repeatability from reconstructed covariance matrices
+## ------------------------------------------------------------
+extract_repeatability_hat <- function(Sigma_B_hat, Sigma_W_hat) {
+  if (is.null(Sigma_B_hat) || is.null(Sigma_W_hat)) return(NULL)
+  if (!all(dim(Sigma_B_hat) == dim(Sigma_W_hat))) return(NULL)
+  
+  vb <- diag(Sigma_B_hat)
+  vw <- diag(Sigma_W_hat)
+  denom <- vb + vw
+  
+  out <- vb / denom
+  out[!is.finite(out)] <- NA_real_
+  out
+}
+
+## ------------------------------------------------------------
+## Exact communality from Lambda and Sigma
+## ------------------------------------------------------------
+extract_communality_hat <- function(Lambda_hat, Sigma_hat) {
+  if (is.null(Lambda_hat) || is.null(Sigma_hat)) return(NULL)
+  if (!is.matrix(Lambda_hat) || !is.matrix(Sigma_hat)) return(NULL)
+  if (nrow(Lambda_hat) != nrow(Sigma_hat)) return(NULL)
+  if (nrow(Sigma_hat) != ncol(Sigma_hat)) return(NULL)
+  if (any(diag(Sigma_hat) <= 0)) return(NULL)
+  
+  if (ncol(Lambda_hat) == 0) {
+    return(rep(0, nrow(Sigma_hat)))
+  }
+  
+  shared <- rowSums(Lambda_hat^2)
+  out <- shared / diag(Sigma_hat)
+  out[!is.finite(out)] <- NA_real_
+  out
+}
+
+## ------------------------------------------------------------
+## Optional diagnostic:
+## empirical covariance of fitted group-specific coefficients
+## Not used as the main recovery target anymore.
+## ------------------------------------------------------------
+coef_group_to_trait_matrix <- function(fit, group_name, trait_prefix = "trait") {
+  cf <- try(coef(fit)$cond[[group_name]], silent = TRUE)
+  if (inherits(cf, "try-error") || is.null(cf)) return(NULL)
+  
+  X <- as.data.frame(cf)
+  keep <- grepl(paste0("^", trait_prefix), colnames(X))
+  if (!any(keep)) return(NULL)
+  
+  X <- as.matrix(X[, keep, drop = FALSE])
+  
+  trait_names <- colnames(X)
+  trait_num <- suppressWarnings(as.numeric(sub(trait_prefix, "", trait_names)))
+  if (all(is.finite(trait_num))) {
+    X <- X[, order(trait_num), drop = FALSE]
+  }
+  
+  X
+}
+
+extract_empirical_cov_from_fit <- function(fit) {
+  RE_ID  <- coef_group_to_trait_matrix(fit, "ID")
+  RE_obs <- coef_group_to_trait_matrix(fit, "obs_ID")
+  
+  Sigma_B_hat <- if (!is.null(RE_ID)) safe_cov(RE_ID) else NULL
+  Sigma_W_hat <- if (!is.null(RE_obs)) safe_cov(RE_obs) else NULL
+  
+  if (!is.null(Sigma_B_hat) && !is_finite_square_matrix(Sigma_B_hat)) {
+    Sigma_B_hat <- NULL
+  }
+  if (!is.null(Sigma_W_hat) && !is_finite_square_matrix(Sigma_W_hat)) {
+    Sigma_W_hat <- NULL
+  }
+  
+  list(
+    RE_ID = RE_ID,
+    RE_obs = RE_obs,
+    Sigma_B_hat_empirical = Sigma_B_hat,
+    Sigma_W_hat_empirical = Sigma_W_hat
+  )
+}
+
 ## ============================================================
 ## 3) Scenario grid for recovery
-## ============================================================
-## Usually this should be run only in a feasible region identified
-## by the feasibility-first simulation.
-##
-## profile_B and profile_W control how variance is distributed
-## across multiple axes when d > 1.
-## If d = 0, both signal and profile are irrelevant and are stored
-## as "none".
 ## ============================================================
 
 make_scenario_grid_recovery <- function(
@@ -271,11 +660,13 @@ make_scenario_grid_recovery <- function(
     KEEP.OUT.ATTRS = FALSE,
     stringsAsFactors = FALSE
   ) %>%
-    filter(d_B_true <= n_traits,
-           d_W_true <= n_traits) %>%
+    filter(
+      d_B_true <= n_traits,
+      d_W_true <= n_traits
+    ) %>%
     mutate(
-      signal_B = ifelse(d_B_true == 0, "none", signal_B),
-      signal_W = ifelse(d_W_true == 0, "none", signal_W),
+      signal_B  = ifelse(d_B_true == 0, "none", signal_B),
+      signal_W  = ifelse(d_W_true == 0, "none", signal_W),
       profile_B = ifelse(d_B_true == 0, "none", profile_B),
       profile_W = ifelse(d_W_true == 0, "none", profile_W)
     ) %>%
@@ -289,20 +680,6 @@ make_scenario_grid_recovery <- function(
 
 ## ============================================================
 ## 4) Truth construction
-## ============================================================
-## We simulate a two-level covariance structure:
-##
-##   Sigma_B = Lambda_B Lambda_B' + S_B
-##   Sigma_W = Lambda_W Lambda_W' + S_W
-##
-## with total trait variance fixed at 1 and split across levels by
-## repeatability.
-##
-## Key points:
-##   - signal controls the total shared variance at a level
-##   - profile controls how that shared variance is distributed
-##     across multiple axes
-##   - loading_sds_B/W are vectors of SDs, one per axis
 ## ============================================================
 
 make_scenario_truth_recovery <- function(
@@ -318,8 +695,8 @@ make_scenario_truth_recovery <- function(
 ) {
   if (!is.null(seed)) set.seed(seed)
   
-  signal_B <- match.arg(signal_B)
-  signal_W <- match.arg(signal_W)
+  signal_B  <- match.arg(signal_B)
+  signal_W  <- match.arg(signal_W)
   profile_B <- match.arg(profile_B)
   profile_W <- match.arg(profile_W)
   
@@ -331,7 +708,6 @@ make_scenario_truth_recovery <- function(
   varB_target <- repeatability * var_total
   varW_target <- (1 - repeatability) * var_total
   
-  ## Axis-specific SDs
   loading_sds_B <- get_loading_sds(
     d = d_B_true,
     signal = signal_B,
@@ -346,15 +722,10 @@ make_scenario_truth_recovery <- function(
     profile = profile_W
   )
   
-  ## ----------------------------------------------------------
-  ## Between-individual loading matrix
-  ## ----------------------------------------------------------
   if (d_B_true == 0) {
     Lambda_B <- matrix(0, nrow = n_traits, ncol = 0)
     shared_var_B <- rep(0, n_traits)
   } else {
-    ## First draw standard-normal loadings, then scale each column
-    ## by its own axis-specific SD.
     Lambda_B <- matrix(
       rnorm(n_traits * d_B_true, mean = 0, sd = 1),
       nrow = n_traits, ncol = d_B_true
@@ -363,9 +734,6 @@ make_scenario_truth_recovery <- function(
     shared_var_B <- rowSums(Lambda_B^2)
   }
   
-  ## ----------------------------------------------------------
-  ## Within-individual loading matrix
-  ## ----------------------------------------------------------
   if (d_W_true == 0) {
     Lambda_W <- matrix(0, nrow = n_traits, ncol = 0)
     shared_var_W <- rep(0, n_traits)
@@ -378,9 +746,6 @@ make_scenario_truth_recovery <- function(
     shared_var_W <- rowSums(Lambda_W^2)
   }
   
-  ## ----------------------------------------------------------
-  ## Diagonal uniquenesses
-  ## ----------------------------------------------------------
   uniq_var_B <- pmax(varB_target - shared_var_B, 0.05)
   uniq_var_W <- pmax(varW_target - shared_var_W, 0.05)
   
@@ -393,6 +758,14 @@ make_scenario_truth_recovery <- function(
   if (!is_pos_def(Sigma_B)) stop("Sigma_B is not positive definite.")
   if (!is_pos_def(Sigma_W)) stop("Sigma_W is not positive definite.")
   
+  trait_names <- paste0("trait", seq_len(n_traits))
+  rownames(Lambda_B) <- trait_names
+  rownames(Lambda_W) <- trait_names
+  rownames(S_B) <- colnames(S_B) <- trait_names
+  rownames(S_W) <- colnames(S_W) <- trait_names
+  rownames(Sigma_B) <- colnames(Sigma_B) <- trait_names
+  rownames(Sigma_W) <- colnames(Sigma_W) <- trait_names
+  
   list(
     n_traits = n_traits,
     d_B_true = d_B_true,
@@ -401,6 +774,7 @@ make_scenario_truth_recovery <- function(
     signal_W = if (d_W_true == 0) "none" else signal_W,
     profile_B = if (d_B_true == 0) "none" else profile_B,
     profile_W = if (d_W_true == 0) "none" else profile_W,
+    trait_names = trait_names,
     loading_sds_B = loading_sds_B,
     loading_sds_W = loading_sds_W,
     mu = mu,
@@ -460,22 +834,20 @@ simulate_twolevel_gllvm_data <- function(
   N  <- n_individuals
   J  <- n_repeats
   
-  ## One between-individual vector per individual
   U <- MASS::mvrnorm(
     n = N,
     mu = rep(0, Tt),
     Sigma = scenario_truth$Sigma_B
   )
-  colnames(U) <- paste0("trait", seq_len(Tt))
+  colnames(U) <- scenario_truth$trait_names
   
-  ## One within-individual vector per observation
   n_obs <- N * J
   E <- MASS::mvrnorm(
     n = n_obs,
     mu = rep(0, Tt),
     Sigma = scenario_truth$Sigma_W
   )
-  colnames(E) <- paste0("trait", seq_len(Tt))
+  colnames(E) <- scenario_truth$trait_names
   
   id_vec     <- rep(seq_len(N), each = J)
   repeat_vec <- rep(seq_len(J), times = N)
@@ -483,12 +855,12 @@ simulate_twolevel_gllvm_data <- function(
   
   U_expanded <- U[id_vec, , drop = FALSE]
   Y <- sweep(U_expanded + E, 2, scenario_truth$mu, `+`)
-  colnames(Y) <- paste0("trait", seq_len(Tt))
+  colnames(Y) <- scenario_truth$trait_names
   
   dat_wide <- data.frame(
-    ID     = factor(id_vec),
+    ID      = factor(id_vec),
     repeats = repeat_vec,
-    obs_ID = factor(obs_id_vec),
+    obs_ID  = factor(obs_id_vec),
     Y,
     check.names = FALSE
   )
@@ -500,8 +872,8 @@ simulate_twolevel_gllvm_data <- function(
       values_to = "value"
     ) %>%
     mutate(
-      trait = factor(trait, levels = paste0("trait", seq_len(Tt))),
-      ID = factor(ID),
+      trait  = factor(trait, levels = scenario_truth$trait_names),
+      ID     = factor(ID),
       obs_ID = factor(obs_ID)
     )
   
@@ -596,8 +968,13 @@ make_candidate_grid <- function(
     d_W_true,
     max_rank = 3
 ) {
-  d_B_candidates <- sort(unique(pmax(0, pmin(max_rank, c(d_B_true - 1, d_B_true, d_B_true + 1)))))
-  d_W_candidates <- sort(unique(pmax(0, pmin(max_rank, c(d_W_true - 1, d_W_true, d_W_true + 1)))))
+  d_B_candidates <- sort(unique(
+    pmax(0, pmin(max_rank, c(d_B_true - 1, d_B_true, d_B_true + 1)))
+  ))
+  
+  d_W_candidates <- sort(unique(
+    pmax(0, pmin(max_rank, c(d_W_true - 1, d_W_true, d_W_true + 1)))
+  ))
   
   expand.grid(
     d_B = d_B_candidates,
@@ -680,115 +1057,7 @@ select_best_model <- function(
 }
 
 ## ============================================================
-## 7) Extract approximate recovered covariance structure
-## ============================================================
-
-ranef_group_to_matrix <- function(fit, group_name) {
-  re_obj <- try(ranef(fit), silent = TRUE)
-  if (inherits(re_obj, "try-error")) return(NULL)
-  if (is.null(re_obj$cond[[group_name]])) return(NULL)
-  
-  x <- re_obj$cond[[group_name]]
-  
-  if (is.data.frame(x) || is.matrix(x)) {
-    X <- as.data.frame(x)
-    rn <- rownames(X)
-    X <- as.matrix(X)
-    rownames(X) <- rn
-    return(X)
-  }
-  
-  if (is.array(x)) {
-    dm <- dim(x)
-    if (length(dm) == 2) {
-      X <- matrix(x, nrow = dm[1], ncol = dm[2])
-      rownames(X) <- dimnames(x)[[1]]
-      colnames(X) <- dimnames(x)[[2]]
-      return(X)
-    }
-    if (length(dm) == 3) {
-      x2 <- drop(x)
-      if (is.matrix(x2)) return(x2)
-    }
-  }
-  
-  NULL
-}
-
-extract_empirical_cov_from_fit <- function(fit) {
-  RE_ID  <- ranef_group_to_matrix(fit, "ID")
-  RE_obs <- ranef_group_to_matrix(fit, "obs_ID")
-  
-  Sigma_B_hat <- if (!is.null(RE_ID)) safe_cov(RE_ID) else NULL
-  Sigma_W_hat <- if (!is.null(RE_obs)) safe_cov(RE_obs) else NULL
-  
-  if (!is.null(Sigma_B_hat) && !is_finite_square_matrix(Sigma_B_hat)) {
-    Sigma_B_hat <- NULL
-  }
-  if (!is.null(Sigma_W_hat) && !is_finite_square_matrix(Sigma_W_hat)) {
-    Sigma_W_hat <- NULL
-  }
-  
-  R_B_hat <- if (!is.null(Sigma_B_hat) && all(diag(Sigma_B_hat) > 0)) {
-    cov2cor_safe(Sigma_B_hat)
-  } else {
-    NULL
-  }
-  
-  R_W_hat <- if (!is.null(Sigma_W_hat) && all(diag(Sigma_W_hat) > 0)) {
-    cov2cor_safe(Sigma_W_hat)
-  } else {
-    NULL
-  }
-  
-  list(
-    RE_ID = RE_ID,
-    RE_obs = RE_obs,
-    Sigma_B_hat = Sigma_B_hat,
-    Sigma_W_hat = Sigma_W_hat,
-    R_B_hat = R_B_hat,
-    R_W_hat = R_W_hat
-  )
-}
-
-extract_repeatability_hat <- function(Sigma_B_hat, Sigma_W_hat) {
-  if (is.null(Sigma_B_hat) || is.null(Sigma_W_hat)) return(NULL)
-  
-  vb <- diag(Sigma_B_hat)
-  vw <- diag(Sigma_W_hat)
-  
-  if (length(vb) != length(vw)) return(NULL)
-  vb / (vb + vw)
-}
-
-approx_communality_from_cov <- function(Sigma_hat, d) {
-  if (is.null(Sigma_hat)) return(NULL)
-  if (d == 0) return(rep(0, nrow(Sigma_hat)))
-  
-  if (!is_finite_square_matrix(Sigma_hat)) return(NULL)
-  if (any(diag(Sigma_hat) <= 0)) return(NULL)
-  
-  ee <- try(eigen(Sigma_hat, symmetric = TRUE), silent = TRUE)
-  if (inherits(ee, "try-error")) return(NULL)
-  if (any(!is.finite(ee$values))) return(NULL)
-  
-  ## Numerical safeguard
-  eigvals <- pmax(ee$values, 0)
-  
-  d_use <- min(d, length(eigvals))
-  if (d_use == 0) return(rep(0, nrow(Sigma_hat)))
-  
-  Qd <- ee$vectors[, seq_len(d_use), drop = FALSE]
-  Dd <- diag(eigvals[seq_len(d_use)], nrow = d_use)
-  shared_hat <- Qd %*% Dd %*% t(Qd)
-  
-  out <- diag(shared_hat) / diag(Sigma_hat)
-  out[!is.finite(out)] <- NA_real_
-  out
-}
-
-## ============================================================
-## 8) Run one recovery scenario
+## 7) Run one recovery scenario
 ## ============================================================
 
 run_one_recovery_scenario <- function(
@@ -834,7 +1103,7 @@ run_one_recovery_scenario <- function(
 }
 
 ## ============================================================
-## 9) Summarise one recovery result
+## 8) Summarise one recovery result
 ## ============================================================
 
 summarise_one_recovery_result <- function(
@@ -898,27 +1167,38 @@ summarise_one_recovery_result <- function(
       rmse_communality_B = NA_real_,
       cor_communality_W = NA_real_,
       bias_communality_W = NA_real_,
-      rmse_communality_W = NA_real_
+      rmse_communality_W = NA_real_,
+      extracted_Lambda_B = FALSE,
+      extracted_Lambda_W = FALSE,
+      extracted_S_B = FALSE,
+      extracted_S_W = FALSE
     ))
   }
   
   fit_obj <- best$selected_fit$fit
   fit_sum <- best$selected_row
+  trait_names <- truth$trait_names
   
-  est <- extract_empirical_cov_from_fit(fit_obj)
+  est <- extract_model_implied_cov_from_fit(
+    fit = fit_obj,
+    d_B = fit_sum$d_B,
+    d_W = fit_sum$d_W,
+    trait_names = trait_names
+  )
   
   repeat_hat <- extract_repeatability_hat(
     Sigma_B_hat = est$Sigma_B_hat,
     Sigma_W_hat = est$Sigma_W_hat
   )
   
-  comm_B_hat <- approx_communality_from_cov(
-    Sigma_hat = est$Sigma_B_hat,
-    d = fit_sum$d_B
+  comm_B_hat <- extract_communality_hat(
+    Lambda_hat = est$Lambda_B_hat,
+    Sigma_hat = est$Sigma_B_hat
   )
-  comm_W_hat <- approx_communality_from_cov(
-    Sigma_hat = est$Sigma_W_hat,
-    d = fit_sum$d_W
+  
+  comm_W_hat <- extract_communality_hat(
+    Lambda_hat = est$Lambda_W_hat,
+    Sigma_hat = est$Sigma_W_hat
   )
   
   cmp_R_B <- compare_matrix_lower(est$R_B_hat, truth$R_B)
@@ -949,7 +1229,8 @@ summarise_one_recovery_result <- function(
     selected_d_W = fit_sum$d_W,
     recovered_d_B = fit_sum$d_B == sc$d_B_true,
     recovered_d_W = fit_sum$d_W == sc$d_W_true,
-    recovered_both = (fit_sum$d_B == sc$d_B_true) & (fit_sum$d_W == sc$d_W_true),
+    recovered_both = (fit_sum$d_B == sc$d_B_true) &
+      (fit_sum$d_W == sc$d_W_true),
     
     pdHess = fit_sum$pdHess,
     AIC = fit_sum$AIC,
@@ -983,12 +1264,17 @@ summarise_one_recovery_result <- function(
     
     cor_communality_W = cmp_comm_W$cor,
     bias_communality_W = cmp_comm_W$bias,
-    rmse_communality_W = cmp_comm_W$rmse
+    rmse_communality_W = cmp_comm_W$rmse,
+    
+    extracted_Lambda_B = !is.null(est$Lambda_B_hat),
+    extracted_Lambda_W = !is.null(est$Lambda_W_hat),
+    extracted_S_B = !is.null(est$S_B_hat),
+    extracted_S_W = !is.null(est$S_W_hat)
   )
 }
 
 ## ============================================================
-## 10) Run the recovery grid in parallel
+## 9) Run the recovery grid in parallel
 ## ============================================================
 
 run_recovery_grid_parallel_safe <- function(
@@ -1024,6 +1310,7 @@ run_recovery_grid_parallel_safe <- function(
     cl,
     varlist = c(
       "cov2cor_safe",
+      "safe_cor",
       "is_pos_def",
       "is_finite_square_matrix",
       "extract_pdHess",
@@ -1032,6 +1319,18 @@ run_recovery_grid_parallel_safe <- function(
       "safe_cov",
       "compare_matrix_lower",
       "compare_vector",
+      "is_diagonal_matrix",
+      "reorder_matrix_to_traits",
+      "reorder_loadings_to_traits",
+      "collect_matrices_recursive",
+      "extract_fact_load_list",
+      "extract_rr_loadings_by_group",
+      "extract_diag_S_from_VarCorr",
+      "extract_model_implied_cov_from_fit",
+      "extract_repeatability_hat",
+      "extract_communality_hat",
+      "coef_group_to_trait_matrix",
+      "extract_empirical_cov_from_fit",
       "make_scenario_truth_recovery",
       "compute_true_indices",
       "simulate_twolevel_gllvm_data",
@@ -1040,10 +1339,6 @@ run_recovery_grid_parallel_safe <- function(
       "make_candidate_grid",
       "fit_rank_grid",
       "select_best_model",
-      "ranef_group_to_matrix",
-      "extract_empirical_cov_from_fit",
-      "extract_repeatability_hat",
-      "approx_communality_from_cov",
       "run_one_recovery_scenario",
       "summarise_one_recovery_result"
     ),
@@ -1121,6 +1416,10 @@ run_recovery_grid_parallel_safe <- function(
           cor_communality_W = NA_real_,
           bias_communality_W = NA_real_,
           rmse_communality_W = NA_real_,
+          extracted_Lambda_B = FALSE,
+          extracted_Lambda_W = FALSE,
+          extracted_S_B = FALSE,
+          extracted_S_W = FALSE,
           message = paste("worker_error:", conditionMessage(e))
         )
         
@@ -1148,7 +1447,7 @@ run_recovery_grid_parallel_safe <- function(
 }
 
 ## ============================================================
-## 11) Aggregate recovery results
+## 10) Aggregate recovery results
 ## ============================================================
 
 aggregate_recovery_summary <- function(summary_tbl) {
@@ -1191,6 +1490,11 @@ aggregate_recovery_summary <- function(summary_tbl) {
       mean_cor_communality_W = mean(cor_communality_W, na.rm = TRUE),
       mean_rmse_communality_W = mean(rmse_communality_W, na.rm = TRUE),
       
+      prop_extracted_Lambda_B = mean(extracted_Lambda_B, na.rm = TRUE),
+      prop_extracted_Lambda_W = mean(extracted_Lambda_W, na.rm = TRUE),
+      prop_extracted_S_B = mean(extracted_S_B, na.rm = TRUE),
+      prop_extracted_S_W = mean(extracted_S_W, na.rm = TRUE),
+      
       mean_elapsed_sec = mean(elapsed_sec, na.rm = TRUE),
       .groups = "drop"
     ) %>%
@@ -1202,7 +1506,7 @@ aggregate_recovery_summary <- function(summary_tbl) {
 }
 
 ## ============================================================
-## 12) Minimal examples
+## 11) Minimal examples
 ## ============================================================
 
 ## ------------------------------------------------------------
@@ -1240,6 +1544,31 @@ summary_ex <- summarise_one_recovery_result(
 
 summary_ex
 
+## Optional diagnostics for the selected model
+best_ex <- select_best_model(
+  example_res$fits,
+  criterion = "AIC",
+  require_pdHess = TRUE
+)
+
+if (!is.null(best_ex)) {
+  est_ex <- extract_model_implied_cov_from_fit(
+    fit = best_ex$selected_fit$fit,
+    d_B = best_ex$selected_row$d_B,
+    d_W = best_ex$selected_row$d_W,
+    trait_names = example_res$truth$trait_names
+  )
+  
+  print(dim(est_ex$Lambda_B_hat))
+  print(dim(est_ex$Lambda_W_hat))
+  print(est_ex$S_B_hat)
+  print(est_ex$S_W_hat)
+  print(est_ex$Sigma_B_hat[1:min(5, nrow(est_ex$Sigma_B_hat)),
+                           1:min(5, ncol(est_ex$Sigma_B_hat))])
+  print(est_ex$Sigma_W_hat[1:min(5, nrow(est_ex$Sigma_W_hat)),
+                           1:min(5, ncol(est_ex$Sigma_W_hat))])
+}
+
 ## ------------------------------------------------------------
 ## Example 2: full parallel workflow
 ## ------------------------------------------------------------
@@ -1269,10 +1598,10 @@ small_run <- run_recovery_grid_parallel_safe(
 small_run$summary
 
 agg_small <- aggregate_recovery_summary(small_run$summary)
-agg_small
+print(agg_small, n = nrow(agg_small))
 
 ## ============================================================
-## 13) Suggested outputs to save
+## 12) Suggested outputs to save
 ## ============================================================
 ## saveRDS(small_run$summary, "recovery_summary.rds")
 ## saveRDS(agg_small, "recovery_summary_aggregated.rds")
