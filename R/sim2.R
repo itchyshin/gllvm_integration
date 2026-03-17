@@ -46,6 +46,15 @@ rm(list = ls())
 ## ============================================================
 ## 1) Packages
 ## ============================================================
+## MASS       : mvrnorm() for simulating multivariate Gaussian data
+## data.table : convenient scenario-grid handling
+## dplyr      : data manipulation / summaries
+## tidyr      : pivot_longer() to build long-format data for glmmTMB
+## purrr      : map_* helpers when summarising model grids
+## tibble     : clean tabular outputs
+## glmmTMB    : fitting reduced-rank mixed models
+## parallel   : cluster creation
+## pbapply    : progress-bar aware parallel apply
 library(MASS)
 library(data.table)
 library(dplyr)
@@ -59,10 +68,39 @@ library(pbapply)
 ## ============================================================
 ## 2) Helper functions
 ## ============================================================
+## This section contains small utility functions that keep the
+## main workflow readable.
+##
+## Broadly, these helpers do five jobs:
+##   (i)   safe matrix algebra / checks
+##   (ii)  comparison of estimates against truth
+##   (iii) extraction of rr() loadings and diag() uniqueness
+##   (iv)  reconstruction of model-implied covariance matrices
+##   (v)   optional diagnostic extraction
+## ============================================================
 
 ## ------------------------------------------------------------
 ## Safer covariance -> correlation conversion
 ## ------------------------------------------------------------
+## Purpose:
+##   Convert a covariance matrix Sigma into a correlation matrix R,
+##   but only if Sigma is usable.
+##
+## Why "safe"?
+##   Base cov2cor() will error or behave badly if:
+##     - Sigma is NULL
+##     - Sigma is not a square matrix
+##     - Sigma has non-positive diagonal entries
+##     - Sigma contains non-finite values
+##
+## Logic:
+##   If Sigma = D R D, then
+##     R = D^{-1} Sigma D^{-1}
+##   where D is the diagonal matrix of standard deviations.
+##
+## Returns:
+##   - correlation matrix if possible
+##   - NULL otherwise
 cov2cor_safe <- function(Sigma) {
   if (is.null(Sigma)) return(NULL)
   if (!is.matrix(Sigma)) return(NULL)
@@ -80,6 +118,13 @@ cov2cor_safe <- function(Sigma) {
 ## ------------------------------------------------------------
 ## Safe correlation helper
 ## ------------------------------------------------------------
+## Purpose:
+##   Compute correlation between two vectors without throwing
+##   warnings/errors into the main workflow.
+##
+## Returns:
+##   - ordinary correlation if finite
+##   - NA if undefined (e.g. constant vector, too few usable values)
 safe_cor <- function(x, y) {
   out <- suppressWarnings(cor(x, y))
   if (!is.finite(out)) NA_real_ else out
@@ -88,6 +133,17 @@ safe_cor <- function(x, y) {
 ## ------------------------------------------------------------
 ## Positive-definiteness check
 ## ------------------------------------------------------------
+## Purpose:
+##   Check whether a matrix is positive definite.
+##
+## Why this matters:
+##   The simulated covariance matrices Sigma_B and Sigma_W must be
+##   valid covariance matrices. A Cholesky decomposition exists
+##   only if the matrix is positive definite.
+##
+## Returns:
+##   TRUE  if chol() works
+##   FALSE otherwise
 is_pos_def <- function(M) {
   out <- try(chol(M), silent = TRUE)
   !inherits(out, "try-error")
@@ -96,6 +152,14 @@ is_pos_def <- function(M) {
 ## ------------------------------------------------------------
 ## Check that a matrix is square and finite
 ## ------------------------------------------------------------
+## Purpose:
+##   Simple structural check used throughout extraction code.
+##
+## Returns:
+##   TRUE only if:
+##     - object is a matrix
+##     - square
+##     - every entry is finite
 is_finite_square_matrix <- function(M) {
   is.matrix(M) &&
     nrow(M) == ncol(M) &&
@@ -105,6 +169,17 @@ is_finite_square_matrix <- function(M) {
 ## ------------------------------------------------------------
 ## Extract pdHess from glmmTMB fits
 ## ------------------------------------------------------------
+## Purpose:
+##   Retrieve the "positive-definite Hessian" indicator from the
+##   fitted model object.
+##
+## Why it matters:
+##   pdHess = TRUE is a useful convergence / regularity check.
+##   If FALSE, the fit may not be trustworthy even if the optimiser
+##   returned a solution.
+##
+## Returns:
+##   TRUE / FALSE / NA
 extract_pdHess <- function(fit) {
   out <- tryCatch(
     {
@@ -141,6 +216,25 @@ extract_pdHess <- function(fit) {
 ##   This shared variance is then distributed across d axes using
 ##   weights determined by the profile.
 ## ------------------------------------------------------------
+## This function is central to truth generation.
+##
+## Interpretation:
+##   Suppose you want the between-individual level to have:
+##     - a given total variance budget (e.g. repeatability = 0.5)
+##     - a chosen amount of shared variance ("signal")
+##     - a chosen shape over latent axes ("profile")
+##
+## Then this helper returns the latent-axis standard deviations
+## used to scale the random loadings.
+##
+## Example:
+##   d = 3, signal = "strong", profile = "steep"
+##   -> first latent axis gets most of the shared variance,
+##      later axes get less.
+##
+## If d = 0:
+##   there is no latent shared structure at that level,
+##   so return numeric(0).
 get_loading_sds <- function(
     d,
     signal = c("weak", "moderate", "strong"),
@@ -176,6 +270,19 @@ get_loading_sds <- function(
 ## ------------------------------------------------------------
 ## Extract lower triangle of a square matrix
 ## ------------------------------------------------------------
+## Purpose:
+##   Turn the unique off-diagonal elements of a symmetric matrix
+##   into a vector for comparison.
+##
+## Why useful?
+##   When comparing two covariance or correlation matrices, the
+##   lower triangle contains all unique pairwise relationships.
+##
+## diag = FALSE:
+##   compare only off-diagonal associations
+##
+## diag = TRUE:
+##   include diagonal as well
 vec_lower_tri <- function(M, diag = FALSE) {
   M[lower.tri(M, diag = diag)]
 }
@@ -183,6 +290,16 @@ vec_lower_tri <- function(M, diag = FALSE) {
 ## ------------------------------------------------------------
 ## Safe covariance
 ## ------------------------------------------------------------
+## Purpose:
+##   Compute covariance matrix of columns of X robustly.
+##
+## Cases handled:
+##   - vector input -> converted to 1-column matrix
+##   - too few rows  -> returns NA matrix of correct dimension
+##   - covariance failure -> returns NA matrix
+##
+## Used mainly for the optional empirical BLUP-based diagnostic,
+## not for the main recovery target.
 safe_cov <- function(X) {
   X <- as.matrix(X)
   
@@ -205,6 +322,19 @@ safe_cov <- function(X) {
 ## ------------------------------------------------------------
 ## Compare lower triangles of two matrices
 ## ------------------------------------------------------------
+## Purpose:
+##   Summarise how close an estimated matrix is to the true matrix.
+##
+## Comparison is based on the vector of unique off-diagonal entries.
+##
+## Returns:
+##   cor  = correlation between estimated and true pairwise entries
+##   bias = average signed error
+##   rmse = root mean squared error
+##
+## Why lower triangle only?
+##   Covariance/correlation matrices are symmetric, so using the
+##   full matrix would double-count each pair.
 compare_matrix_lower <- function(M_hat, M_true) {
   if (is.null(M_hat) || is.null(M_true)) {
     return(list(cor = NA_real_, bias = NA_real_, rmse = NA_real_))
@@ -235,6 +365,12 @@ compare_matrix_lower <- function(M_hat, M_true) {
 ## ------------------------------------------------------------
 ## Compare vectors
 ## ------------------------------------------------------------
+## Purpose:
+##   Same idea as compare_matrix_lower(), but for trait-level
+##   summaries such as repeatability or communality.
+##
+## Returns:
+##   correlation, bias, rmse
 compare_vector <- function(x_hat, x_true) {
   if (is.null(x_hat) || is.null(x_true)) {
     return(list(cor = NA_real_, bias = NA_real_, rmse = NA_real_))
@@ -262,12 +398,21 @@ compare_vector <- function(x_hat, x_true) {
 ## ------------------------------------------------------------
 ## Utilities for matrix matching
 ## ------------------------------------------------------------
+## These small helpers are used during extraction from fitted
+## glmmTMB objects. Because internal object structure may vary,
+## the code tries to identify the right matrices by structure and
+## then reorder them to the intended trait order.
+
+## Check whether a matrix is effectively diagonal.
 is_diagonal_matrix <- function(M, tol = 1e-10) {
   if (!is.matrix(M)) return(FALSE)
   if (nrow(M) != ncol(M)) return(FALSE)
   all(abs(M[row(M) != col(M)]) < tol)
 }
 
+## Reorder a square matrix so rows/columns follow trait_names.
+## This prevents accidental mismatch between fitted order and
+## truth order.
 reorder_matrix_to_traits <- function(M, trait_names) {
   if (is.null(M)) return(NULL)
   if (!is.matrix(M)) return(NULL)
@@ -284,6 +429,8 @@ reorder_matrix_to_traits <- function(M, trait_names) {
   M
 }
 
+## Reorder rows of loading matrix to trait order.
+## Loadings are traits x latent axes, so only row order matters.
 reorder_loadings_to_traits <- function(Lambda, trait_names) {
   if (is.null(Lambda)) return(NULL)
   if (!is.matrix(Lambda)) return(NULL)
@@ -304,6 +451,15 @@ reorder_loadings_to_traits <- function(Lambda, trait_names) {
 ## ------------------------------------------------------------
 ## Recursively collect matrices from an object
 ## ------------------------------------------------------------
+## Purpose:
+##   Traverse a nested list-like object and return all matrices
+##   found anywhere inside it.
+##
+## Why this is needed:
+##   VarCorr(fit) can contain nested structures whose exact layout
+##   may vary between versions / model types. Rather than assuming
+##   a single path, we recursively inspect everything and then
+##   select the matrix that looks like the diagonal uniqueness S.
 collect_matrices_recursive <- function(x, path = character(0)) {
   out <- list()
   
@@ -336,6 +492,16 @@ collect_matrices_recursive <- function(x, path = character(0)) {
 ##   1) ID rr term    if d_B > 0
 ##   2) obs_ID rr term if d_W > 0
 ## ------------------------------------------------------------
+## This is one of the most important extraction steps.
+##
+## The fitted model contains factor loadings for each rr() term.
+## In your formula, there can be up to two such terms:
+##   - one for between-individual structure (group = ID)
+##   - one for within-individual structure (group = obs_ID)
+##
+## We recover the full list of factor-loading matrices, then map
+## the first one to B-level and the second one to W-level,
+## following the order in the model formula.
 extract_fact_load_list <- function(fit) {
   rep_obj <- try(fit$obj$env$report(fit$fit$parfull), silent = TRUE)
   if (inherits(rep_obj, "try-error") || is.null(rep_obj)) return(NULL)
@@ -377,6 +543,9 @@ extract_rr_loadings_by_group <- function(
       Lambda_B_hat <- reorder_loadings_to_traits(Lambda_B_hat, trait_names)
     }
   } else {
+    ## If the selected model has d_B = 0, there is no reduced-rank
+    ## shared component at the between-individual level.
+    ## We represent that with a zero-column loading matrix.
     Lambda_B_hat <- matrix(0, nrow = length(trait_names), ncol = 0)
     rownames(Lambda_B_hat) <- trait_names
   }
@@ -388,6 +557,7 @@ extract_rr_loadings_by_group <- function(
       Lambda_W_hat <- reorder_loadings_to_traits(Lambda_W_hat, trait_names)
     }
   } else {
+    ## Same convention for d_W = 0.
     Lambda_W_hat <- matrix(0, nrow = length(trait_names), ncol = 0)
     rownames(Lambda_W_hat) <- trait_names
   }
@@ -406,6 +576,15 @@ extract_rr_loadings_by_group <- function(
 ##   - recursively collect matrix-valued entries
 ##   - among square matrices of size n_traits, choose a diagonal one
 ## ------------------------------------------------------------
+## Interpretation:
+##   The rr() part captures shared covariance.
+##   The diag() part captures trait-specific leftover variance
+##   (often called uniqueness in factor-analytic language).
+##
+##   This function tries to recover that diagonal matrix S for a
+##   chosen grouping factor:
+##     - "ID"     for between-individual uniqueness S_B
+##     - "obs_ID" for within-individual uniqueness S_W
 extract_diag_S_from_VarCorr <- function(
     fit,
     group_name,
@@ -464,6 +643,21 @@ extract_diag_S_from_VarCorr <- function(
 ## ------------------------------------------------------------
 ## Reconstruct model-implied covariance matrices
 ## ------------------------------------------------------------
+## This is the key reconstruction step used for recovery.
+##
+## Factor-analytic decomposition:
+##   Sigma = Lambda Lambda' + S
+##
+## so at each level we try to recover:
+##   - Lambda from rr()
+##   - S from diag()
+## and then rebuild Sigma_hat.
+##
+## Outputs include:
+##   - loadings
+##   - uniqueness matrices
+##   - covariance matrices
+##   - corresponding correlation matrices
 extract_model_implied_cov_from_fit <- function(
     fit,
     d_B,
@@ -526,6 +720,8 @@ extract_model_implied_cov_from_fit <- function(
     Sigma_W_hat <- S_W_hat
   }
   
+  ## Final structural checks: if reconstruction yielded something
+  ## malformed, discard it and return NULL for that component.
   if (!is.null(Sigma_B_hat) && !is_finite_square_matrix(Sigma_B_hat)) {
     Sigma_B_hat <- NULL
   }
@@ -551,6 +747,15 @@ extract_model_implied_cov_from_fit <- function(
 ## ------------------------------------------------------------
 ## Exact repeatability from reconstructed covariance matrices
 ## ------------------------------------------------------------
+## Trait-specific repeatability here is:
+##
+##   R_t = Var_B(t) / [Var_B(t) + Var_W(t)]
+##
+## where Var_B(t) and Var_W(t) are the diagonal entries of the
+## reconstructed covariance matrices.
+##
+## This is "exact" relative to the reconstructed model-implied
+## covariance decomposition, not an approximation from BLUPs.
 extract_repeatability_hat <- function(Sigma_B_hat, Sigma_W_hat) {
   if (is.null(Sigma_B_hat) || is.null(Sigma_W_hat)) return(NULL)
   if (!all(dim(Sigma_B_hat) == dim(Sigma_W_hat))) return(NULL)
@@ -567,6 +772,16 @@ extract_repeatability_hat <- function(Sigma_B_hat, Sigma_W_hat) {
 ## ------------------------------------------------------------
 ## Exact communality from Lambda and Sigma
 ## ------------------------------------------------------------
+## Trait-specific communality is the proportion of a trait's total
+## variance explained by the shared latent structure:
+##
+##   communality_t = shared_var_t / total_var_t
+##
+## with:
+##   shared_var_t = sum_k lambda_{tk}^2
+##
+## If ncol(Lambda_hat) == 0:
+##   there is no shared latent structure, so communality is 0.
 extract_communality_hat <- function(Lambda_hat, Sigma_hat) {
   if (is.null(Lambda_hat) || is.null(Sigma_hat)) return(NULL)
   if (!is.matrix(Lambda_hat) || !is.matrix(Sigma_hat)) return(NULL)
@@ -589,6 +804,17 @@ extract_communality_hat <- function(Lambda_hat, Sigma_hat) {
 ## empirical covariance of fitted group-specific coefficients
 ## Not used as the main recovery target anymore.
 ## ------------------------------------------------------------
+## These helpers are retained only as diagnostics.
+##
+## Idea:
+##   coef(fit)$cond[[group_name]] gives empirical fitted
+##   group-level coefficients. Taking their covariance gives an
+##   empirical covariance among fitted effects.
+##
+## But:
+##   this is NOT the model-implied covariance decomposition we want
+##   for parameter recovery, so this route is not used as the main
+##   target anymore.
 coef_group_to_trait_matrix <- function(fit, group_name, trait_prefix = "trait") {
   cf <- try(coef(fit)$cond[[group_name]], silent = TRUE)
   if (inherits(cf, "try-error") || is.null(cf)) return(NULL)
@@ -633,7 +859,23 @@ extract_empirical_cov_from_fit <- function(fit) {
 ## ============================================================
 ## 3) Scenario grid for recovery
 ## ============================================================
-
+## This function creates the full factorial grid of simulation
+## scenarios.
+##
+## A "scenario" is one combination of:
+##   - number of traits
+##   - number of individuals
+##   - number of repeats
+##   - true between rank d_B_true
+##   - true within rank  d_W_true
+##   - signal strength at each level
+##   - profile shape at each level
+##   - simulation replicate number
+##
+## After expanding all combinations, it:
+##   - removes impossible cases (rank > n_traits)
+##   - replaces signal/profile with "none" whenever d = 0
+##   - assigns a unique scenario_id
 make_scenario_grid_recovery <- function(
     n_traits_vec      = c(5, 10, 20),
     n_individuals_vec = c(50, 100, 200),
@@ -681,7 +923,24 @@ make_scenario_grid_recovery <- function(
 ## ============================================================
 ## 4) Truth construction
 ## ============================================================
-
+## This section builds the true generative parameters for one
+## scenario.
+##
+## Core idea:
+##   Total trait variance is fixed at 1 for every trait.
+##   That total is partitioned into:
+##     - between-individual variance (targeted by repeatability)
+##     - within-individual variance (1 - repeatability)
+##
+## Then, at each level:
+##   Sigma = Lambda Lambda' + S
+##
+## where:
+##   - Lambda produces shared covariance
+##   - S is diagonal uniqueness
+##
+## The "signal" and "profile" settings control how much shared
+## variance exists and how it is distributed across latent axes.
 make_scenario_truth_recovery <- function(
     n_traits,
     d_B_true,
@@ -702,12 +961,17 @@ make_scenario_truth_recovery <- function(
   
   stopifnot(repeatability > 0, repeatability < 1)
   
+  ## Trait means are zero throughout this simulation.
   mu <- rep(0, n_traits)
+  
+  ## Each trait has total variance 1 by construction.
   var_total <- rep(1, n_traits)
   
+  ## Partition total variance into between and within components.
   varB_target <- repeatability * var_total
   varW_target <- (1 - repeatability) * var_total
   
+  ## Determine latent-axis SDs from the requested signal/profile.
   loading_sds_B <- get_loading_sds(
     d = d_B_true,
     signal = signal_B,
@@ -722,18 +986,22 @@ make_scenario_truth_recovery <- function(
     profile = profile_W
   )
   
+  ## Build between-level loading matrix.
   if (d_B_true == 0) {
     Lambda_B <- matrix(0, nrow = n_traits, ncol = 0)
     shared_var_B <- rep(0, n_traits)
   } else {
+    ## Start with standard normal random loadings.
     Lambda_B <- matrix(
       rnorm(n_traits * d_B_true, mean = 0, sd = 1),
       nrow = n_traits, ncol = d_B_true
     )
+    ## Scale each latent axis to achieve the desired variance profile.
     Lambda_B <- sweep(Lambda_B, 2, loading_sds_B, `*`)
     shared_var_B <- rowSums(Lambda_B^2)
   }
   
+  ## Build within-level loading matrix.
   if (d_W_true == 0) {
     Lambda_W <- matrix(0, nrow = n_traits, ncol = 0)
     shared_var_W <- rep(0, n_traits)
@@ -746,15 +1014,20 @@ make_scenario_truth_recovery <- function(
     shared_var_W <- rowSums(Lambda_W^2)
   }
   
+  ## Trait-specific uniqueness = target variance budget minus
+  ## shared variance. pmax(..., 0.05) ensures strictly positive
+  ## diagonal variance, helping keep Sigma positive definite.
   uniq_var_B <- pmax(varB_target - shared_var_B, 0.05)
   uniq_var_W <- pmax(varW_target - shared_var_W, 0.05)
   
   S_B <- diag(uniq_var_B, nrow = n_traits)
   S_W <- diag(uniq_var_W, nrow = n_traits)
   
+  ## Full true covariance matrices.
   Sigma_B <- Lambda_B %*% t(Lambda_B) + S_B
   Sigma_W <- Lambda_W %*% t(Lambda_W) + S_W
   
+  ## Guard against invalid covariance construction.
   if (!is_pos_def(Sigma_B)) stop("Sigma_B is not positive definite.")
   if (!is_pos_def(Sigma_W)) stop("Sigma_W is not positive definite.")
   
@@ -790,6 +1063,14 @@ make_scenario_truth_recovery <- function(
   )
 }
 
+## This helper computes "true" derived quantities from the truth
+## object, namely:
+##   - repeatability
+##   - communality at B and W levels
+##   - covariance and correlation matrices
+##
+## These are the targets against which fitted-model reconstructions
+## will be compared.
 compute_true_indices <- function(scenario_truth) {
   shared_B <- if (ncol(scenario_truth$Lambda_B) == 0) {
     rep(0, scenario_truth$n_traits)
@@ -821,7 +1102,23 @@ compute_true_indices <- function(scenario_truth) {
 ## ============================================================
 ## 5) Simulate one dataset from the correct hierarchy
 ## ============================================================
-
+## This function generates observed data from the true covariance
+## structure.
+##
+## Hierarchy:
+##   For each individual i:
+##     U_i ~ MVN(0, Sigma_B)        between-individual effect
+##
+##   For each observation ij:
+##     E_ij ~ MVN(0, Sigma_W)       within-individual deviation
+##
+##   Observed trait vector:
+##     Y_ij = mu + U_i + E_ij
+##
+## Output:
+##   - wide data  : one row per observation, one column per trait
+##   - long data  : one row per trait-observation, for glmmTMB
+##   - latent components U, E, and Y matrices for reference
 simulate_twolevel_gllvm_data <- function(
     scenario_truth,
     n_individuals,
@@ -834,6 +1131,8 @@ simulate_twolevel_gllvm_data <- function(
   N  <- n_individuals
   J  <- n_repeats
   
+  ## Between-individual multivariate random effects:
+  ## one row per individual, one column per trait.
   U <- MASS::mvrnorm(
     n = N,
     mu = rep(0, Tt),
@@ -841,6 +1140,8 @@ simulate_twolevel_gllvm_data <- function(
   )
   colnames(U) <- scenario_truth$trait_names
   
+  ## Within-individual deviations:
+  ## one row per observation (individual x repeat).
   n_obs <- N * J
   E <- MASS::mvrnorm(
     n = n_obs,
@@ -853,6 +1154,8 @@ simulate_twolevel_gllvm_data <- function(
   repeat_vec <- rep(seq_len(J), times = N)
   obs_id_vec <- seq_len(n_obs)
   
+  ## Expand each individual's between-effect across its repeated
+  ## observations, then add within-observation deviations.
   U_expanded <- U[id_vec, , drop = FALSE]
   Y <- sweep(U_expanded + E, 2, scenario_truth$mu, `+`)
   colnames(Y) <- scenario_truth$trait_names
@@ -865,6 +1168,8 @@ simulate_twolevel_gllvm_data <- function(
     check.names = FALSE
   )
   
+  ## glmmTMB needs long format:
+  ##   columns: ID, obs_ID, trait, value
   dat_long <- dat_wide %>%
     pivot_longer(
       cols = starts_with("trait"),
@@ -889,7 +1194,28 @@ simulate_twolevel_gllvm_data <- function(
 ## ============================================================
 ## 6) Candidate fitting grid
 ## ============================================================
-
+## This section defines:
+##   - how each model formula is built
+##   - how one candidate model is fitted
+##   - how the candidate rank grid is generated
+##   - how the best candidate is selected
+##
+## Key modelling idea:
+##   The fixed part is always:
+##     value ~ 0 + trait
+##
+##   meaning trait-specific intercepts only.
+##
+##   The random part has two levels:
+##     - ID     : between-individual covariance
+##     - obs_ID : within-individual covariance
+##
+##   At each level:
+##     d = 0 -> diagonal-only covariance
+##     d > 0 -> rr() + diag()
+##
+##   so rr() captures shared covariance and diag() captures
+##   trait-specific uniqueness.
 make_glmmTMB_formula <- function(d_B, d_W) {
   fixed_part <- "value ~ 0 + trait"
   
@@ -914,6 +1240,7 @@ make_glmmTMB_formula <- function(d_B, d_W) {
   as.formula(paste(fixed_part, "+", re_B, "+", re_W))
 }
 
+## Fit one candidate model and store key fit diagnostics.
 fit_one_glmmTMB <- function(dat_long, d_B, d_W) {
   fml <- make_glmmTMB_formula(d_B = d_B, d_W = d_W)
   
@@ -963,6 +1290,13 @@ fit_one_glmmTMB <- function(dat_long, d_B, d_W) {
   )
 }
 
+## Candidate rank grid:
+##   By default, search a small neighbourhood around the truth
+##   (true rank - 1, true rank, true rank + 1), truncated to
+##   [0, max_rank].
+##
+## This makes the simulation cheaper while still testing whether
+## the selection criterion can recover the true ranks.
 make_candidate_grid <- function(
     d_B_true,
     d_W_true,
@@ -984,6 +1318,7 @@ make_candidate_grid <- function(
   )
 }
 
+## Fit the whole small rank grid and summarise candidate results.
 fit_rank_grid <- function(
     dat_long,
     d_B_true,
@@ -1025,6 +1360,13 @@ fit_rank_grid <- function(
   )
 }
 
+## Choose the best model from the candidate grid.
+##
+## Steps:
+##   1. keep successful fits
+##   2. optionally restrict to pdHess = TRUE
+##   3. rank by AIC or BIC
+##   4. return both the selected summary row and the actual fit
 select_best_model <- function(
     fit_grid_obj,
     criterion = c("AIC", "BIC"),
@@ -1059,7 +1401,13 @@ select_best_model <- function(
 ## ============================================================
 ## 7) Run one recovery scenario
 ## ============================================================
-
+## This wraps together:
+##   - truth generation
+##   - data simulation
+##   - fitting the candidate rank grid
+##
+## It returns all of these pieces, so later code can summarise
+## performance however desired.
 run_one_recovery_scenario <- function(
     scenario_row,
     repeatability = 0.5,
@@ -1105,7 +1453,17 @@ run_one_recovery_scenario <- function(
 ## ============================================================
 ## 8) Summarise one recovery result
 ## ============================================================
-
+## This function is the main "scoring" step.
+##
+## Given one scenario result:
+##   - select best candidate model
+##   - reconstruct model-implied covariance matrices
+##   - compute recovered repeatability and communality
+##   - compare estimates with truth
+##   - return one tidy row of summary metrics
+##
+## If no acceptable model is available:
+##   return a row full of NAs / FALSE flags.
 summarise_one_recovery_result <- function(
     one_result,
     criterion = c("AIC", "BIC"),
@@ -1179,6 +1537,7 @@ summarise_one_recovery_result <- function(
   fit_sum <- best$selected_row
   trait_names <- truth$trait_names
   
+  ## Recover model-implied decomposed covariance pieces.
   est <- extract_model_implied_cov_from_fit(
     fit = fit_obj,
     d_B = fit_sum$d_B,
@@ -1186,6 +1545,7 @@ summarise_one_recovery_result <- function(
     trait_names = trait_names
   )
   
+  ## Derived trait-level summaries from reconstructed covariance.
   repeat_hat <- extract_repeatability_hat(
     Sigma_B_hat = est$Sigma_B_hat,
     Sigma_W_hat = est$Sigma_W_hat
@@ -1201,12 +1561,14 @@ summarise_one_recovery_result <- function(
     Sigma_hat = est$Sigma_W_hat
   )
   
+  ## Matrix-level comparisons.
   cmp_R_B <- compare_matrix_lower(est$R_B_hat, truth$R_B)
   cmp_R_W <- compare_matrix_lower(est$R_W_hat, truth$R_W)
   
   cmp_Sigma_B <- compare_matrix_lower(est$Sigma_B_hat, truth$Sigma_B)
   cmp_Sigma_W <- compare_matrix_lower(est$Sigma_W_hat, truth$Sigma_W)
   
+  ## Trait-level comparisons.
   cmp_rep <- compare_vector(repeat_hat, true_idx$repeatability)
   cmp_comm_B <- compare_vector(comm_B_hat, true_idx$communality_B)
   cmp_comm_W <- compare_vector(comm_W_hat, true_idx$communality_W)
@@ -1276,7 +1638,23 @@ summarise_one_recovery_result <- function(
 ## ============================================================
 ## 9) Run the recovery grid in parallel
 ## ============================================================
-
+## This is the high-level batch runner.
+##
+## Workflow:
+##   - create a cluster
+##   - load needed packages on each worker
+##   - export all user-defined helper functions
+##   - split scenario table into a list of one-row scenarios
+##   - for each scenario:
+##       * generate truth
+##       * simulate data
+##       * fit rank grid
+##       * summarise recovery
+##   - bind all summaries together
+##
+## It is written "safe":
+##   if a worker errors, that scenario gets an NA/failed row
+##   rather than killing the whole simulation.
 run_recovery_grid_parallel_safe <- function(
     scenarios,
     repeatability = 0.5,
@@ -1449,7 +1827,16 @@ run_recovery_grid_parallel_safe <- function(
 ## ============================================================
 ## 10) Aggregate recovery results
 ## ============================================================
-
+## After running many replicates per scenario, this function
+## collapses replicate-level results to scenario-level summaries.
+##
+## Main summaries include:
+##   - proportion of correct rank recovery
+##   - proportion with pdHess
+##   - average selected ranks
+##   - average matrix/vector recovery metrics
+##   - proportion of successful extraction of Lambda/S
+##   - mean elapsed time
 aggregate_recovery_summary <- function(summary_tbl) {
   summary_tbl %>%
     group_by(
@@ -1508,6 +1895,17 @@ aggregate_recovery_summary <- function(summary_tbl) {
 ## ============================================================
 ## 11) Minimal examples
 ## ============================================================
+## These examples show how to use the functions above.
+##
+## Example 1:
+##   Run one scenario end-to-end, inspect truth, candidate fits,
+##   and extracted matrices from the selected model.
+##
+## Example 2:
+##   Run a small scenario grid in parallel, then aggregate results.
+##
+## These are intentionally small demonstration runs, not the final
+## large simulation study.
 
 ## ------------------------------------------------------------
 ## Example 1: one scenario
@@ -1532,8 +1930,11 @@ example_res <- run_one_recovery_scenario(
   max_rank = 3
 )
 
+## Inspect the target latent-axis SDs used to generate truth.
 example_res$truth$loading_sds_B
 example_res$truth$loading_sds_W
+
+## Inspect candidate-model fit table.
 example_res$fits$summary
 
 summary_ex <- summarise_one_recovery_result(
@@ -1559,10 +1960,16 @@ if (!is.null(best_ex)) {
     trait_names = example_res$truth$trait_names
   )
   
+  ## Dimensions of recovered loading matrices:
+  ## traits x selected latent rank
   print(dim(est_ex$Lambda_B_hat))
   print(dim(est_ex$Lambda_W_hat))
+  
+  ## Recovered diagonal uniqueness matrices
   print(est_ex$S_B_hat)
   print(est_ex$S_W_hat)
+  
+  ## Top-left corner of reconstructed covariance matrices
   print(est_ex$Sigma_B_hat[1:min(5, nrow(est_ex$Sigma_B_hat)),
                            1:min(5, ncol(est_ex$Sigma_B_hat))])
   print(est_ex$Sigma_W_hat[1:min(5, nrow(est_ex$Sigma_W_hat)),
@@ -1598,7 +2005,7 @@ small_run <- run_recovery_grid_parallel_safe(
 small_run$summary
 
 agg_small <- aggregate_recovery_summary(small_run$summary)
-print(agg_small, n = nrow(agg_small))
+print(agg_small, n = Inf)
 
 ## ============================================================
 ## 12) Suggested outputs to save
