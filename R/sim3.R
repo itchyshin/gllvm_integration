@@ -549,9 +549,9 @@ get_loading_sds <- function(
   
   target_comm <- switch(
     signal,
-    weak = 0.05,
-    moderate = 0.15,
-    strong = 0.30,
+    weak = 0.10, # 0.05
+    moderate = 0.25, # 0.15
+    strong = 0.45, # 0.30
     none = 0
   )
   
