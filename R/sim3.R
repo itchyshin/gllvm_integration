@@ -700,17 +700,17 @@ repeatability_target <- 0.5
 
 
 ## ============================================================
-## BLOCK 1. DEFINE THE DESIGN GRID
+## 0. DEFINE THE DESIGN GRID
 ## ============================================================
 ## We keep the grid simple and explicit.
 ## You can expand it later (see above)
 
 scenario_grid <- expand.grid(
-  n_traits      = c(5, 10),
+  n_traits      = c(5),
   n_individuals = c(50, 100),
-  n_repeats     = c(3, 5),
-  d_B_true      = c(0, 1, 2),
-  d_W_true      = c(0, 1, 2),
+  n_repeats     = c(3),
+  d_B_true      = c(0, 1),
+  d_W_true      = c(0, 1),
   signal_B      = c("moderate"),
   signal_W      = c("moderate"),
   profile_B     = c("moderate"),
