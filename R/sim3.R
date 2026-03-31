@@ -19,7 +19,6 @@ rm(list = ls())
 ## Packages
 ## ============================================================
 library(MASS)
-library(data.table)
 library(dplyr)
 library(tidyr)
 library(purrr)
@@ -50,6 +49,7 @@ generate_truth <- function(
     signal_W = c("weak", "moderate", "strong", "none"),
     profile_B = c("flat", "moderate", "steep", "none"),
     profile_W = c("flat", "moderate", "steep", "none"),
+    min_uniqueness = 0.02,
     seed = NULL
 ) {
   if (!is.null(seed)) set.seed(seed)
@@ -60,13 +60,18 @@ generate_truth <- function(
   profile_W <- match.arg(profile_W)
   
   trait_names <- paste0("trait", seq_len(n_traits))
-  # mu set to zero for all traits, but you could make it non-zero if you want
   mu <- rep(0, n_traits)
   
+  ## ----------------------------------------------------------
+  ## Target marginal variances
+  ## ----------------------------------------------------------
   var_total <- rep(1, n_traits)
   var_B_target <- repeatability * var_total
   var_W_target <- (1 - repeatability) * var_total
   
+  ## ----------------------------------------------------------
+  ## Axis-level loading SDs
+  ## ----------------------------------------------------------
   loading_sds_B <- get_loading_sds(
     d = d_B_true,
     signal = signal_B,
@@ -81,43 +86,85 @@ generate_truth <- function(
     profile = profile_W
   )
   
-  if (d_B_true == 0) {
-    Lambda_B <- matrix(0, nrow = n_traits, ncol = 0)
-    shared_B <- rep(0, n_traits)
-  } else {
-    Lambda_B <- matrix(rnorm(n_traits * d_B_true), nrow = n_traits, ncol = d_B_true)
-    Lambda_B <- sweep(Lambda_B, 2, loading_sds_B, `*`)
-    shared_B <- rowSums(Lambda_B^2)
+  ## ----------------------------------------------------------
+  ## Helper: construct one level safely
+  ## ----------------------------------------------------------
+  build_one_level <- function(n_traits, d_true, loading_sds, var_target, trait_names) {
+    if (d_true == 0) {
+      Lambda <- matrix(0, nrow = n_traits, ncol = 0)
+      shared <- rep(0, n_traits)
+      uniq   <- pmax(var_target, min_uniqueness)
+      Sigma  <- diag(uniq, nrow = n_traits)
+    } else {
+      ## raw loadings
+      Lambda <- matrix(rnorm(n_traits * d_true), nrow = n_traits, ncol = d_true)
+      Lambda <- sweep(Lambda, 2, loading_sds, `*`)
+      
+      ## shared variance implied by raw loadings
+      shared_raw <- rowSums(Lambda^2)
+      
+      ## rescale traitwise if shared variance exceeds available target variance
+      ## this preserves direction of loadings within each trait row
+      scale_row <- rep(1, n_traits)
+      too_large <- shared_raw > (var_target - min_uniqueness)
+      
+      if (any(too_large)) {
+        scale_row[too_large] <- sqrt((var_target[too_large] - min_uniqueness) / shared_raw[too_large])
+        scale_row[!is.finite(scale_row)] <- 1
+        Lambda <- Lambda * scale_row
+      }
+      
+      shared <- rowSums(Lambda^2)
+      
+      ## exact residual uniqueness, bounded below by min_uniqueness
+      uniq <- pmax(var_target - shared, min_uniqueness)
+      
+      Sigma <- Lambda %*% t(Lambda) + diag(uniq, nrow = n_traits)
+    }
+    
+    rownames(Lambda) <- trait_names
+    rownames(Sigma) <- colnames(Sigma) <- trait_names
+    
+    S_mat <- diag(uniq, nrow = n_traits)
+    rownames(S_mat) <- trait_names
+    colnames(S_mat) <- trait_names
+    
+    list(
+      Lambda = Lambda,
+      shared = shared,
+      uniq = uniq,
+      S = S_mat,
+      Sigma = Sigma
+    )
   }
   
-  if (d_W_true == 0) {
-    Lambda_W <- matrix(0, nrow = n_traits, ncol = 0)
-    shared_W <- rep(0, n_traits)
-  } else {
-    Lambda_W <- matrix(rnorm(n_traits * d_W_true), nrow = n_traits, ncol = d_W_true)
-    Lambda_W <- sweep(Lambda_W, 2, loading_sds_W, `*`)
-    shared_W <- rowSums(Lambda_W^2)
-  }
+  ## ----------------------------------------------------------
+  ## Build between and within levels
+  ## ----------------------------------------------------------
+  B_obj <- build_one_level(
+    n_traits = n_traits,
+    d_true = d_B_true,
+    loading_sds = loading_sds_B,
+    var_target = var_B_target,
+    trait_names = trait_names
+  )
   
-  # ensure uniqueness is at least 0.05 to avoid numerical issues
-  uniq_B <- pmax(var_B_target - shared_B, 0.05)
-  uniq_W <- pmax(var_W_target - shared_W, 0.05)
+  W_obj <- build_one_level(
+    n_traits = n_traits,
+    d_true = d_W_true,
+    loading_sds = loading_sds_W,
+    var_target = var_W_target,
+    trait_names = trait_names
+  )
   
-  S_B <- diag(uniq_B, nrow = n_traits)
-  S_W <- diag(uniq_W, nrow = n_traits)
-  
-  Sigma_B <- Lambda_B %*% t(Lambda_B) + S_B
-  Sigma_W <- Lambda_W %*% t(Lambda_W) + S_W
+  Sigma_B <- B_obj$Sigma
+  Sigma_W <- W_obj$Sigma
   
   if (!is_pos_def(Sigma_B)) stop("Sigma_B is not positive definite.")
   if (!is_pos_def(Sigma_W)) stop("Sigma_W is not positive definite.")
   
-  rownames(Lambda_B) <- trait_names
-  rownames(Lambda_W) <- trait_names
-  rownames(S_B) <- colnames(S_B) <- trait_names
-  rownames(S_W) <- colnames(S_W) <- trait_names
-  rownames(Sigma_B) <- colnames(Sigma_B) <- trait_names
-  rownames(Sigma_W) <- colnames(Sigma_W) <- trait_names
+  ## actual repeatability implied by the constructed truth
+  repeatability_actual <- diag(Sigma_B) / (diag(Sigma_B) + diag(Sigma_W))
   
   list(
     n_traits      = n_traits,
@@ -125,23 +172,23 @@ generate_truth <- function(
     d_B_true      = d_B_true,
     d_W_true      = d_W_true,
     mu            = mu,
-    Lambda_B      = Lambda_B,
-    Lambda_W      = Lambda_W,
-    S_B           = S_B,
-    S_W           = S_W,
+    Lambda_B      = B_obj$Lambda,
+    Lambda_W      = W_obj$Lambda,
+    S_B           = B_obj$S,
+    S_W           = W_obj$S,
     Sigma_B       = Sigma_B,
     Sigma_W       = Sigma_W,
     R_B           = cov2cor_safe(Sigma_B),
     R_W           = cov2cor_safe(Sigma_W),
-    repeatability = diag(Sigma_B) / (diag(Sigma_B) + diag(Sigma_W)),
-    communality_B = communality_from_truth(Lambda_B, Sigma_B),
-    communality_W = communality_from_truth(Lambda_W, Sigma_W)
+    repeatability = repeatability_actual,
+    communality_B = communality_from_truth(B_obj$Lambda, Sigma_B),
+    communality_W = communality_from_truth(W_obj$Lambda, Sigma_W)
   )
 }
 
 
 ## ============================================================
-## 2. GENRATE OBSERVED DATASET
+## 2. GENERATE OBSERVED DATASET
 ## ============================================================
 ## For each individual i:
 ##   U_i ~ MVN(0, Sigma_B)
@@ -164,19 +211,18 @@ simulate_dataset <- function(truth, n_individuals, n_repeats, seed = NULL) {
   colnames(U) <- truth$trait_names
   colnames(E) <- truth$trait_names
   
-  id_vec     <- rep(seq_len(N), each = J)
-  repeat_vec <- rep(seq_len(J), times = N)
-  obs_id_vec <- seq_len(n_obs)
+  id_vec        <- rep(seq_len(N), each = J)
+  repeat_id_vec <- rep(seq_len(J), times = N)
+  obs_id_vec    <- seq_len(n_obs)
   
   U_expanded <- U[id_vec, , drop = FALSE]
-  # Y_ij = mu + U_i + E_ij
   Y <- sweep(U_expanded + E, 2, truth$mu, `+`)
   colnames(Y) <- truth$trait_names
   
   dat_wide <- data.frame(
-    ID      = factor(id_vec),
-    repeats  = repeat_vec,
-    obs_ID  = factor(obs_id_vec),
+    ID        = factor(id_vec),
+    repeat_id = repeat_id_vec,
+    obs_ID    = factor(obs_id_vec),
     Y,
     check.names = FALSE
   )
@@ -259,7 +305,7 @@ fit_one_candidate <- function(dat_long, d_B, d_W) {
     glmmTMB(
       formula = fml,
       data = dat_long,
-      REML = TRUE,
+      REML = FALSE,  ## for model selection, use ML
       dispformula = ~ 0,
       control = glmmTMBControl(optCtrl = list(iter.max = 1e4, eval.max = 1e4))
     ),
@@ -389,7 +435,9 @@ score_recovery <- function(scenario_row, truth, fit_grid_obj,
       cor_Sigma_W = NA_real_,
       cor_repeatability = NA_real_,
       cor_communality_B = NA_real_,
-      cor_communality_W = NA_real_
+      cor_communality_W = NA_real_,
+      bias_repeatability = NA_real_,
+      rmse_repeatability = NA_real_
     ))
   }
   
@@ -447,7 +495,7 @@ score_recovery <- function(scenario_row, truth, fit_grid_obj,
 
 
 ## ============================================================
-## HELPER FUNCTIONS 
+## HELPER FUNCTIONS
 ## ============================================================
 ## These are essential
 
@@ -582,6 +630,11 @@ reorder_loadings_to_traits <- function(Lambda, trait_names) {
   Lambda[trait_names, , drop = FALSE]
 }
 
+normalize_trait_names <- function(x) {
+  x <- gsub("^traittrait", "trait", x)
+  x
+}
+
 collect_matrices_recursive <- function(x, path = character(0)) {
   out <- list()
   if (is.matrix(x)) {
@@ -613,60 +666,199 @@ extract_rr_loadings_by_group <- function(fit, group_name, trait_names) {
   mats <- collect_matrices_recursive(fact_load)
   if (length(mats) == 0) return(NULL)
   
-  candidates <- mats[grepl(group_name, names(mats), ignore.case = TRUE)]
-  if (length(candidates) == 0) return(NULL)
+  ## exact group matching by path component, so "ID" does not match "obs_ID"
+  path_parts <- strsplit(names(mats), "::", fixed = TRUE)
+  
+  matches_group <- vapply(path_parts, function(x) {
+    any(x == group_name)
+  }, logical(1))
+  
+  candidates <- mats[matches_group]
+  if (length(candidates) == 0) {
+    return(NULL)
+  }
   
   score_candidate <- function(M) {
     score <- 0
     rn <- rownames(M)
-    if (!is.null(rn)) score <- score + sum(trait_names %in% rn)
+    if (!is.null(rn)) {
+      rn <- normalize_trait_names(rn)
+      score <- score + sum(trait_names %in% rn)
+    }
     score + 0.01 * nrow(M)
   }
   
   best_idx <- which.max(vapply(candidates, score_candidate, numeric(1)))
   Lambda <- candidates[[best_idx]]
   
+  if (!is.null(rownames(Lambda))) {
+    rownames(Lambda) <- normalize_trait_names(rownames(Lambda))
+  }
+  
   if (!is.null(rownames(Lambda)) && all(trait_names %in% rownames(Lambda))) {
     Lambda <- Lambda[trait_names, , drop = FALSE]
   }
+  
   Lambda
 }
 
-extract_diag_S_from_VarCorr <- function(fit, group_name, trait_names) {
+## fallback: if glmmTMB internals do not label rr loadings by group,
+## approximate rank-d loadings from the full fitted covariance matrix
+approx_rr_loadings_from_sigma <- function(Sigma_hat, d, trait_names) {
+  if (is.null(Sigma_hat)) return(NULL)
+  if (d == 0) {
+    return(matrix(0, nrow = length(trait_names), ncol = 0,
+                  dimnames = list(trait_names, NULL)))
+  }
+  
+  ee <- eigen(Sigma_hat, symmetric = TRUE)
+  vals <- pmax(ee$values[seq_len(min(d, length(ee$values)))], 0)
+  vecs <- ee$vectors[, seq_len(length(vals)), drop = FALSE]
+  
+  Lambda_hat <- vecs %*% diag(sqrt(vals), nrow = length(vals))
+  rownames(Lambda_hat) <- trait_names
+  Lambda_hat
+}
+
+extract_full_Sigma_from_VarCorr <- function(fit, group_name, trait_names) {
   vc <- try(VarCorr(fit), silent = TRUE)
   if (inherits(vc, "try-error")) return(NULL)
-  vc <- vc$cond
-  if (is.null(vc[[group_name]])) return(NULL)
   
-  M <- as.matrix(vc[[group_name]])
-  if (is.null(rownames(M)) || !all(trait_names %in% rownames(M))) return(NULL)
-  M <- M[trait_names, trait_names, drop = FALSE]
-  diag(diag(M), nrow = length(trait_names), dimnames = list(trait_names, trait_names))
+  vc <- vc$cond
+  if (is.null(vc)) return(NULL)
+  
+  group_names <- names(vc)
+  if (is.null(group_names)) return(NULL)
+  
+  ## first try exact match
+  use_name <- group_names[group_names == group_name]
+  
+  ## if no exact match, try names ending in the group name
+  if (length(use_name) == 0) {
+    use_name <- group_names[grepl(paste0("(^|\\.)", group_name, "$"), group_names)]
+  }
+  
+  ## if still nothing, try simple contains as a last resort
+  if (length(use_name) == 0) {
+    use_name <- group_names[grepl(group_name, group_names, fixed = TRUE)]
+  }
+  
+  if (length(use_name) == 0) {
+    return(NULL)
+  }
+  
+  M <- try(as.matrix(vc[[use_name[1]]]), silent = TRUE)
+  if (inherits(M, "try-error")) return(NULL)
+  
+  if (is.null(rownames(M)) || is.null(colnames(M))) return(NULL)
+  
+  rownames(M) <- normalize_trait_names(rownames(M))
+  colnames(M) <- normalize_trait_names(colnames(M))
+  
+  if (!all(trait_names %in% rownames(M)) || !all(trait_names %in% colnames(M))) {
+    return(NULL)
+  }
+  
+  M[trait_names, trait_names, drop = FALSE]
+}
+
+recover_uniqueness_from_Sigma_and_Lambda <- function(Sigma_hat, Lambda_hat, trait_names) {
+  if (is.null(Sigma_hat)) return(NULL)
+  
+  if (is.null(Lambda_hat) || ncol(Lambda_hat) == 0) {
+    uniq <- diag(Sigma_hat)
+  } else {
+    shared_hat <- Lambda_hat %*% t(Lambda_hat)
+    uniq <- diag(Sigma_hat - shared_hat)
+  }
+  
+  ## guard against tiny negative values from numerical noise
+  uniq[!is.finite(uniq)] <- NA_real_
+  uniq <- pmax(uniq, 0)
+  
+  S_mat <- diag(uniq, nrow = length(trait_names))
+  rownames(S_mat) <- trait_names
+  colnames(S_mat) <- trait_names
+  S_mat
 }
 
 extract_model_implied_cov_from_fit <- function(fit, d_B, d_W, trait_names) {
-  Lambda_B_hat <- if (d_B > 0) extract_rr_loadings_by_group(fit, "ID", trait_names) else matrix(0, nrow = length(trait_names), ncol = 0, dimnames = list(trait_names, NULL))
-  Lambda_W_hat <- if (d_W > 0) extract_rr_loadings_by_group(fit, "obs_ID", trait_names) else matrix(0, nrow = length(trait_names), ncol = 0, dimnames = list(trait_names, NULL))
+  ## ----------------------------------------------------------
+  ## First get full fitted covariance from VarCorr
+  ## ----------------------------------------------------------
+  Sigma_B_full <- extract_full_Sigma_from_VarCorr(fit, "ID", trait_names)
+  Sigma_W_full <- extract_full_Sigma_from_VarCorr(fit, "obs_ID", trait_names)
   
-  S_B_hat <- extract_diag_S_from_VarCorr(fit, "ID", trait_names)
-  S_W_hat <- extract_diag_S_from_VarCorr(fit, "obs_ID", trait_names)
+  ## ----------------------------------------------------------
+  ## Try direct extraction of rr loadings from glmmTMB internals
+  ## ----------------------------------------------------------
+  Lambda_B_hat <- if (d_B > 0) {
+    extract_rr_loadings_by_group(fit, "ID", trait_names)
+  } else {
+    matrix(0, nrow = length(trait_names), ncol = 0,
+           dimnames = list(trait_names, NULL))
+  }
   
+  Lambda_W_hat <- if (d_W > 0) {
+    extract_rr_loadings_by_group(fit, "obs_ID", trait_names)
+  } else {
+    matrix(0, nrow = length(trait_names), ncol = 0,
+           dimnames = list(trait_names, NULL))
+  }
+  
+  Lambda_B_hat <- reorder_loadings_to_traits(Lambda_B_hat, trait_names)
+  Lambda_W_hat <- reorder_loadings_to_traits(Lambda_W_hat, trait_names)
+  
+  ## ----------------------------------------------------------
+  ## If direct extraction fails, approximate loadings from Sigma
+  ## using truncated eigendecomposition
+  ## ----------------------------------------------------------
+  if (is.null(Lambda_B_hat) && !is.null(Sigma_B_full)) {
+    Lambda_B_hat <- approx_rr_loadings_from_sigma(Sigma_B_full, d_B, trait_names)
+  }
+  
+  if (is.null(Lambda_W_hat) && !is.null(Sigma_W_full)) {
+    Lambda_W_hat <- approx_rr_loadings_from_sigma(Sigma_W_full, d_W, trait_names)
+  }
+  
+  ## ----------------------------------------------------------
+  ## Recover uniqueness as diagonal remainder
+  ## ----------------------------------------------------------
+  S_B_hat <- recover_uniqueness_from_Sigma_and_Lambda(
+    Sigma_hat = Sigma_B_full,
+    Lambda_hat = Lambda_B_hat,
+    trait_names = trait_names
+  )
+  
+  S_W_hat <- recover_uniqueness_from_Sigma_and_Lambda(
+    Sigma_hat = Sigma_W_full,
+    Lambda_hat = Lambda_W_hat,
+    trait_names = trait_names
+  )
+  
+  ## ----------------------------------------------------------
+  ## Reconstruct model-implied covariance from extracted pieces
+  ## ----------------------------------------------------------
   Sigma_B_hat <- NULL
   Sigma_W_hat <- NULL
   
-  if (!is.null(Lambda_B_hat) && !is.null(S_B_hat)) {
+  if (!is.null(S_B_hat) && !is.null(Lambda_B_hat)) {
     Sigma_B_hat <- Lambda_B_hat %*% t(Lambda_B_hat) + S_B_hat
     Sigma_B_hat <- reorder_matrix_to_traits(Sigma_B_hat, trait_names)
+  } else if (!is.null(Sigma_B_full)) {
+    Sigma_B_hat <- reorder_matrix_to_traits(Sigma_B_full, trait_names)
   }
   
-  if (!is.null(Lambda_W_hat) && !is.null(S_W_hat)) {
+  if (!is.null(S_W_hat) && !is.null(Lambda_W_hat)) {
     Sigma_W_hat <- Lambda_W_hat %*% t(Lambda_W_hat) + S_W_hat
     Sigma_W_hat <- reorder_matrix_to_traits(Sigma_W_hat, trait_names)
+  } else if (!is.null(Sigma_W_full)) {
+    Sigma_W_hat <- reorder_matrix_to_traits(Sigma_W_full, trait_names)
   }
   
   list(
-    Lambda_B_hat = reorder_loadings_to_traits(Lambda_B_hat, trait_names),
-    Lambda_W_hat = reorder_loadings_to_traits(Lambda_W_hat, trait_names),
+    Lambda_B_hat = Lambda_B_hat,
+    Lambda_W_hat = Lambda_W_hat,
     S_B_hat = S_B_hat,
     S_W_hat = S_W_hat,
     Sigma_B_hat = Sigma_B_hat,
@@ -687,30 +879,30 @@ extract_communality_hat <- function(Lambda_hat, Sigma_hat) {
   rowSums(Lambda_hat^2) / diag(Sigma_hat)
 }
 
+
 ## ============================================================
-## TESTING + 7: REPETITION ACROSS SCENARIOS
-## ============================================================
+## TESTING + 7. REPETITION ACROSS SCENARIOS
 ## ============================================================
 ## User settings
 ## ============================================================
-selection_criterion <- "AIC"   # or "BIC"
-require_pdHess      <- TRUE
-max_rank_to_try     <- 2 # 3
-repeatability_target <- 0.5
+selection_criterion   <- "AIC"   # or "BIC"
+require_pdHess        <- TRUE
+max_rank_to_try       <- 2       # or 3
+repeatability_target  <- 0.5
 
 
 ## ============================================================
 ## 0. DEFINE THE DESIGN GRID
 ## ============================================================
 ## We keep the grid simple and explicit.
-## You can expand it later (see above)
+## You can expand it later.
 
 scenario_grid <- expand.grid(
-  n_traits      = c(5),
+  n_traits      = c(10),
   n_individuals = c(50, 100),
   n_repeats     = c(3),
-  d_B_true      = c(0, 1),
-  d_W_true      = c(0, 1),
+  d_B_true      = c(1, 2),
+  d_W_true      = c(1, 2),
   signal_B      = c("moderate"),
   signal_W      = c("moderate"),
   profile_B     = c("moderate"),
@@ -769,27 +961,41 @@ fit_grid_one <- fit_candidate_grid(
 
 ## Step D: choose the best model by AIC or BIC
 best_one <- select_best_model(
-  fit_grid_obj    = fit_grid_one,
-  criterion       = selection_criterion,
-  require_pdHess  = require_pdHess
+  fit_grid_obj   = fit_grid_one,
+  criterion      = selection_criterion,
+  require_pdHess = require_pdHess
 )
+
+## Optional diagnostic check on extracted objects
+fit_obj <- best_one$selected_fit$fit
+est_one <- extract_model_implied_cov_from_fit(
+  fit = fit_obj,
+  d_B = best_one$selected_row$d_B,
+  d_W = best_one$selected_row$d_W,
+  trait_names = truth_one$trait_names
+)
+print(lapply(est_one, function(x) if (is.null(x)) "NULL" else dim(x)))
 
 ## Step E: score recovery for that scenario
 summary_one <- score_recovery(
-  scenario_row = one_scenario,
-  truth        = truth_one,
-  fit_grid_obj = fit_grid_one,
-  criterion    = selection_criterion,
+  scenario_row   = one_scenario,
+  truth          = truth_one,
+  fit_grid_obj   = fit_grid_one,
+  criterion      = selection_criterion,
   require_pdHess = require_pdHess
 )
 
 print(summary_one)
 
+# a few tests
+summary_one$cor_R_B
+summary_one$cor_R_W
+summary_one$cor_Sigma_B
 
 ## ============================================================
 ## FULL SIMULATION LOOP
 ## ============================================================
-## the general loop is just repetition of the same sequence.
+## The general loop is just repetition of the same sequence.
 
 all_results <- vector("list", nrow(scenario_grid))
 
@@ -834,4 +1040,4 @@ for (i in seq_len(nrow(scenario_grid))) {
 }
 
 results_tbl <- bind_rows(all_results)
-#write.csv(results_tbl, "sim2_easy_results.csv", row.names = FALSE)
+# write.csv(results_tbl, "sim2_easy_results.csv", row.names = FALSE)
