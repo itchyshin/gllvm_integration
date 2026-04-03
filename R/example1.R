@@ -73,7 +73,7 @@ trait_vars <- c(
 
 # ---- long format (keep NAs for now; we’ll drop after scaling) ----
 df_long <- dat2 %>%
-  select(ID, obs_ID, Treatment, Morph, Replicate, Tmean, all_of(trait_vars)) %>%
+  dplyr::select(ID, obs_ID, Treatment, Morph, Replicate, Tmean, all_of(trait_vars)) %>%
   pivot_longer(cols = all_of(trait_vars), names_to = "trait", values_to = "value_raw") %>%
   mutate(trait = factor(trait, levels = trait_vars)) %>%
   group_by(trait) %>%
@@ -85,7 +85,7 @@ df_long <- dat2 %>%
     !is.na(Treatment), !is.na(Morph), !is.na(Replicate),
     is.finite(Tmean)
   ) %>%
-  select(ID, obs_ID, trait, value, Treatment, Morph, Replicate, Tmean)
+  dplyr::select(ID, obs_ID, trait, value, Treatment, Morph, Replicate, Tmean)
 
 # check duplicates that will break pivot_wider() in the within plot
 dup_check <- df_long %>%
@@ -101,9 +101,24 @@ fit_gllvm <- glmmTMB(
     rr(0 + trait | ID,     d = d_B) + diag(0 + trait | ID) +
     rr(0 + trait | obs_ID, d = d_W) + diag(0 + trait | obs_ID),
   dispformula = ~ 0,
+  REML = TRUE,
   data = df_long,
   control = glmmTMBControl(optCtrl = list(iter.max = 1e5, eval.max = 1e5))
 )
+
+
+fit_gllvm2 <- glmmTMB(
+  value ~ 0 + trait +
+    rr(0 + trait | ID,     d = d_B) + diag(0 + trait | ID) +
+    rr(0 + trait | obs_ID, d = d_W) + diag(0 + trait | obs_ID),
+  dispformula = ~ 0,
+  REML = FALSE,
+  data = df_long,
+  control = glmmTMBControl(optCtrl = list(iter.max = 1e5, eval.max = 1e5))
+)
+
+summary(fit_gllvm)
+summary(fit_gllvm2)
 
 # ---- extractor (fix trait stripping) ----
 extract_phenotypic_integration <- function(mod) {
