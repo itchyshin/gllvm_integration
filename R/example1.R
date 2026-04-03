@@ -120,6 +120,155 @@ fit_gllvm2 <- glmmTMB(
 summary(fit_gllvm)
 summary(fit_gllvm2)
 
+
+# ------------------------------------------------------------
+# Build formula allowing d = 0, 1, 2
+# ------------------------------------------------------------
+make_gllvm_formula <- function(d_B, d_W,
+                               response = "value",
+                               trait_var = "trait",
+                               id_var = "ID",
+                               obs_var = "obs_ID") {
+  
+  rhs <- c(paste0("0 + ", trait_var))
+  
+  # Between-individual part
+  if (d_B == 0) {
+    rhs <- c(rhs, paste0("diag(0 + ", trait_var, " | ", id_var, ")"))
+  } else {
+    rhs <- c(rhs,
+             paste0("rr(0 + ", trait_var, " | ", id_var, ", d = ", d_B, ")"),
+             paste0("diag(0 + ", trait_var, " | ", id_var, ")"))
+  }
+  
+  # Within-individual part
+  if (d_W == 0) {
+    rhs <- c(rhs, paste0("diag(0 + ", trait_var, " | ", obs_var, ")"))
+  } else {
+    rhs <- c(rhs,
+             paste0("rr(0 + ", trait_var, " | ", obs_var, ", d = ", d_W, ")"),
+             paste0("diag(0 + ", trait_var, " | ", obs_var, ")"))
+  }
+  
+  as.formula(paste(response, "~", paste(rhs, collapse = " + ")))
+}
+
+# ------------------------------------------------------------
+# Fit one model
+# ------------------------------------------------------------
+fit_one_d_combo <- function(data, d_B, d_W,
+                            iter.max = 1e5, eval.max = 1e5) {
+  
+  form <- make_gllvm_formula(d_B = d_B, d_W = d_W)
+  
+  fit <- tryCatch(
+    glmmTMB(
+      formula = form,
+      dispformula = ~ 0,
+      REML = TRUE,
+      data = data,
+      control = glmmTMBControl(
+        optCtrl = list(iter.max = iter.max, eval.max = eval.max)
+      )
+    ),
+    error = function(e) e
+  )
+  
+  if (inherits(fit, "error")) {
+    return(list(
+      fit = NULL,
+      d_B = d_B,
+      d_W = d_W,
+      AIC = NA_real_,
+      BIC = NA_real_,
+      logLik = NA_real_,
+      converged = FALSE,
+      note = paste("ERROR:", fit$message)
+    ))
+  }
+  
+  converged <- TRUE
+  note <- "OK"
+  
+  if (!is.null(fit$sdr) && !isTRUE(fit$sdr$pdHess)) {
+    converged <- FALSE
+    note <- "pdHess_FALSE"
+  }
+  
+  if (!is.null(fit$fit$convergence) && fit$fit$convergence != 0) {
+    converged <- FALSE
+    note <- paste0(note, "; optimizer_code_", fit$fit$convergence)
+  }
+  
+  if (!is.null(fit$fit$message) && nzchar(fit$fit$message)) {
+    note <- paste0(note, "; ", fit$fit$message)
+  }
+  
+  list(
+    fit = fit,
+    d_B = d_B,
+    d_W = d_W,
+    AIC = tryCatch(as.numeric(AIC(fit)), error = function(e) NA_real_),
+    BIC = tryCatch(as.numeric(BIC(fit)), error = function(e) NA_real_),
+    logLik = tryCatch(as.numeric(logLik(fit)), error = function(e) NA_real_),
+    converged = converged,
+    note = note
+  )
+}
+
+# ------------------------------------------------------------
+# Search all d combinations
+# ------------------------------------------------------------
+find_best_d_combinations <- function(data,
+                                     d_values = 0:2,
+                                     iter.max = 1e5,
+                                     eval.max = 1e5) {
+  
+  grid <- expand.grid(d_B = d_values, d_W = d_values) %>%
+    as_tibble() %>%
+    arrange(d_B, d_W)
+  
+  fits <- pmap(
+    list(grid$d_B, grid$d_W),
+    ~ fit_one_d_combo(
+      data = data,
+      d_B = ..1,
+      d_W = ..2,
+      iter.max = iter.max,
+      eval.max = eval.max
+    )
+  )
+  
+  ranking <- tibble(
+    orig_idx = seq_along(fits),
+    d_B = map_int(fits, "d_B"),
+    d_W = map_int(fits, "d_W"),
+    AIC = map_dbl(fits, "AIC"),
+    BIC = map_dbl(fits, "BIC"),
+    logLik = map_dbl(fits, "logLik"),
+    converged = map_lgl(fits, "converged"),
+    note = map_chr(fits, "note")
+  ) %>%
+    arrange(AIC)
+  
+  best_idx <- ranking$orig_idx[1]
+  best_fit <- fits[[best_idx]]$fit
+  
+  list(
+    ranking = ranking,
+    fits = fits,
+    best_fit = best_fit
+  )
+}
+
+####
+
+res_search <- find_best_d_combinations(df_long, d_values = 0:2)
+
+res_search$ranking
+summary(res_search$best_fit)
+
+
 # ---- extractor (fix trait stripping) ----
 extract_phenotypic_integration <- function(mod) {
   vc <- VarCorr(mod)$cond
