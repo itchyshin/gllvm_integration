@@ -51,7 +51,7 @@ head(sim$dat_long)
 
 ## Select latent ranks
 
-```{r rank-select, eval = FALSE}
+```{r rank-select}
 rs <- select_rank(
   sim$dat_long,
   response    = "value",
@@ -68,7 +68,7 @@ rs
 
 ## Fit the chosen model
 
-```{r fit, eval = FALSE}
+```{r fit}
 fit <- fit_twolevel(
   sim$dat_long,
   response    = "value",
@@ -84,21 +84,21 @@ check_convergence(fit)
 
 ## Summarise results
 
-```{r summary, eval = FALSE}
+```{r summary}
 s <- summary(fit)
 print(s)
 ```
 
 ### With bootstrap confidence intervals
 
-```{r summary-ci, eval = FALSE}
+```{r summary-ci}
 s_ci <- summary(fit, ci = TRUE, n_boot = 200, seed = 1)
 as.data.frame(s_ci)
 ```
 
 ## Red knot example
 
-```{r knots, eval = FALSE}
+```{r knots}
 data(redknots)
 
 # Reshape to long format using the logit-transformed proportional traits
