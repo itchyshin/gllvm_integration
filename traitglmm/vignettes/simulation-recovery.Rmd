@@ -1,0 +1,117 @@
+---
+title: "Simulation-based parameter recovery"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Simulation-based parameter recovery}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  eval = FALSE
+)
+```
+
+```{r setup}
+library(traitglmm)
+library(dplyr)
+library(ggplot2)
+```
+
+## Purpose
+
+This vignette demonstrates how to assess parameter recovery using
+`simulate_twolevel()` and `summary.traitglmm()`.
+
+## Generate data from a known structure
+
+```{r sim}
+sim <- simulate_twolevel(
+  n_individuals = 100,
+  n_repeats     = 5,
+  n_traits      = 6,
+  d_B           = 2,
+  d_W           = 1,
+  repeatability = 0.5,
+  signal_B      = "moderate",
+  signal_W      = "moderate",
+  profile_B     = "moderate",
+  profile_W     = "flat",
+  seed          = 2025
+)
+
+# True parameters
+sim$truth$repeatability
+sim$truth$communality_B
+sim$truth$communality_W
+```
+
+## Fit the true model
+
+```{r fit}
+fit <- fit_twolevel(
+  sim$dat_long,
+  response    = "value",
+  trait       = "trait",
+  individual  = "ID",
+  observation = "obs_ID",
+  d_B         = 2,
+  d_W         = 1
+)
+
+check_convergence(fit)
+```
+
+## Compare fitted vs. true parameters
+
+```{r compare}
+s <- summary(fit)
+
+# Repeatability
+data.frame(
+  trait  = sim$truth$trait_names,
+  true   = round(sim$truth$repeatability, 3),
+  fitted = round(s$repeatability, 3)
+)
+
+# Between-level communality
+data.frame(
+  trait  = sim$truth$trait_names,
+  true   = round(sim$truth$communality_B, 3),
+  fitted = round(s$communality_B, 3)
+)
+```
+
+## Repeated simulation to assess bias
+
+```{r repeated, eval = FALSE}
+n_reps <- 50
+
+results <- lapply(seq_len(n_reps), function(r) {
+  sim_r <- simulate_twolevel(
+    n_individuals = 60, n_repeats = 4, n_traits = 5,
+    d_B = 1, d_W = 1, repeatability = 0.5, seed = r
+  )
+  fit_r <- tryCatch(
+    fit_twolevel(sim_r$dat_long, "value", "trait", "ID", "obs_ID",
+                 d_B = 1, d_W = 1),
+    error = function(e) NULL
+  )
+  if (is.null(fit_r)) return(NULL)
+  s_r <- summary(fit_r)
+  data.frame(rep = r,
+             rep_hat  = mean(s_r$repeatability, na.rm = TRUE),
+             rep_true = mean(sim_r$truth$repeatability))
+})
+
+res_df <- dplyr::bind_rows(Filter(Negate(is.null), results))
+
+ggplot(res_df, aes(x = rep_true, y = rep_hat)) +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed") +
+  geom_point() +
+  labs(x = "True repeatability", y = "Fitted repeatability",
+       title = "Recovery of mean repeatability across 50 simulations")
+```
