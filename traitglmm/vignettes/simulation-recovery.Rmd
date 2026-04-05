@@ -10,15 +10,13 @@ vignette: >
 ```{r, include = FALSE}
 knitr::opts_chunk$set(
   collapse = TRUE,
-  comment = "#>",
-  eval = FALSE
+  comment = "#>"
 )
 ```
 
-```{r setup}
+```{r setup, message = FALSE}
 library(traitglmm)
 library(dplyr)
-library(ggplot2)
 ```
 
 ## Purpose
@@ -51,7 +49,7 @@ sim$truth$communality_W
 
 ## Fit the true model
 
-```{r fit}
+```{r fit, eval = FALSE}
 fit <- fit_twolevel(
   sim$dat_long,
   response    = "value",
@@ -67,7 +65,7 @@ check_convergence(fit)
 
 ## Compare fitted vs. true parameters
 
-```{r compare}
+```{r compare, eval = FALSE}
 s <- summary(fit)
 
 # Repeatability

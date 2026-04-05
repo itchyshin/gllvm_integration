@@ -1,8 +1,8 @@
 Package: traitglmm
 Title: Hierarchical GLLVM for Multivariate Trait Analysis
 Version: 0.1.0
-Authors@R: person("First", "Last", role = c("aut", "cre"),
-    email = "author@example.com")
+Authors@R: person("Shinichi", "Nakagawa", role = c("aut", "cre"),
+    email = "snakagaw@ualberta.ca")
 Description: Fits two-level factor-analytic covariance structures to multivariate
     repeated-measures behavioural and physiological data using glmmTMB. Provides
     rank selection, repeatability, communality, and correlation summaries at
