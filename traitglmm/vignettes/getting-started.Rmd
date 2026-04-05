@@ -1,0 +1,129 @@
+---
+title: "Getting started with traitglmm"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting started with traitglmm}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  eval = FALSE
+)
+```
+
+```{r setup}
+library(traitglmm)
+library(tidyr)
+library(dplyr)
+```
+
+## Overview
+
+`traitglmm` fits two-level factor-analytic covariance structures to multivariate
+repeated-measures trait data. The model decomposes trait covariance at two
+levels:
+
+- **Between individuals**: captures stable individual differences
+- **Within individuals**: captures within-individual plasticity
+
+Each covariance matrix has the factor-analytic form:
+$$\Sigma = \Lambda\Lambda' + S$$
+where $\Lambda$ is a $T \times d$ loading matrix and $S$ is diagonal.
+
+## Simulate data
+
+```{r simulate}
+sim <- simulate_twolevel(
+  n_individuals = 80,
+  n_repeats     = 5,
+  n_traits      = 5,
+  d_B           = 1,
+  d_W           = 1,
+  repeatability = 0.45,
+  seed          = 2024
+)
+
+head(sim$dat_long)
+```
+
+## Select latent ranks
+
+```{r rank-select}
+rs <- select_rank(
+  sim$dat_long,
+  response    = "value",
+  trait       = "trait",
+  individual  = "ID",
+  observation = "obs_ID",
+  d_B_max     = 2,
+  d_W_max     = 2,
+  criterion   = "BIC"
+)
+
+rs
+```
+
+## Fit the chosen model
+
+```{r fit}
+fit <- fit_twolevel(
+  sim$dat_long,
+  response    = "value",
+  trait       = "trait",
+  individual  = "ID",
+  observation = "obs_ID",
+  d_B         = rs$d_B_best,
+  d_W         = rs$d_W_best
+)
+
+check_convergence(fit)
+```
+
+## Summarise results
+
+```{r summary}
+s <- summary(fit)
+print(s)
+```
+
+### With bootstrap confidence intervals
+
+```{r summary-ci}
+s_ci <- summary(fit, ci = TRUE, n_boot = 200, seed = 1)
+as.data.frame(s_ci)
+```
+
+## Red knot example
+
+```{r knots}
+data(knots)
+
+# Reshape to long format using the logit-transformed proportional traits
+trait_cols <- c("mass", "gizzard", "BMR_W",
+                "activity_logit", "feeding_logit", "exploration_logit")
+
+knots_long <- knots |>
+  tidyr::pivot_longer(
+    cols      = all_of(trait_cols),
+    names_to  = "trait",
+    values_to = "value"
+  ) |>
+  dplyr::mutate(trait = factor(trait, levels = trait_cols)) |>
+  dplyr::filter(!is.na(value))
+
+fit_knots <- fit_twolevel(
+  knots_long,
+  response    = "value",
+  trait       = "trait",
+  individual  = "RNR",
+  observation = "obs_ID",
+  d_B         = 1,
+  d_W         = 1
+)
+
+summary(fit_knots)
+```
