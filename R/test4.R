@@ -96,12 +96,10 @@ fit2 <- glmmTMB(
   data = df_long,
   REML  = TRUE,
   control = glmmTMBControl(
-    #start_method = list(method = "res", jitter.sd = 0.2),
+    start_method = list(method = "res", jitter.sd = 0.2),
     optCtrl = list(iter.max = 1e5, eval.max = 1e5)
   )
 )
-
-summary(fit2)
 
 fit2b <- glmmTMB(
   value ~ 0 + trait +
@@ -109,12 +107,14 @@ fit2b <- glmmTMB(
     rr(0 + trait | obs_ID, d = 2) + diag(0 + trait | obs_ID),
   dispformula = ~ 0,
   data = df_long,
+  REML  = TRUE,
   control = glmmTMBControl(
   #  start_method = list(method = "res", jitter.sd = 0.2),
     optCtrl = list(iter.max = 1e5, eval.max = 1e5)
   )
 )
 
+summary(fit2)
 summary(fit2b)
 
 # ============================================================

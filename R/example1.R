@@ -103,7 +103,10 @@ fit_gllvm <- glmmTMB(
   dispformula = ~ 0,
   REML = TRUE,
   data = df_long,
-  control = glmmTMBControl(optCtrl = list(iter.max = 1e5, eval.max = 1e5))
+  control = glmmTMBControl(
+    start_method = list(method = "res", jitter.sd = 0.1),
+    optCtrl = list(iter.max = 1e5, eval.max = 1e5)
+    )
 )
 
 
@@ -112,9 +115,12 @@ fit_gllvm2 <- glmmTMB(
     rr(0 + trait | ID,     d = d_B) + diag(0 + trait | ID) +
     rr(0 + trait | obs_ID, d = d_W) + diag(0 + trait | obs_ID),
   dispformula = ~ 0,
-  REML = FALSE,
+  REML = TRUE,
   data = df_long,
-  control = glmmTMBControl(optCtrl = list(iter.max = 1e5, eval.max = 1e5))
+  control = glmmTMBControl(
+    #start_method = list(method = "res", jitter.sd = 0.1),
+    optCtrl = list(iter.max = 1e5, eval.max = 1e5)
+    )
 )
 
 summary(fit_gllvm)

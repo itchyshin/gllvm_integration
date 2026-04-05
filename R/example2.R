@@ -81,22 +81,22 @@ print(df_long %>% count(trait, name = "n_rows"))
 # models
 
 
-m11 <- glmmTMB(
-  value_z ~ 0 + trait +
-    rr(0 + trait | RNR, d = 1) +
-    diag(0 + trait | RNR) +
-    rr(0 + trait | obs_ID, d = 2) +
-    diag(0 + trait | obs_ID),
-  dispformula = ~ 0,
-  REML = TRUE,
-  data = df_long,
-  control = glmmTMBControl(
-    #start_method = list(method = "res", jitter.sd = 0.2),
-    optCtrl = list(iter.max = 1e5, eval.max = 1e5)
-  )
-)
-
-summary(m11)
+# m11 <- glmmTMB(
+#   value_z ~ 0 + trait +
+#     rr(0 + trait | RNR, d = 1) +
+#     diag(0 + trait | RNR) +
+#     rr(0 + trait | obs_ID, d = 1) +
+#     diag(0 + trait | obs_ID),
+#   dispformula = ~ 0,
+#   REML = TRUE,
+#   data = df_long,
+#   control = glmmTMBControl(
+#     start_method = list(method = "res", jitter.sd = 0.2),
+#     optCtrl = list(iter.max = 1e5, eval.max = 1e5)
+#   )
+# )
+# 
+# summary(m11)
 
 # m11_REML <- update(
 #   m11,
@@ -169,7 +169,7 @@ fit_one_model <- function(d_B, d_W, data) {
       data = data,
       #REML = FALSE,
       control = glmmTMBControl(
-        start_method = list(method = "res", jitter.sd = 0.1),
+        start_method = list(method = "res", jitter.sd = 0.2),
         optCtrl = list(iter.max = 1e5, eval.max = 1e5)
         ## optionally:
         ## , start_method = list(method = "res", jitter.sd = 0.1)
