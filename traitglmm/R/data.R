@@ -16,8 +16,11 @@
 #'   \item{`age`}{Age class (factor).}
 #'   \item{`diet`}{Diet treatment in that replicate (factor: soft or hard).}
 #'   \item{`mass`}{Body mass (g).}
+#'   \item{`tt`}{Trial type or time indicator.}
 #'   \item{`gizzard`}{Gizzard mass (g).}
+#'   \item{`MassBMR`}{Mass-specific basal metabolic rate.}
 #'   \item{`BMR_W`}{Basal metabolic rate (Watts).}
+#'   \item{`chamber`}{Respirometry chamber ID.}
 #'   \item{`activity`}{Proportion time active (original scale 0–1).}
 #'   \item{`feeding`}{Proportion time feeding (original scale 0–1).}
 #'   \item{`exploration`}{Exploration score (original scale 0–1).}

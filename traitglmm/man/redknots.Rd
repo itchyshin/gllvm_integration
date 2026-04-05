@@ -17,8 +17,11 @@ columns:
 \item{\code{age}}{Age class (factor).}
 \item{\code{diet}}{Diet treatment in that replicate (factor: soft or hard).}
 \item{\code{mass}}{Body mass (g).}
+\item{\code{tt}}{Trial type or time indicator.}
 \item{\code{gizzard}}{Gizzard mass (g).}
+\item{\code{MassBMR}}{Mass-specific basal metabolic rate.}
 \item{\code{BMR_W}}{Basal metabolic rate (Watts).}
+\item{\code{chamber}}{Respirometry chamber ID.}
 \item{\code{activity}}{Proportion time active (original scale 0–1).}
 \item{\code{feeding}}{Proportion time feeding (original scale 0–1).}
 \item{\code{exploration}}{Exploration score (original scale 0–1).}

@@ -10,12 +10,11 @@ vignette: >
 ```{r, include = FALSE}
 knitr::opts_chunk$set(
   collapse = TRUE,
-  comment = "#>",
-  eval = FALSE
+  comment = "#>"
 )
 ```
 
-```{r setup}
+```{r setup, message = FALSE}
 library(traitglmm)
 library(tidyr)
 library(dplyr)
@@ -52,7 +51,7 @@ head(sim$dat_long)
 
 ## Select latent ranks
 
-```{r rank-select}
+```{r rank-select, eval = FALSE}
 rs <- select_rank(
   sim$dat_long,
   response    = "value",
@@ -69,7 +68,7 @@ rs
 
 ## Fit the chosen model
 
-```{r fit}
+```{r fit, eval = FALSE}
 fit <- fit_twolevel(
   sim$dat_long,
   response    = "value",
@@ -85,28 +84,28 @@ check_convergence(fit)
 
 ## Summarise results
 
-```{r summary}
+```{r summary, eval = FALSE}
 s <- summary(fit)
 print(s)
 ```
 
 ### With bootstrap confidence intervals
 
-```{r summary-ci}
+```{r summary-ci, eval = FALSE}
 s_ci <- summary(fit, ci = TRUE, n_boot = 200, seed = 1)
 as.data.frame(s_ci)
 ```
 
 ## Red knot example
 
-```{r knots}
-data(knots)
+```{r knots, eval = FALSE}
+data(redknots)
 
 # Reshape to long format using the logit-transformed proportional traits
 trait_cols <- c("mass", "gizzard", "BMR_W",
                 "activity_logit", "feeding_logit", "exploration_logit")
 
-knots_long <- knots |>
+knots_long <- redknots |>
   tidyr::pivot_longer(
     cols      = all_of(trait_cols),
     names_to  = "trait",
