@@ -49,3 +49,4 @@ po/*~
 rsconnect/
 .DS_Store
 R/.DS_Store
+.claude/worktrees/jolly-bouman/

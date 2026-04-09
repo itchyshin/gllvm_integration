@@ -18,8 +18,8 @@ set.seed(100)
 # ============================================================
 # 1) Setup & Simulation
 # ============================================================
-n_ind    <- 100
-n_obs    <- 10
+n_ind    <- 150
+n_obs    <- 15
 n_traits <- 10
 K        <- 2
 
@@ -94,10 +94,28 @@ fit2 <- glmmTMB(
     rr(0 + trait | obs_ID, d = 2) + diag(0 + trait | obs_ID),
   dispformula = ~ 0,
   data = df_long,
+  REML  = TRUE,
   control = glmmTMBControl(
+    start_method = list(method = "res", jitter.sd = 0.2),
     optCtrl = list(iter.max = 1e5, eval.max = 1e5)
   )
 )
+
+fit2b <- glmmTMB(
+  value ~ 0 + trait +
+    rr(0 + trait | ID,     d = 2) + diag(0 + trait | ID) +
+    rr(0 + trait | obs_ID, d = 2) + diag(0 + trait | obs_ID),
+  dispformula = ~ 0,
+  data = df_long,
+  REML  = TRUE,
+  control = glmmTMBControl(
+  #  start_method = list(method = "res", jitter.sd = 0.2),
+    optCtrl = list(iter.max = 1e5, eval.max = 1e5)
+  )
+)
+
+summary(fit2)
+summary(fit2b)
 
 # ============================================================
 # 3) Extraction & Bootstrap Functions

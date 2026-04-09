@@ -31,7 +31,7 @@ library(here)
 ## 1) Read data
 ## ------------------------------------------------------------
 dat <- read_csv(here("data", "bird", "knot_data.csv"), show_col_types = FALSE) %>%
-  select(-any_of("Unnamed: 0"))
+  dplyr::select(-any_of("Unnamed: 0"))
 
 ## ------------------------------------------------------------
 ## 2) IDs and variables
@@ -58,7 +58,7 @@ dat <- dat %>%
 ## 3) Long format
 ## ------------------------------------------------------------
 df_long <- dat %>%
-  select(RNR, sex, year, replicate, obs_ID, all_of(traits_use)) %>%
+  dplyr::select(RNR, sex, year, replicate, obs_ID, all_of(traits_use)) %>%
   pivot_longer(
     cols = all_of(traits_use),
     names_to = "trait",
@@ -76,6 +76,57 @@ df_long <- dat %>%
 
 cat("\nTrait-level sample sizes:\n")
 print(df_long %>% count(trait, name = "n_rows"))
+
+
+# models
+
+
+# m11 <- glmmTMB(
+#   value_z ~ 0 + trait +
+#     rr(0 + trait | RNR, d = 1) +
+#     diag(0 + trait | RNR) +
+#     rr(0 + trait | obs_ID, d = 1) +
+#     diag(0 + trait | obs_ID),
+#   dispformula = ~ 0,
+#   REML = TRUE,
+#   data = df_long,
+#   control = glmmTMBControl(
+#     start_method = list(method = "res", jitter.sd = 0.2),
+#     optCtrl = list(iter.max = 1e5, eval.max = 1e5)
+#   )
+# )
+# 
+# summary(m11)
+
+# m11_REML <- update(
+#   m11,
+#   REML = TRUE,
+#   control = glmmTMBControl(
+#     #start_method = list(method = "res", jitter.sd = 0.2),
+#     optCtrl = list(iter.max = 1e5, eval.max = 1e5))
+# )
+# 
+# summary(m11_REML)
+
+# m11_REML <- update(
+#   m11,
+#   REML = TRUE,
+#   control = glmmTMBControl(
+#     start_method = list(method = "res"), #, jitter.sd = 0.2),
+#     optCtrl = list(iter.max = 1e5, eval.max = 1e5))
+# )
+# 
+# summary(m11_REML)
+# 
+# m11_REML <- update(
+#   m11,
+#   REML = TRUE,
+#   control = glmmTMBControl(
+#     start_method = list(method = "res", jitter.sd = 0.2),
+#     optCtrl = list(iter.max = 1e5, eval.max = 1e5))
+# )
+# 
+# summary(m11_REML)
 
 ## ------------------------------------------------------------
 ## 4) Helpers: formula builder and model fitting
@@ -116,7 +167,9 @@ fit_one_model <- function(d_B, d_W, data) {
       dispformula = ~ 0,
       family = gaussian(),
       data = data,
+      #REML = FALSE,
       control = glmmTMBControl(
+        start_method = list(method = "res", jitter.sd = 0.2),
         optCtrl = list(iter.max = 1e5, eval.max = 1e5)
         ## optionally:
         ## , start_method = list(method = "res", jitter.sd = 0.1)
