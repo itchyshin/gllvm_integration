@@ -13,17 +13,17 @@ library(dplyr)
 # =============================================================================
 
 sim <- simulate_twolevel(
-  n_individuals = 80,
-  n_repeats     = 5,
+  n_individuals = 200,
+  n_repeats     = 10,
   n_traits      = 6,
-  d_B           = 2,
+  d_B           = 1,
   d_W           = 1,
   repeatability = 0.5,
-  signal_B      = "moderate",
-  signal_W      = "moderate",
-  profile_B     = "moderate",
+  signal_B      = "strong",
+  signal_W      = "strong",
+  profile_B     = "flat",
   profile_W     = "flat",
-  seed          = 2025
+  seed          = 777
 )
 
 head(sim$dat_long)
@@ -34,6 +34,7 @@ sim$truth$repeatability
 sim$truth$communality_B
 sim$truth$communality_W
 round(sim$truth$R_B, 3)
+round(sim$truth$R_W, 3)
 
 # =============================================================================
 # 2. SELECT LATENT RANKS (d_B, d_W)
@@ -45,9 +46,9 @@ rs <- select_rank(
   trait       = "trait",
   individual  = "ID",
   observation = "obs_ID",
-  d_B_max     = 3,
+  d_B_max     = 2,
   d_W_max     = 2,
-  criterion   = "BIC",
+  criterion   = "AIC",
   verbose     = TRUE
 )
 
@@ -112,7 +113,7 @@ df |> filter(quantity == "repeatability")
 # 7. confint() — direct CI access
 # =============================================================================
 
-ci_rep <- confint(fit, parm = "repeatability", n_boot = 50, seed = 1)
+ci_rep <- confint(fit, parm = "repeatability", n_boot = 100, seed = 1)
 ci_rep$estimate
 ci_rep$lower
 ci_rep$upper

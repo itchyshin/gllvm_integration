@@ -87,9 +87,9 @@ utils::globalVariables(".data")
   if (d == 0) return(numeric(0))
 
   target_comm <- switch(signal,
-    weak     = 0.05,
-    moderate = 0.15,
-    strong   = 0.30
+    weak     = 0.10,
+    moderate = 0.30,
+    strong   = 0.60
   )
 
   total_shared_var <- level_variance * target_comm
