@@ -87,6 +87,9 @@ utils::globalVariables(".data")
   if (d == 0) return(numeric(0))
 
   target_comm <- switch(signal,
+    weak     = 0.15,
+    moderate = 0.40,
+    strong   = 0.65
     weak     = 0.10,
     moderate = 0.30,
     strong   = 0.60

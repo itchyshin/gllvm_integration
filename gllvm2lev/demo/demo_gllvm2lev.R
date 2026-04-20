@@ -2,7 +2,7 @@
 # gllvm2lev: Comprehensive Demo
 # =============================================================================
 # Run this script in RStudio to see all package capabilities.
-# Each section is self-contained — you can run them one at a time.
+# Each section is self-contained -- you can run them one at a time.
 
 library(gllvm2lev)
 library(tidyr)
@@ -20,6 +20,8 @@ sim <- simulate_twolevel(
   d_W           = 1,
   repeatability = 0.5,
   signal_B      = "strong",
+  signal_W      = "moderate",
+  profile_B     = "moderate",
   signal_W      = "strong",
   profile_B     = "flat",
   profile_W     = "flat",
@@ -74,7 +76,7 @@ fit                     # compact print
 check_convergence(fit)  # convergence diagnostics
 
 # =============================================================================
-# 4. SUMMARY — with SE for fixed effects
+# 4. SUMMARY -- with SE for fixed effects
 # =============================================================================
 
 s <- summary(fit)
@@ -82,7 +84,7 @@ print(s)
 # Note: fixed effects now show Estimate, Std.Error, z value, Pr(>|z|)
 
 # =============================================================================
-# 5. SUMMARY — with bootstrap CIs for ALL derived quantities
+# 5. SUMMARY -- with bootstrap CIs for ALL derived quantities
 # =============================================================================
 # This takes ~1-2 minutes with n_boot = 100
 
@@ -95,7 +97,7 @@ print(s_ci)
 #   - Correlations (off-diagonal pairs, both levels)
 
 # =============================================================================
-# 6. TIDY DATA FRAME — for tables and export
+# 6. TIDY DATA FRAME -- for tables and export
 # =============================================================================
 
 df <- as.data.frame(s_ci)
@@ -110,7 +112,7 @@ df |> filter(quantity == "correlation")
 df |> filter(quantity == "repeatability")
 
 # =============================================================================
-# 7. confint() — direct CI access
+# 7. confint() -- direct CI access
 # =============================================================================
 
 ci_rep <- confint(fit, parm = "repeatability", n_boot = 100, seed = 1)
@@ -127,7 +129,7 @@ extract_communality(fit, "B")
 extract_communality(fit, "W")
 
 # =============================================================================
-# 9. PLOTS — Correlation heatmap (combined: upper=B, lower=W)
+# 9. PLOTS -- Correlation heatmap (combined: upper=B, lower=W)
 # =============================================================================
 
 plot(fit, type = "correlation")
@@ -137,7 +139,7 @@ plot(fit, type = "correlation", level = "B")
 plot(fit, type = "correlation", level = "W")
 
 # =============================================================================
-# 10. PLOTS — Integration indices (dot-and-whisker with CIs)
+# 10. PLOTS -- Integration indices (dot-and-whisker with CIs)
 # =============================================================================
 
 # Without CIs
@@ -147,13 +149,13 @@ plot(fit, type = "integration")
 plot(fit, type = "integration", summary_obj = s_ci)
 
 # =============================================================================
-# 11. PLOTS — Variance decomposition (stacked bars)
+# 11. PLOTS -- Variance decomposition (stacked bars)
 # =============================================================================
 
 plot(fit, type = "variance")
 
 # =============================================================================
-# 12. PLOTS — Factor loadings heatmap
+# 12. PLOTS -- Factor loadings heatmap
 # =============================================================================
 
 plot(fit, type = "loadings")
@@ -161,7 +163,7 @@ plot(fit, type = "loadings", level = "B")
 plot(fit, type = "loadings", level = "W")
 
 # =============================================================================
-# 13. PLOTS — Ordination (static ggplot2)
+# 13. PLOTS -- Ordination (static ggplot2)
 # =============================================================================
 
 # Adapts to d: d_B=2 gives a 2D biplot, d_W=1 gives a 1D plot
@@ -172,7 +174,7 @@ plot(fit, type = "ordination", level = "B")
 plot(fit, type = "ordination", level = "W")
 
 # =============================================================================
-# 14. PLOTS — Interactive ordination (plotly)
+# 14. PLOTS -- Interactive ordination (plotly)
 # =============================================================================
 
 # 2D interactive (d_B = 2)
@@ -182,7 +184,7 @@ plot(fit, type = "ordination_interactive", level = "B")
 plot(fit, type = "ordination_interactive", level = "W")
 
 # =============================================================================
-# 15. PLOTS — Diagnostics (DHARMa residuals)
+# 15. PLOTS -- Diagnostics (DHARMa residuals)
 # =============================================================================
 
 # Requires DHARMa: install.packages("DHARMa")
@@ -191,7 +193,7 @@ if (requireNamespace("DHARMa", quietly = TRUE)) {
 }
 
 # =============================================================================
-# 16. REAL DATA — Red knot example
+# 16. REAL DATA -- Red knot example
 # =============================================================================
 
 data(redknots)
@@ -232,7 +234,7 @@ plot(fit_knots, type = "loadings")
 plot(fit_knots, type = "ordination")
 
 # =============================================================================
-# 17. REAL DATA — Arctic charr example
+# 17. REAL DATA -- Arctic charr example
 # =============================================================================
 
 data(charr)
