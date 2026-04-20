@@ -25,6 +25,7 @@ charr <- raw |>
     logDtot         = safe_log(Dtot),
     logVelocity     = safe_log(Velocity),
     logExit         = safe_log1p(Exit.time),
+    Ang.vel         = as.numeric(Ang.vel),
     logCenter_dur   = safe_log1p(Center.duration),
     logShelter_dur  = safe_log1p(Shelter.duration)
   ) |>
