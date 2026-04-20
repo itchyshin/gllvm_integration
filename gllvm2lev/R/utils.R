@@ -90,6 +90,9 @@ utils::globalVariables(".data")
     weak     = 0.15,
     moderate = 0.40,
     strong   = 0.65
+    weak     = 0.10,
+    moderate = 0.30,
+    strong   = 0.60
   )
 
   total_shared_var <- level_variance * target_comm
