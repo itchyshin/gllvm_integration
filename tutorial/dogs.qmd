@@ -39,7 +39,15 @@ rownames(dog_long) <- NULL
 
 ## Fit the matched covariance target
 
-The target at each level is rank-one-plus-diagonal, $\Sigma=\Lambda\Lambda^\mathsf{T}+\Psi$. The `glmmTMB` call puts the within-occasion diagonal in trait-specific Gaussian dispersion; the within `rr()` term supplies its shared rank-one part. This matches the `gllvmTMB` `unique = TRUE` target without an observation-level diagonal random-effect numerical problem.
+At each level, we model one shared axis plus trait-specific variation:
+$\boldsymbol\Sigma=\boldsymbol\Lambda\boldsymbol\Lambda^\mathsf{T}+\boldsymbol\Psi$.
+The diagonal of $\boldsymbol\Psi$ contains the unique variances: the amount
+of variation in each score that this shared axis does not represent. These
+are variances, not fractions of the total variance. The `glmmTMB` call puts
+the within-occasion diagonal in trait-specific Gaussian dispersion; the
+within `rr()` term supplies its shared rank-one part. This matches the
+`gllvmTMB` `unique = TRUE` target without an observation-level diagonal
+random-effect numerical problem.
 
 ::: {.panel-tabset}
 ### glmmTMB

@@ -4,12 +4,12 @@ subtitle: "A route from a biological question to interpreting multivariate behav
 ---
 
 ::: {.hero}
-**The biological question.** When animals are repeatedly measured on several behaviours, which tendencies belong to stable differences among individuals, and which are only co-fluctuations within an individual over time? This tutorial develops that question before it develops software.
+**The biological question.** Animals can differ consistently in several traits, but those traits can also change together within an animal. Do birds that are usually heavier also have larger gizzards? When a particular bird becomes heavier, does its gizzard also become larger? These are different questions. Here, we explain how repeated measurements help us answer both.
 :::
 
 **Democratizing complex analysis for everybody.** The aim is to make each biological question, modelling choice and plotted result understandable and reproducible with open R code.
 
-This tutorial works with repeated behavioural data. It uses red knots and dogs for paired Gaussian analyses, Arctic charr as a transparent companion case, and house sparrows for an observation process where censoring and suitability matter. The paired lessons compare equivalent analysis designs in `glmmTMB` and `gllvmTMB`; they do not treat one package's result as a second independent experiment.
+We work through behavioural and physiological measurements from red knots, behavioural scores from dogs, and a further example with Arctic charr. For these examples, we fit models that assume normally distributed variation after accounting for the fitted predictors and random effects. House sparrows illustrate why a different observation model may be needed when a trial ends before the behaviour occurs. Each fitted empirical example includes code for `glmmTMB` and `gllvmTMB`, so you can follow the same biological question through either implementation. Agreement between packages checks the calculation; it does not provide independent biological evidence.
 
 ## Choose a route
 
@@ -49,9 +49,9 @@ Installing today may resolve newer versions. Compare versions and rerun the chec
 
 Download or open this repository, set the R working directory to its root, and start with the raw-data code in each lesson. The complete empirical workflow took about five minutes in our recorded local run; that is a timing example, not a promise for another computer. The [reproduction page](report-reproduce.html) lists every command needed to recreate the saved results and teaching figures.
 
-## What this site will and will not do
+## From questions to interpretation
 
-The tutorial distinguishes three layers. The question layer concerns behavioural biology. The model layer separates among-individual and within-individual covariance. The computational layer records the formula, rows, fixed design, residual convention, fitting criterion, candidate ranks, and diagnostics that make a comparison meaningful.
+We begin by asking what an association would mean biologically. We then explain how a model separates stable differences among animals from changes within an animal. Finally, we show how to prepare the observations, fit the model, check it and interpret its results. Each lesson gives the code alongside the explanation, so you can see how an analytical choice changes the question being answered.
 
 ::: {.callout-important}
 ## Evidence boundary

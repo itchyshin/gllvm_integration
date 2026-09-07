@@ -1,6 +1,6 @@
 {
-  "base": "http://127.0.0.1:8765/",
-  "checkedAt": "2026-09-07T02:21:50.705Z",
+  "base": "http://127.0.0.1:8766/",
+  "checkedAt": "2026-09-07T23:11:46.693Z",
   "pages": [
     {
       "name": "charr.html",
@@ -42,9 +42,9 @@
       "scrollWidth": 1400,
       "missingImages": [],
       "missingAlt": [],
-      "math": 4,
+      "math": 5,
       "mathErrors": 0,
-      "mainText": 7689
+      "mainText": 7902
     },
     {
       "name": "downloads.html",
@@ -64,9 +64,9 @@
       "scrollWidth": 1400,
       "missingImages": [],
       "missingAlt": [],
-      "math": 37,
+      "math": 47,
       "mathErrors": 0,
-      "mainText": 9848
+      "mainText": 11018
     },
     {
       "name": "house-sparrows.html",
@@ -88,7 +88,7 @@
       "missingAlt": [],
       "math": 0,
       "mathErrors": 0,
-      "mainText": 5200
+      "mainText": 5604
     },
     {
       "name": "preparation.html",
@@ -174,9 +174,9 @@
       "scrollWidth": 390,
       "missingImages": [],
       "missingAlt": [],
-      "math": 4,
+      "math": 5,
       "mathErrors": 0,
-      "mainText": 7689
+      "mainText": 7902
     },
     {
       "name": "downloads.html",
@@ -196,9 +196,9 @@
       "scrollWidth": 390,
       "missingImages": [],
       "missingAlt": [],
-      "math": 37,
+      "math": 47,
       "mathErrors": 0,
-      "mainText": 9848
+      "mainText": 11018
     },
     {
       "name": "house-sparrows.html",
@@ -220,7 +220,7 @@
       "missingAlt": [],
       "math": 0,
       "mathErrors": 0,
-      "mainText": 5200
+      "mainText": 5604
     },
     {
       "name": "preparation.html",

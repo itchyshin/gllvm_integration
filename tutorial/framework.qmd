@@ -20,6 +20,7 @@ period (year × replicate for red knots) or one annual score record (dogs).
 | $\mathbf b_i$ | the individual's stable deviation from that expectation | a dog that is persistently more chase-prone than expected |
 | $\mathbf w_{ij}$ | the occasion-specific deviation | a particular year when that dog is more chase-prone than its own expected score |
 | $\boldsymbol\Sigma_B$, $\boldsymbol\Sigma_W$ | covariance matrices for stable between-individual (B) and within-individual/occasion (W) variation | the two matrices later displayed as B and W heatmaps |
+| $\boldsymbol\Psi_B$, $\boldsymbol\Psi_W$ | diagonal matrices of trait-specific, or unique, variances at each level | the variance in a dog's chasing score that the shared axes do not represent |
 
 Here $\mathbf X_{ij}$ contains the measured predictors and $\mathbf B$ their trait-specific regression coefficients. Bold $\mathbf B$ is a coefficient matrix; the subscript B below labels the between-individual level. Bold symbols collect several values into vectors or matrices.
 
@@ -131,14 +132,25 @@ causal effect of one trait on the other.
 ## A low-rank representation
 
 When many traits are measured, $\boldsymbol\Lambda$ is a table of trait
-loadings on shared axes and $\boldsymbol\Psi$ is the remaining trait-specific
-variance on its diagonal, with zero off-diagonal entries. A loading tells us how strongly a trait varies along an axis; it is not a correlation by itself. The superscript $\mathsf{T}$ means transpose: swap the rows and columns before multiplying. A covariance matrix can then be represented as
+loadings on shared axes and $\boldsymbol\Psi$ (uppercase Greek psi) is a
+diagonal matrix of the remaining trait-specific variances. Its off-diagonal
+entries are zero, so this unique part adds variance to each trait without
+adding covariance between traits. A loading tells us how strongly a trait
+varies along an axis; it is not a correlation by itself. The superscript
+$\mathsf{T}$ means transpose: swap the rows and columns before multiplying.
+A covariance matrix can then be represented as
 
 $$
 \boldsymbol\Sigma = \boldsymbol\Lambda\boldsymbol\Lambda^\mathsf{T} + \boldsymbol\Psi,
 $$
 
-The rank is the number of shared axes. A rank is a modelling choice, not a discovered number of biological mechanisms.
+We use this decomposition separately for $\boldsymbol\Sigma_B$ and
+$\boldsymbol\Sigma_W$, with their own loading matrices and unique-variance
+matrices $\boldsymbol\Psi_B$ and $\boldsymbol\Psi_W$. For example, chasing
+can share variation with other traits among dogs while having a different
+amount of shared variation across years within a dog. The rank is the number
+of shared axes. A rank is a modelling choice, not a discovered number of
+biological mechanisms.
 
 For trait $t$, **communality** at one level is the fraction of its total variance represented by the shared part. The subscript `tt` selects trait $t$'s diagonal variance from a matrix:
 
@@ -146,10 +158,19 @@ $$
 c_t^2 = \frac{\left[\boldsymbol\Lambda\boldsymbol\Lambda^\mathsf{T}\right]_{tt}}
 {\left[\boldsymbol\Sigma\right]_{tt}},
 \qquad
-\text{unique variance fraction}_t = 1-c_t^2.
+\psi_t = \frac{\left[\boldsymbol\Psi\right]_{tt}}
+{\left[\boldsymbol\Sigma\right]_{tt}} = 1-c_t^2.
 $$
 
-It depends on the chosen level (B or W), rank, trait set and model specification. Consistent linear changes of a trait’s units leave this variance proportion unchanged; nonlinear transformations can change it. A high communality says the selected representation assigns a large share of a trait's fitted variance to its shared component; it does not establish a biological mechanism.
+Here lowercase $\psi_t$ is the **unique variance fraction** for one trait;
+uppercase $\boldsymbol\Psi$ contains the unique variances themselves. If a
+trait's total variance at one level is 10, with 6 represented by the shared
+axes and 4 remaining unique, its communality is $6/10=0.6$ and its unique
+variance fraction is $\psi_t=4/10=0.4$. The matrix's diagonal entry is 4, not
+0.4. These constructed numbers illustrate the distinction; both fractions
+refer to the same trait and the same level of variation.
+
+Communality depends on the chosen level (B or W), rank, trait set and model specification. Consistent linear changes of a trait’s units leave this variance proportion unchanged; nonlinear transformations can change it. A high communality means that the shared axes represent a large proportion of the trait's variance at that level. It tells us how the trait participates in the measured suite, but does not establish the biological mechanism behind that association.
 
 ## Repeatability and communality answer different questions
 
