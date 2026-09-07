@@ -1,0 +1,40 @@
+---
+title: "Choosing latent rank"
+---
+
+::: {.hero}
+**Question.** How many shared covariance axes should we retain when the data can support several increasingly flexible models?
+:::
+
+Each added rank expands the set of covariance patterns that a model can express. That flexibility can reduce an information criterion and still leave a fragile interpretation. The aim is a defensible representation of the biological question, not the largest model an optimizer accepts.
+
+## Build a rank grid
+
+For each candidate, record the between-individual rank, within-individual rank, likelihood criterion, rows retained, convergence, Hessian status, and information criterion. Candidates with a failed fit are evidence about the boundary of the analysis; they are not missing rows to erase from the comparison table.
+
+For $T$ traits and rank $d$, the usual low-rank-plus-diagonal representation has $T(d+1)-d(d-1)/2$ covariance parameters. It cannot exceed the $T(T+1)/2$ parameters in an unstructured covariance; this is a necessary counting check, not evidence that a dataset identifies the parameters well. With three traits, rank one plus free uniqueness has six parameters, the same count as an unrestricted covariance; that equality does not prove the two representations are equivalent. Rank two plus free uniqueness has eight parameters for only six distinct covariance elements and is not identifiable without further restrictions. More repeated information, balanced trait observation, and healthy diagnostics are still needed.
+
+| Candidate | Between rank | Within rank | What changes? |
+|---|---:|---:|---|
+| Baseline | 0 | 0 | No shared axes; retain trait-specific variation. |
+| B-only | 1+ | 0 | Stable individual covariance only. |
+| W-only | 0 | 1+ | Occasion-level covariance only. |
+| Two-level | 1+ | 1+ | Both sources of shared covariance. |
+
+## A practical selection rule
+
+First exclude candidates that do not meet the pre-specified health checks. Among healthy candidates, inspect the score difference, favouring a lower rank when scores are practically indistinguishable and the smaller representation answers the question. Then inspect whether the selected covariance is stable enough to interpret, rather than stopping at one scalar score.
+
+::: {.callout-note}
+## ML and REML
+
+Use maximum likelihood (ML) for the rank comparison in these matched grids. For Gaussian data, restricted maximum likelihood (REML) may be appropriate for a final model with a fixed mean design, but changing fixed effects under REML invalidates direct likelihood comparisons. State the criterion rather than relying on a default.
+:::
+
+## What rank does not tell you
+
+A rank-one structure does not prove a single biological mechanism. A high rank does not prove complexity in nature. Both reflect a model representation conditional on traits, scaling, rows, residual convention, and the candidate grid.
+
+::: {.nav-footer}
+Next: [Diagnostics and uncertainty — turn a fitted object into a bounded conclusion.](diagnostics.html)
+:::

@@ -11,3 +11,11 @@ Data: source-read red knots; charr key Indiv+Treatment+Morph+Tank with exact A/B
 Ownership: analysis specialist owns analysis/; editor owns MS/revision/ except parent may create initial supplied files; tutorial engineer owns tutorial/. Root owns checks and coordination. All working in this checkout, no reverting another agent changes. No push, deploy, Overleaf changes, or submission.
 
 Phases: data/spec/time first fits; parallel paper/site; results integration; independent review/render/privacy checks; report. No new material after19:45. Finished claims require actual passed gates.
+
+## User steering during implementation
+
+The user reiterated that the manuscript must preserve its existing structure and most coauthor-reviewed prose. Keep its two simple worked examples; extended random-slope theory belongs in supporting information. Compile the LaTeX to PDF. Record the measured journal-length issue rather than forcing a broad rewrite.
+
+The paper pair is now red knots and dogs, following the user's subsequent suggestion. The dog extract was located in Santi's `GLLVM_overview` repository: 100 dogs with nine annual records. Charr remains an additional companion lesson. Freeze a four-score dog specification before fitting and preserve repeated records.
+
+Tutorials require full copyable code from data to figures, visually informative results and explanations, not chapter outlines or scripts alone. The user additionally authorized a clearly labelled simulated random-slope lesson and a small recovery exercise in the companion. These are not manuscript simulation results and cannot establish universal sample-size recommendations.

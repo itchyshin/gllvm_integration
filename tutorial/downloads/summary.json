@@ -1,0 +1,218 @@
+{
+  "generated_at": "2026-09-06 18:54:28 MDT",
+  "specification": "analysis/SPEC.md",
+  "estimation": {
+    "method": "ML",
+    "family": "Gaussian",
+    "rank_between": 1,
+    "rank_within": 1
+  },
+  "acceptance": [
+    {
+      "dataset": "red_knots",
+      "engine": "glmmTMB",
+      "accepted": true,
+      "optimizer_code": 0,
+      "optimizer_converged": true,
+      "pd_hessian": true,
+      "raw_max_gradient": 0.003,
+      "boundary_note": "near-zero covariance variance",
+      "selected_attempt": "glmmTMB_ml",
+      "_row": "red_knots glmmTMB"
+    },
+    {
+      "dataset": "red_knots",
+      "engine": "gllvmTMB",
+      "accepted": true,
+      "optimizer_code": null,
+      "optimizer_converged": true,
+      "pd_hessian": true,
+      "raw_max_gradient": 0.0008,
+      "boundary_note": "near_zero_sd_B",
+      "selected_attempt": "gllvmTMB_ml",
+      "_row": "red_knots gllvmTMB"
+    },
+    {
+      "dataset": "dogs",
+      "engine": "glmmTMB",
+      "accepted": true,
+      "optimizer_code": 0,
+      "optimizer_converged": true,
+      "pd_hessian": true,
+      "raw_max_gradient": 0.0016,
+      "boundary_note": "none",
+      "selected_attempt": "glmmTMB_W_dispersion_BFGS",
+      "_row": "dogs glmmTMB"
+    },
+    {
+      "dataset": "dogs",
+      "engine": "gllvmTMB",
+      "accepted": true,
+      "optimizer_code": null,
+      "optimizer_converged": true,
+      "pd_hessian": true,
+      "raw_max_gradient": 0.0054,
+      "boundary_note": "none",
+      "selected_attempt": "gllvmTMB_BFGS",
+      "_row": "dogs gllvmTMB"
+    },
+    {
+      "dataset": "charr",
+      "engine": "glmmTMB",
+      "accepted": true,
+      "optimizer_code": 0,
+      "optimizer_converged": true,
+      "pd_hessian": true,
+      "raw_max_gradient": 0.0037,
+      "boundary_note": "none",
+      "selected_attempt": "glmmTMB_W_dispersion",
+      "_row": "charr glmmTMB"
+    },
+    {
+      "dataset": "charr",
+      "engine": "gllvmTMB",
+      "accepted": true,
+      "optimizer_code": null,
+      "optimizer_converged": true,
+      "pd_hessian": true,
+      "raw_max_gradient": 0.0098,
+      "boundary_note": "none",
+      "selected_attempt": "gllvmTMB_nlminb_multistart3",
+      "_row": "charr gllvmTMB"
+    }
+  ],
+  "covariance_diagnostics": [
+    {
+      "dataset": "red_knots",
+      "engine": "glmmTMB",
+      "selected_attempt": "glmmTMB_ml",
+      "tier": "B",
+      "covariance_min_eigenvalue": 0.0349,
+      "_row": "red_knots glmmTMB B"
+    },
+    {
+      "dataset": "red_knots",
+      "engine": "glmmTMB",
+      "selected_attempt": "glmmTMB_ml",
+      "tier": "W",
+      "covariance_min_eigenvalue": 0.2582,
+      "_row": "red_knots glmmTMB W"
+    },
+    {
+      "dataset": "red_knots",
+      "engine": "gllvmTMB",
+      "selected_attempt": "gllvmTMB_ml",
+      "tier": "B",
+      "covariance_min_eigenvalue": 0.0349,
+      "_row": "red_knots gllvmTMB B"
+    },
+    {
+      "dataset": "red_knots",
+      "engine": "gllvmTMB",
+      "selected_attempt": "gllvmTMB_ml",
+      "tier": "W",
+      "covariance_min_eigenvalue": 0.2582,
+      "_row": "red_knots gllvmTMB W"
+    },
+    {
+      "dataset": "dogs",
+      "engine": "glmmTMB",
+      "selected_attempt": "glmmTMB_W_dispersion_BFGS",
+      "tier": "B",
+      "covariance_min_eigenvalue": 0.2681,
+      "_row": "dogs glmmTMB B"
+    },
+    {
+      "dataset": "dogs",
+      "engine": "glmmTMB",
+      "selected_attempt": "glmmTMB_W_dispersion_BFGS",
+      "tier": "W",
+      "covariance_min_eigenvalue": 0.2542,
+      "_row": "dogs glmmTMB W"
+    },
+    {
+      "dataset": "dogs",
+      "engine": "gllvmTMB",
+      "selected_attempt": "gllvmTMB_BFGS",
+      "tier": "B",
+      "covariance_min_eigenvalue": 0.2681,
+      "_row": "dogs gllvmTMB B"
+    },
+    {
+      "dataset": "dogs",
+      "engine": "gllvmTMB",
+      "selected_attempt": "gllvmTMB_BFGS",
+      "tier": "W",
+      "covariance_min_eigenvalue": 0.2542,
+      "_row": "dogs gllvmTMB W"
+    },
+    {
+      "dataset": "charr",
+      "engine": "glmmTMB",
+      "selected_attempt": "glmmTMB_W_dispersion",
+      "tier": "B",
+      "covariance_min_eigenvalue": 0.0343,
+      "_row": "charr glmmTMB B"
+    },
+    {
+      "dataset": "charr",
+      "engine": "glmmTMB",
+      "selected_attempt": "glmmTMB_W_dispersion",
+      "tier": "W",
+      "covariance_min_eigenvalue": 0.1762,
+      "_row": "charr glmmTMB W"
+    },
+    {
+      "dataset": "charr",
+      "engine": "gllvmTMB",
+      "selected_attempt": "gllvmTMB_nlminb_multistart3",
+      "tier": "B",
+      "covariance_min_eigenvalue": 0.0343,
+      "_row": "charr gllvmTMB B"
+    },
+    {
+      "dataset": "charr",
+      "engine": "gllvmTMB",
+      "selected_attempt": "gllvmTMB_nlminb_multistart3",
+      "tier": "W",
+      "covariance_min_eigenvalue": 0.1762,
+      "_row": "charr gllvmTMB W"
+    }
+  ],
+  "engine_comparison": [
+    {
+      "dataset": "red_knots",
+      "glmmTMB_attempt": "glmmTMB_ml",
+      "gllvmTMB_attempt": "gllvmTMB_ml",
+      "glmmTMB_logLik": -1803.3542,
+      "gllvmTMB_logLik": -1803.3542,
+      "glmmTMB_objective": 1803.3542,
+      "gllvmTMB_objective": 1803.3542,
+      "max_abs_covariance_difference_B": 3.5707e-06,
+      "max_abs_covariance_difference_W": 4.4791e-06
+    },
+    {
+      "dataset": "dogs",
+      "glmmTMB_attempt": "glmmTMB_W_dispersion_BFGS",
+      "gllvmTMB_attempt": "gllvmTMB_BFGS",
+      "glmmTMB_logLik": -3919.8086,
+      "gllvmTMB_logLik": -3919.8086,
+      "glmmTMB_objective": 3919.8086,
+      "gllvmTMB_objective": 3919.8086,
+      "max_abs_covariance_difference_B": 3.5728e-06,
+      "max_abs_covariance_difference_W": 1.5551e-06
+    },
+    {
+      "dataset": "charr",
+      "glmmTMB_attempt": "glmmTMB_W_dispersion",
+      "gllvmTMB_attempt": "gllvmTMB_nlminb_multistart3",
+      "glmmTMB_logLik": -7861.6014,
+      "gllvmTMB_logLik": -7861.6014,
+      "glmmTMB_objective": 7861.6014,
+      "gllvmTMB_objective": 7861.6014,
+      "max_abs_covariance_difference_B": 4.071e-06,
+      "max_abs_covariance_difference_W": 3.905e-06
+    }
+  ],
+  "note": "Acceptance requires optimizer convergence, a positive-definite Hessian, and raw maximum gradient <= 0.01. Results marked accepted=false are retained descriptive attempts, not accepted paired evidence."
+}

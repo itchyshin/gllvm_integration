@@ -1,0 +1,9 @@
+"dataset","engine","selected_attempt","trait","between_variance","within_variance","repeatability"
+"red_knots","glmmTMB","glmmTMB_ml","traitmass",0.680746336630958,0.271739118083529,0.714705230679891
+"red_knots","glmmTMB","glmmTMB_ml","traitgizzard",0.0891106655659445,0.486080043693272,0.154923687277059
+"red_knots","glmmTMB","glmmTMB_ml","traitBMR_W",0.149976611950464,0.784313376169057,0.160524691324507
+"red_knots","glmmTMB","glmmTMB_ml","traitexploration",0.394957598186165,0.568568011058781,0.409908770868756
+"red_knots","gllvmTMB","gllvmTMB_ml","mass",0.680747027661569,0.271739626917845,0.714705055854209
+"red_knots","gllvmTMB","gllvmTMB_ml","gizzard",0.0891108937925714,0.486080678744281,0.154923851543152
+"red_knots","gllvmTMB","gllvmTMB_ml","BMR_W",0.149977558611232,0.784317855283935,0.160524772337222
+"red_knots","gllvmTMB","gllvmTMB_ml","exploration",0.39495579579107,0.568566022613311,0.409908512964582

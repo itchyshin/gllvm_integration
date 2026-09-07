@@ -1,0 +1,17 @@
+"dataset","engine","selected_attempt","tier","trait","communality"
+"dogs","glmmTMB","glmmTMB_W_dispersion_BFGS","B","traitscore_trainability",0.00360647025670468
+"dogs","glmmTMB","glmmTMB_W_dispersion_BFGS","B","traitscore_chasing",0.104655068790184
+"dogs","glmmTMB","glmmTMB_W_dispersion_BFGS","B","traitscore_excitability",0.529968489493279
+"dogs","glmmTMB","glmmTMB_W_dispersion_BFGS","B","traitscore_attachment_attention_seeking",0.362616007197328
+"dogs","glmmTMB","glmmTMB_W_dispersion_BFGS","W","traitscore_trainability",0.033279837989513
+"dogs","glmmTMB","glmmTMB_W_dispersion_BFGS","W","traitscore_chasing",0.10843485897977
+"dogs","glmmTMB","glmmTMB_W_dispersion_BFGS","W","traitscore_excitability",0.156271099186067
+"dogs","glmmTMB","glmmTMB_W_dispersion_BFGS","W","traitscore_attachment_attention_seeking",0.109515550414362
+"dogs","gllvmTMB","gllvmTMB_BFGS","B","score_trainability",0.00360640241845513
+"dogs","gllvmTMB","gllvmTMB_BFGS","B","score_chasing",0.104652957396109
+"dogs","gllvmTMB","gllvmTMB_BFGS","B","score_excitability",0.529954646179149
+"dogs","gllvmTMB","gllvmTMB_BFGS","B","score_attachment_attention_seeking",0.362624809991285
+"dogs","gllvmTMB","gllvmTMB_BFGS","W","score_trainability",0.0332814758687078
+"dogs","gllvmTMB","gllvmTMB_BFGS","W","score_chasing",0.108433390291266
+"dogs","gllvmTMB","gllvmTMB_BFGS","W","score_excitability",0.156272901650227
+"dogs","gllvmTMB","gllvmTMB_BFGS","W","score_attachment_attention_seeking",0.109514717785276

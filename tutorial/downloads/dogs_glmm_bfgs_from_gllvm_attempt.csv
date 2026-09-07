@@ -1,0 +1,2 @@
+"candidate","status","seconds","convergence","pd_hessian","gradient","objective","note"
+"glmmTMB_BFGS_from_gllvm_theta","FITTED",9.18452000617981,0,FALSE,0.0371054019219014,3931.14308431046,"Model convergence problem; non-positive-definite Hessian matrix. See vignette('troubleshooting')"

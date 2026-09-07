@@ -1,0 +1,151 @@
+---
+title: "Reaction norms: random slopes and changing covariance"
+execute:
+  echo: false
+---
+
+::: {.hero}
+**Question.** Do individuals differ only in their behaviour at a reference temperature, or also in how their behaviour changes with temperature?
+:::
+
+This advanced extension uses simulated Gaussian observations so that every
+input, truth, fit, and plotted result is inspectable.  It is a teaching
+example, not an empirical result and not a simulation study supporting a
+minimum sample size, interval calibration, or a temperature mechanism.
+
+## Start with the model
+
+Let $x_{ij} = T_{ij} - T_{\mathrm{ref}}$ be a temperature relative to a
+declared reference, for individual $i$ at repeat $j$.  A univariate
+reaction norm is
+
+$$
+y_{ij}=\beta_0+\beta_1x_{ij}+b_{0i}+b_{1i}x_{ij}+e_{ij},\qquad
+\begin{pmatrix}b_{0i}\\b_{1i}\end{pmatrix}\sim N\left(0,
+\begin{pmatrix}\tau_{00}&\tau_{01}\\\tau_{01}&\tau_{11}\end{pmatrix}\right),
+\quad e_{ij}\sim N(0,\sigma_e^2).
+$$
+
+The intercept is the individual's deviation at $T_{\mathrm{ref}}$; it is
+not a temperature-free personality score.  The slope is its temperature
+response.  We estimate their covariance rather than assume it is zero.
+
+At $x$, the among-individual variance and pointwise repeatability are
+
+$$
+V_B(x)=\tau_{00}+2x\tau_{01}+x^2\tau_{11},\qquad
+R(x)=\frac{V_B(x)}{V_B(x)+\sigma_e^2}.
+$$
+
+Changing the reference by $c$ replaces $b_0$ by $b_0+c b_1$.  Thus the
+intercept variance and intercept--slope covariance change when the reference
+changes; the slope variance does not.  A diagonal random-effect covariance is
+therefore a constraint at a particular reference, not an invariant biological
+claim.  Centre temperature where the intercept is scientifically meaningful
+and report that value.
+
+## A complete univariate fit in glmmTMB
+
+The simulation has 36 individuals and seven measurements spanning the same
+temperature range for each individual.  The planted intercept--slope
+correlation is -0.45.  `glmmTMB` 1.1.14 fit the first model in less than one second on the local computer.
+The retained point estimate is -0.338; one realised sample does not need to
+equal its generating value.
+
+![Twelve individuals' observed points and fitted reaction norms. The dashed vertical line marks the reference temperature.](figures/extensions/univariate-reaction-norms.png){fig-alt="Coloured observed points and fitted lines for twelve simulated individuals. Lines cross near but not only at the dashed reference-temperature line, showing that individual temperature slopes differ."}
+
+The fitted intercept variance was 0.285, slope variance 0.121, residual
+variance 0.312, and intercept--slope covariance -0.063.  Because the
+covariance is negative, estimated among-individual variance and repeatability
+are lower at some temperatures than others.
+
+![Fitted pointwise repeatability across the simulated temperature interval.](figures/extensions/univariate-repeatability.png){fig-alt="A blue repeatability curve changes smoothly over temperature, with a dashed vertical reference line at zero."}
+
+## A multivariate random-regression extension in gllvmTMB
+
+For three traits, stack each trait's intercept and temperature slope in
+$u_i$.  The simulation uses $u_i\sim N(0,\Sigma_B)$ and a separate
+same-session covariance $w_{ij}\sim N(0,\Sigma_W)$.  For any temperature,
+the among-individual covariance matrix is
+
+$$
+\Sigma_B(x)=A(x)\Sigma_BA(x)^\mathsf{T},
+$$
+
+where $A(x)$ selects each trait intercept plus $x$ times its slope.  This
+is why both variance *and covariance between traits* can vary over
+temperature.
+
+The installed public `gllvmTMB` 0.7.1 interface supports this Gaussian,
+long-format individual random-regression model.  The extension fits a
+rank-one-plus-diagonal individual block and the same form for session-level
+covariance; rank one is planted in this demonstration, not selected from the
+data. The diagonal unique-variance block assumes zero trait-specific intercept–slope covariance at the declared reference. Recentring generally creates such covariance; fitting the same diagonal restriction at a different reference therefore changes the model. Choose and report the reference before fitting. The stored fit passed its optimizer, gradient (0.00036), Hessian, and
+boundary checks.  Its two-second runtime is a local teaching fit, not a
+benchmark.
+
+![Fitted pointwise repeatability for simulated boldness, exploration, and activity.](figures/extensions/multivariate-repeatability.png){fig-alt="Three coloured curves show that pointwise repeatability for boldness, exploration, and activity differs and changes over the temperature range."}
+
+`gllvmTMB::slope()` is deliberately not used here: it models covariance among
+response-column *coefficients*, whereas this example needs individual-specific
+intercepts and slopes.  The documented `latent(... | individual)`
+random-regression form below is the relevant interface.  The package reports
+the Gaussian row-level residual scale as mapped off because the session-level
+trait-specific component already represents that variation.
+
+![Estimated among-individual covariance between simulated boldness and exploration across temperature.](figures/extensions/multivariate-covariance.png){fig-alt="A green curve shows how the fitted among-individual covariance between boldness and exploration changes across the simulated temperature range; dashed lines mark zero covariance and reference temperature."}
+
+This curve is one off-diagonal element of $A(x)\Sigma_B A(x)^\mathsf{T}$. It answers a different question from the trait-specific repeatability curves: how do two traits vary together among individuals at the same temperature?
+
+## A small recovery illustration
+
+The final figure refits the univariate model for 12 seeds in each of four
+design cells: 18 or 54 individuals, each with 3 or 9 repeats.  The dashed line
+is the planted correlation (-0.45).  The wide spread, including some boundary
+estimates, is the lesson: correlation estimates can be fragile when the
+design is small.  It does **not** establish a universal number of individuals
+or repeats, estimator bias, coverage, or calibration.  All 48 fit statuses,
+including any failures, are retained in the download. There are 46 converged fits and two fits with numerical warnings. Both warning estimates occur in the 18-individual, three-repeat cell; they remain in the boxplots and are marked with red crosses.
+
+![Distribution of estimated intercept-slope correlations in the illustrative recovery grid.](figures/extensions/recovery-grid.png){fig-alt="Four boxplots of estimated intercept-slope correlations for design cells with 18 or 54 individuals and 3 or 9 repeats. A dashed orange line marks the planted correlation of minus 0.45; estimates are variable, especially in smaller designs. Red crosses identify two numerical-warning estimates near minus one in the smallest design."}
+
+## Reproduce without fitting during site render
+
+Run the downloadable script from the repository root.  It writes all inputs,
+fit-health information, result tables, and plots before the website is
+rendered.  `--mode=baseline` makes and times only the first `glmmTMB` fit;
+`--mode=all` adds the multivariate fit and the small 48-fit illustration.
+
+```sh
+Rscript analysis/extensions/random-slopes.R --mode=all
+```
+
+[Download the complete script](downloads/extensions/random-slopes.R),
+[simulated univariate input](downloads/extensions/univariate-input.csv),
+[univariate estimates](downloads/extensions/univariate-results.csv),
+[first-fit diagnostics](downloads/extensions/univariate-fit-health.csv),
+[multivariate input](downloads/extensions/multivariate-input.csv),
+[multivariate fit health](downloads/extensions/multivariate-fit-health.csv),
+[temperature-specific summaries](downloads/extensions/multivariate-curves.csv),
+and [the recovery-grid results](downloads/extensions/recovery-grid.csv).
+
+## Complete code
+
+The following is the exact downloadable script, including simulation,
+`glmmTMB` and `gllvmTMB` fits, public covariance extraction, all result
+tables, and every plotted figure.  It is shown rather than evaluated here so
+rendering the site never refits a model.
+
+```r
+{{< include ../analysis/extensions/random-slopes.R >}}
+```
+
+::: {.callout-warning}
+## Limits of this lesson
+
+The example is Gaussian and simulated.  It needs repeated within-individual
+coverage of temperature; lines inferred from different individuals observed at
+different narrow temperature ranges do not identify the same reaction norm.
+Temperature associations are not causal effects.  The small finite Monte Carlo
+grid is visual intuition only, not evidence for performance or a design rule.
+:::

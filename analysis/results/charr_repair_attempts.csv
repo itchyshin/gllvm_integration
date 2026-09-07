@@ -1,0 +1,4 @@
+"candidate","status","seconds","convergence","pd_hessian","gradient","note"
+"gllvmTMB_BFGS","FITTED",37.8101940155029,0,TRUE,0.0148128638749575,""
+"glmmTMB_residual_start","FITTED",7.92553114891052,0,TRUE,0.00393654323886503,"relative convergence (4)"
+"glmmTMB_nlminb_from_bfgs","FITTED",7.51472282409668,1,FALSE,0.053847561646108,"false convergence (8) | Model convergence problem; non-positive-definite Hessian matrix. See vignette('troubleshooting') | Model convergence problem; false convergence (8). See vignette('troubleshooting'), help('diagnose')"

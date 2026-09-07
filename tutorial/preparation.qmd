@@ -1,0 +1,109 @@
+---
+title: "Prepare data: set the comparison plan before fitting"
+---
+
+::: {.hero}
+**Question.** What has to be identical when two models are compared, and what changes when we ask about another covariance rank?
+:::
+
+Preparation is part of inference. A model comparison is interpretable only if its candidates represent alternatives for the same biological question on the same analysis dataset.
+
+## The comparison plan
+
+| Hold fixed | Why it matters |
+|---|---|
+| Analysis rows and trait order | A score change cannot then be caused by a different dataset. |
+| Individual, observation, and cluster identifiers | The covariance levels retain the same meaning. |
+| Fixed-effect design and contrasts | A rank change does not silently change the mean model. |
+| Likelihood criterion | Use ML for comparing fixed effects or covariance ranks; reserve REML for a final Gaussian estimate only when the fixed design is fixed. |
+| Residual convention | State whether residual variance is trait-specific, shared, modelled separately, or absorbed by an observation-level component. |
+
+## Data checks that precede a formula
+
+1. Verify that every repeated record has a stable individual identifier and an occasion identifier.
+2. Confirm trait units, direction, transformations, and impossible values from the original data documentation.
+3. Count observed values by trait and by individual. A covariance cannot be repaired by a clever formula when repeats are absent.
+4. Record missing responses and distinguish them from a biological zero, a detection limit, or a censoring bound.
+5. Check whether traits are redundant measurements of the same quantity. Redundancy can manufacture a dramatic latent axis.
+
+## Start from documented inputs
+
+Run the following commands **from the repository root**, the directory containing `analysis/`, `data/`, and `tutorial/`. The source files are included in this checkout: red knots at `data/bird/knot_data.csv`, dogs at `analysis/data/dogs.csv`, Arctic charr at `data/fish/Data.xlsx`, and house sparrows at `data/Prospective Datasets/House Sparrows 2023/1-s2.0-S0376635723000955-mmc1.xlsx`.
+
+| Dataset | Source records | Analysis records | Repeated structure | Response set |
+|---|---:|---:|---|---|
+| Red knots | 464 | 387 complete records | 58 `RNR` birds; period key `RNR:year:replicate` | mass, gizzard, BMR_W, exploration |
+| Dogs | 900 | 900 complete records | 100 `subject_id` dogs; annual `subject_id:year_in_study` occasions | trainability, chasing, excitability, attachment/attention-seeking |
+| Arctic charr | 2,370 | 2,312 complete records | derived `Indiv:Treatment:Morph:Tank` key; A/B replicate period | log1p(Velocity), Exit.time, log(Ang.vel) |
+| House sparrows | 115 object; 46 spatial | descriptive audit only | 23 `HOSP_ID` birds; 5 object and 2 spatial trials each | approach, feeding, and entrance latency |
+
+```r
+# Run from the repository root. These are the source inputs, not a package dataset.
+knots_raw <- utils::read.csv("data/bird/knot_data.csv", check.names = FALSE)
+charr_raw <- readxl::read_excel("data/fish/Data.xlsx")
+sparrow_object <- readxl::read_excel(
+  "data/Prospective Datasets/House Sparrows 2023/1-s2.0-S0376635723000955-mmc1.xlsx",
+  sheet = "Object"
+)
+utils::head(knots_raw[, c("RNR", "year", "diet", "replicate", "mass", "gizzard", "BMR_W", "exploration")])
+```
+
+The red-knot source documents mass at the exploration observation but BMR from a separate measurement. Therefore `RNR:year:replicate` is a **within-period key**, not evidence that every trait was observed simultaneously. Uneven or non-simultaneous schedules change the meaning of W: it summarizes joint deviations for the records treated as a period by the analysis, not a universal moment-to-moment behavioural state.
+
+## The preparation used here
+
+This is a copyable compact version of the red-knot preparation. It has three deliberate steps: define factors and period keys, retain complete rows for the selected trait set, then centre and scale each selected trait. Scaling makes covariance magnitudes comparable across traits; it does not make a distribution Gaussian.
+
+```r
+z <- function(x) as.numeric(scale(x))
+k_traits <- c("mass", "gizzard", "BMR_W", "exploration")
+knots_raw$RNR <- factor(knots_raw$RNR)
+knots_raw$year <- factor(knots_raw$year)
+knots_raw$diet <- factor(knots_raw$diet)
+knots_raw$replicate <- factor(knots_raw$replicate)
+knots_raw$occasion <- interaction(knots_raw$RNR, knots_raw$year,
+                                  knots_raw$replicate, drop = TRUE, sep = "__")
+knot_wide <- knots_raw[complete.cases(knots_raw[k_traits]),
+  c("RNR", "year", "diet", "replicate", "occasion", k_traits)]
+names(knot_wide)[names(knot_wide) == "RNR"] <- "individual"
+knot_wide[k_traits] <- lapply(knot_wide[k_traits], z)
+stopifnot(nrow(knot_wide) == 387L, nlevels(knot_wide$individual) == 58L)
+```
+
+The charr preparation follows the same order but makes its transformations explicit: velocity is `log1p()` because 50 values are zero, angular velocity is logged because recorded values are positive, and exit time remains on its supplied scale. `Tmean` is centred and scaled *after* complete-case filtering. The A/B table validates the derived key structure; it does not establish that this composite is the biological individual identity.
+
+```r
+charr_raw$analysis_key <- interaction(charr_raw$Indiv, charr_raw$Treatment,
+  charr_raw$Morph, charr_raw$Tank, drop = TRUE, sep = "__")
+stopifnot(all(table(charr_raw$analysis_key, charr_raw$Replicate) == 1L))
+charr_raw$occasion <- interaction(charr_raw$analysis_key, charr_raw$Replicate,
+  drop = TRUE, sep = "__")
+charr_raw$Velocity <- suppressWarnings(as.numeric(charr_raw$Velocity))
+charr_raw$Ang.vel <- as.numeric(charr_raw$Ang.vel)
+charr_raw$log1p_Velocity <- log1p(charr_raw$Velocity)
+charr_raw$log_Ang.vel <- log(charr_raw$Ang.vel)
+```
+
+::: {.callout-tip}
+## Use the frozen objects when learning the model
+
+After running `Rscript analysis/01_freeze_data.R`, `analysis/cache/red_knots_analysis.rds` has exactly these columns: `individual`, `year`, `diet`, `replicate`, `occasion`, `mass`, `gizzard`, `BMR_W`, and `exploration`. The charr cache has the derived key, `Treatment`, `Morph`, `Tank`, `Replicate`, `occasion`, standardised `Tmean`, and the three prepared responses. Reading these objects is the safest route for trying the model calls unchanged.
+:::
+
+::: {.callout-tip}
+## Minimum learning path
+
+Before fitting: write one sentence for the biological question; make one table of units and identifiers; then write the comparison plan above. That work catches more errors than a late optimizer setting.
+:::
+
+## A long-format target
+
+For a trait-level `glmmTMB` analysis, aim for one row per individual × occasion × trait, with columns such as `value`, `trait`, `individual`, `occasion`, and predictors. For a wide `gllvmTMB` workflow, one row may be an individual × occasion record with multiple trait columns; for long input it uses a trait column and explicit `unit`/`unit_obs` identifiers.
+
+::: {.code-guidance}
+The [downloads page](downloads.html) contains the preparation scripts used for these examples. Do not substitute historical top-level scripts: they were exploratory work, not the analysis shown here.
+:::
+
+::: {.nav-footer}
+Next: [Red knots — apply the plan to a paired analysis.](red-knots.html)
+:::

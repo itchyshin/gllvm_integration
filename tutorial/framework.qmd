@@ -1,0 +1,127 @@
+---
+title: "Framework: what exactly covaries?"
+---
+
+::: {.hero}
+**Question.** When two traits are measured within the same recorded period, do their deviations reflect stable differences among individuals, shared short-term variation, or both?
+:::
+
+For trait vector $\mathbf y_{ij}$, measured on individual $i$ at occasion $j$, a useful Gaussian starting point is
+
+$$
+\mathbf y_{ij} = \mathbf X_{ij}\mathbf B + \mathbf b_i + \mathbf w_{ij},
+\qquad
+\mathbf b_i \sim N(0,\boldsymbol\Sigma_B),\quad
+\mathbf w_{ij} \sim N(0,\boldsymbol\Sigma_W).
+$$ {#eq-two-level}
+
+The fixed part $\mathbf X_{ij}\mathbf B$ handles designed or measured predictors. The between-individual matrix $\boldsymbol\Sigma_B$ says how stable individual deviations co-vary. The within-period matrix $\boldsymbol\Sigma_W$ says how deviations around an individual's expected value co-vary within the recorded period. Here $\mathbf w_{ij}$ is the complete within-period deviation, including short-term state and measurement variation; there is no additional residual covariance term in this specification.
+
+The broader response-matrix perspective is developed in [Nakagawa et al. (2026), *Choosing the Response Matrix: Generalised Linear Latent Variable Models for Multivariate Ecology and Evolution*](https://doi.org/10.32942/x2wm31) (EcoEvoRxiv preprint). Choosing rows as individuals and columns as traits defines the biological association of interest. Repeated records then allow us to ask how that association separates into between-individual and within-individual components.
+
+## Intuition before algebra
+
+Two correlations can have opposite biological meanings. A positive between-individual correlation says individuals that are persistently high on one trait tend also to be persistently high on another. A positive within-individual correlation says that, on occasions when an individual is high relative to its own expectation on one trait, it tends to be high on the other. One does not imply the other.
+
+::: {.callout-warning}
+## Do not pool levels
+
+A correlation calculated after ignoring repeated measures mixes stable differences and occasion-level co-movement. It is a descriptive quantity, not an estimate of either matrix in @eq-two-level.
+:::
+
+## See the distinction
+
+The following deliberately constructed example has five individuals, each measured five times. Individuals with higher average values of trait A also have higher averages of trait B. Within each individual, however, higher-than-usual A accompanies lower-than-usual B. The two questions therefore have different answers.
+
+![Three views of the same constructed dataset. The first shows repeated scores coloured by individual; the second shows the five individual means; the third removes each individual mean. Between-individual association is positive, while within-individual association is negative.](figures/two-level-teaching.png){#fig-two-level-teaching fig-alt="Three scatterplots show repeated scores, individual means and deviations from individual means. Means increase together; centred deviations run downwards. Colours identify five individuals."}
+
+These constructed observations teach the distinction; they are not evidence about animals or model performance. With finite or uneven replication, correlations of sample means and demeaned observations are not substitutes for estimating the two covariance matrices in a repeated-measures model.
+
+<details>
+<summary>All code for this teaching figure</summary>
+
+```r
+#!/usr/bin/env Rscript
+# Deterministic teaching data: this is not an empirical result or a simulation study.
+library(ggplot2)
+offset_x <- c(-0.6, -0.3, 0, 0.3, 0.6)
+offset_y <- c(0.3, 0.6, -0.2, 0.1, -0.8)
+centres <- data.frame(individual = factor(LETTERS[1:5]),
+                      x_mean = 1:5,
+                      y_mean = c(1.3, 1.7, 3.0, 3.5, 4.4))
+observations <- centres[rep(seq_len(nrow(centres)), each = 5), ]
+observations$x <- observations$x_mean + rep(offset_x, 5) *
+  (1 + 0.1 * as.integer(observations$individual))
+observations$y <- observations$y_mean + rep(offset_y, 5) *
+  (1 + 0.08 * as.integer(observations$individual))
+panels <- rbind(
+  data.frame(individual = observations$individual, x = observations$x,
+             y = observations$y, panel = "Observed scores"),
+  data.frame(individual = centres$individual, x = centres$x_mean,
+             y = centres$y_mean, panel = "Differences among individuals"),
+  data.frame(individual = observations$individual,
+             x = observations$x - observations$x_mean,
+             y = observations$y - observations$y_mean,
+             panel = "Deviations within individuals")
+)
+panels$panel <- factor(panels$panel, levels = c("Observed scores",
+  "Differences among individuals", "Deviations within individuals"))
+p <- ggplot(panels, aes(x, y, colour = individual)) +
+  geom_point(size = 2.7, alpha = 0.85) +
+  facet_wrap(~ panel, scales = "free", nrow = 1) +
+  scale_colour_brewer(palette = "Dark2", name = "Individual") +
+  labs(x = "Trait A: score or deviation", y = "Trait B: score or deviation") +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "bottom", panel.grid.minor = element_blank(),
+        strip.text = element_text(face = "bold"))
+dir.create("tutorial/figures", showWarnings = FALSE, recursive = TRUE)
+ggsave("tutorial/figures/two-level-teaching.png", p, width = 10.8,
+       height = 4.1, dpi = 180)
+ggsave("tutorial/figures/two-level-teaching.pdf", p, width = 10.8,
+       height = 4.1)
+```
+
+</details>
+
+[Download the complete figure script.](downloads/render_teaching_diagram.R)
+
+## A low-rank representation
+
+When many traits are measured, a covariance matrix can be represented as
+
+$$
+\boldsymbol\Sigma = \boldsymbol\Lambda\boldsymbol\Lambda^\mathsf{T} + \boldsymbol\Psi,
+$$
+
+where $\boldsymbol\Lambda$ contains shared latent axes and $\boldsymbol\Psi$ retains trait-specific variance. The rank is the number of shared axes. A rank is a modelling choice, not a discovered number of biological mechanisms.
+
+For trait $t$, **communality** at one level is the fraction of its total variance represented by the shared part,
+
+$$
+c_t^2 = \frac{\left[\boldsymbol\Lambda\boldsymbol\Lambda^\mathsf{T}\right]_{tt}}
+{\left[\boldsymbol\Sigma\right]_{tt}},
+\qquad
+\text{uniqueness}_t = 1-c_t^2.
+$$
+
+It depends on the chosen level (B or W), rank, trait set and model specification. Consistent linear changes of a trait’s units leave this variance proportion unchanged; nonlinear transformations can change it. A high communality says the selected representation assigns a large share of a trait's fitted variance to its shared component; it does not establish a biological mechanism.
+
+## Package translation
+
+::: {.panel-tabset}
+### glmmTMB
+
+For stacked Gaussian data, reduced-rank random-effect terms express a low-rank covariance component. The formula must identify the trait factor, the individual grouping factor, and the observation-level grouping factor. All candidates need the same rows and fixed-effect design before their information criteria can be compared.
+
+### gllvmTMB
+
+`gllvmTMB::gllvmTMB()` uses an explicit `unit` for the between-unit level and `unit_obs` for the within-unit level. Its public `latent()` term decomposes a covariance source into a shared low-rank part and a trait-specific companion. This makes the level being modelled visible in the formula.
+:::
+
+::: {.code-guidance}
+**How to use the code.** The paired chapters show the executed public API calls and their output. Other code examples are marked **Guidance—not run in this render**; they show a workflow without claiming an empirical result.
+:::
+
+::: {.nav-footer}
+Next: [Prepare data — make the comparison plan explicit.](preparation.html)
+:::

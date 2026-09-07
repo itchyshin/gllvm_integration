@@ -1,0 +1,3 @@
+"candidate","engine","status","seconds","convergence","pd_hessian","gradient","objective","note"
+"glmmTMB_residual_start","glmmTMB","FITTED",2.4837441444397,0,TRUE,1.71028932494892e-05,4439.18190490045,""
+"gllvmTMB_BFGS","gllvmTMB","FITTED",15.1152310371399,1,TRUE,0.00539945625300388,3919.80857604325,""

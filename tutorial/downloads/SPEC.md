@@ -1,0 +1,98 @@
+# Frozen empirical analysis specification
+
+Frozen from the supplied source files on 2026-09-06 before fitting.  This is
+an instructional, descriptive Gaussian analysis; it does not provide a new
+simulation study or calibrated uncertainty claim.
+
+## Shared model and estimands
+
+For individual `i`, unique measurement occasion `s`, and trait `t`, the
+matched models use
+
+\[
+y_{ist}=x_{ist}^{T}\beta_t+b_{it}+w_{ist},\quad
+\boldsymbol b_i\sim N(0,\Sigma_B),\quad
+\boldsymbol w_{is}\sim N(0,\Sigma_W),
+\]
+
+with rank-one-plus-diagonal covariance at both levels,
+$\Sigma_l=\Lambda_l\Lambda_l^T+\Psi_l$, `l = B, W`.  The primary
+quantities are the total between-individual and within-occasion covariance
+matrices, their correlations, and trait-specific repeatability
+$R_t=(\Sigma_B)_{tt}/[(\Sigma_B)_{tt}+(\Sigma_W)_{tt}]$.  This is an
+adjusted covariance model, not a random-slope or reaction-norm model.
+
+The two engines use the identical long rows, standardisation, Gaussian
+likelihood, rank (`d_B = d_W = 1`), and fixed-effect design.  `glmmTMB` uses
+an `rr(0 + trait | group, d = 1)` term plus its matching
+`diag(0 + trait | group)` term at each level, with `dispformula = ~ 0`.
+`gllvmTMB` uses `latent(0 + trait | group, d = 1, unique = TRUE)` at each
+level.  Both start with ML; no REML result is substituted for the planned ML
+comparison.
+
+The implementation follows the two-level Gaussian model and extractors in
+`gllvmTMB`'s local `vignettes/articles/behavioural-syndromes.Rmd` (accessed
+2026-09-06), especially its equations for `Sigma_B`, `Sigma_W`, and
+repeatability.  Raw latent loading signs are intentionally not compared.
+
+## Red knots
+
+Source: `data/bird/knot_data.csv`, documented by
+`data/bird/RedKnotData_ReadMe_20260306.txt` (Mathot, 2026-03-06).  The source
+has 464 records and 58 ring-number (`RNR`) levels.  The planned response set
+is `mass`, `gizzard`, `BMR_W`, and `exploration`.  Rows complete for all four traits are
+retained (the executed audit records the exact count); the values are centred
+and scaled trait by trait on those retained rows, with no transformation.  In
+particular, the two exact-zero exploration values are retained rather than
+squeezed or logit transformed.
+
+`individual = RNR`; `occasion = interaction(RNR, year, replicate)`.  The
+fixed design is `0 + trait + trait:year + trait:diet`, so both study year and
+diet are adjusted trait specifically.  `age`, `sex`, chamber, and the
+partially observed activity/feeding measures are outside this focused example.
+The source documents mass at the exploration observation but BMR from a
+separate measurement; this occasion is therefore a within-period identifier,
+not a guarantee that all four responses were simultaneous.  The rank-one plus
+diagonal representation has eight covariance parameters versus ten in an
+unstructured four-trait covariance; it is a prescribed teaching rank, not a
+data-driven declaration of one biological syndrome axis.
+
+## Arctic charr
+
+Source: `data/fish/Data.xlsx`, documented by `data/fish/README.md`.  The
+source has 2,370 rows.  Before fitting, the local composite candidate
+`Indiv:Treatment:Morph:Tank` is checked: it has 1,185 levels, each with exactly
+one `A` and one `B` record.  Because 336 raw `Indiv` labels occur in more than
+one such composite, the composite is the analysis `individual` identifier;
+`occasion = interaction(composite, Replicate)` is unique within it.  It is a
+local analysis identity rule pending source-owner confirmation before any
+publication.
+
+The planned response set is `log1p(Velocity)`, raw `Exit.time`, and
+`log(Ang.vel)`, each then centred and scaled trait by trait.  The transformations
+are explicit: `Velocity` includes 50 true zeros, so `log1p` preserves them;
+`Ang.vel` is strictly positive when recorded and its absolute sample skew falls
+from 1.201 to 0.235 after logging.  Raw `Exit.time` has lower absolute skew
+(0.780) than `log1p(Exit.time)` (1.014), so it remains on the supplied scale.
+The analysis never silently logs, replaces, or deletes a boundary value.  `Dtot`
+is excluded because its raw correlation with `Velocity` is 0.962.  `Center.duration`
+is excluded because 502/2,370 values are exactly zero, and `Shelter.duration`
+because 49/2,370 values are exactly 1,200 seconds.  `Exit.time` ranges to
+1,198.3 seconds with no exact 1,200-second values in this extract.  Missing
+`Ang.vel` values determine the complete-row analysis set.
+
+The fixed design is
+`0 + trait + trait:Treatment + trait:Morph + trait:Tmean`.  Thus the fitted
+covariances are adjusted for treatment, morph, and trait-specific mean
+temperature effects (`Tmean` is centred and scaled after the complete-case
+filter); they do not estimate treatment-specific covariance or
+individual reaction-norm slopes.  With three traits, rank-one plus diagonal is
+a prescribed covariance representation, not evidence of parameter savings or
+selected biological dimensionality.
+
+## Interpretation boundary
+
+The output is a point-description of these two datasets.  Optimiser,
+gradient, Hessian, and boundary diagnostics accompany every fit, but they do
+not establish interval coverage or causal mechanisms.  The within-occasion
+matrix includes short-term state, unmeasured context, and measurement error.

@@ -1,0 +1,76 @@
+---
+title: "Behavioural syndromes in repeated traits"
+subtitle: "A route from a biological question to interpreting multivariate behaviour"
+---
+
+::: {.hero}
+**The biological question.** When animals are repeatedly measured on several behaviours, which tendencies belong to stable differences among individuals, and which are only co-fluctuations within an individual over time? This tutorial develops that question before it develops software.
+:::
+
+This tutorial works with repeated behavioural data. It uses red knots and dogs for paired Gaussian analyses, Arctic charr as a transparent companion case, and house sparrows for an observation process where censoring and suitability matter. The paired lessons compare equivalent analysis designs in `glmmTMB` and `gllvmTMB`; they do not treat one package's result as a second independent experiment.
+
+## Choose a route
+
+::: {.path}
+
+::: {.cell}
+**Minimum learning path**  
+Read [Framework](framework.html), [Prepare data](preparation.html), [Red knots](red-knots.html), [Dogs](dogs.html), then [Diagnostics](diagnostics.html). You will learn what covariance answers, how to hold a comparison steady, and how to assess the evidence.
+:::
+
+::: {.cell}
+**Model-building path**  
+Add [Model complexity](complexity.html) before fitting a rank grid. It explains why an apparently flexible model may answer less than a smaller one.
+:::
+
+::: {.cell}
+**Advanced path**  
+Read all chapters and use [Report & reproduce](report-reproduce.html) to rerun the retained analysis scripts with your own package versions and data access.
+:::
+:::
+
+## Before you start
+
+You should be comfortable with R data frames, a univariate mixed model, and the distinction between a variance and a correlation. The [framework](framework.html) introduces the multivariate quantities before any package syntax. For the core lessons, allow time to inspect the data and interpret the figures, not only to run the models.
+
+The recorded environment is R 4.6.0, glmmTMB 1.1.14 and gllvmTMB 0.7.1. Install the supporting packages from CRAN and follow the [gllvmTMB source repository](https://github.com/itchyshin/gllvmTMB) for its development build:
+
+```r
+# Installation instructions; not re-executed as part of the retained analyses.
+install.packages(c("glmmTMB", "readxl", "ggplot2", "jsonlite", "MASS", "pak"))
+pak::pak("itchyshin/gllvmTMB")
+sapply(c("glmmTMB", "gllvmTMB", "readxl", "ggplot2"),
+       function(p) as.character(packageVersion(p)))
+```
+
+Installing today may resolve newer versions. Compare versions and rerun the checks rather than assuming the saved output applies unchanged. The installed reference builds did not retain source commit metadata; the [software record](downloads/software_versions.txt) documents the versions actually executed. Building a development package may require the R compilation tools for your operating system. Quarto is needed to render the website, but not to run the R analyses.
+
+Download or open this repository, set the R working directory to its root, and start with the raw-data code in each lesson. The complete empirical workflow took about five minutes in our recorded local run; that is a timing example, not a promise for another computer. The [reproduction page](report-reproduce.html) lists every command needed to recreate the saved results and teaching figures.
+
+## What this site will and will not do
+
+The tutorial distinguishes three layers. The question layer concerns behavioural biology. The model layer separates among-individual and within-individual covariance. The computational layer records the formula, rows, fixed design, residual convention, fitting criterion, candidate ranks, and diagnostics that make a comparison meaningful.
+
+::: {.callout-important}
+## Evidence boundary
+
+Empirical numerical results and figures come from saved analysis outputs. The site does not fit models while rendering. Examples marked **Guidance—not run in this render** show a workflow without claiming that this site produced its result.
+:::
+
+## Lessons
+
+1. **Start** — this page: choose a learning path and state the question.
+2. [**Framework**](framework.html) — translate repeated traits into covariance components.
+3. [**Prepare data**](preparation.html) — set the analysis dataset and comparison plan.
+4. [**Red knots**](red-knots.html) — a paired Gaussian lesson.
+5. [**Dogs**](dogs.html) — a paired Gaussian lesson with score-specific linear year trends.
+6. [**Diagnostics and uncertainty**](diagnostics.html) — decide what a fit can support.
+7. [**Arctic charr**](charr.html) — a companion analysis with matched estimates and an explicitly documented composite identity.
+8. [**House sparrows**](house-sparrows.html) — censoring, an upper bound of 3600, and suitability before Gaussian convenience.
+9. [**Random slopes**](random-slopes.html) — an advanced simulated extension.
+10. [**Model complexity**](complexity.html) — choose ranks without confusing fit with insight.
+11. [**Report and reproduce**](report-reproduce.html) — preserve a result someone else can audit.
+
+::: {.nav-footer}
+Next: [Framework — what exactly covaries?](framework.html)
+:::

@@ -1,0 +1,4 @@
+"dataset","glmmTMB_attempt","gllvmTMB_attempt","glmmTMB_logLik","gllvmTMB_logLik","glmmTMB_objective","gllvmTMB_objective","max_abs_covariance_difference_B","max_abs_covariance_difference_W"
+"red_knots","glmmTMB_ml","gllvmTMB_ml",-1803.35420216487,-1803.35420233327,1803.35420216487,1803.35420233327,3.57074594323215e-06,4.47911487722052e-06
+"dogs","glmmTMB_W_dispersion_BFGS","gllvmTMB_BFGS",-3919.80857612634,-3919.80857604933,3919.80857612634,3919.80857604325,3.57281697857537e-06,1.55508549110062e-06
+"charr","glmmTMB_W_dispersion","gllvmTMB_nlminb_multistart3",-7861.60138482342,-7861.60138463692,7861.60138482342,7861.60138463692,4.07097019658464e-06,3.90500246039149e-06

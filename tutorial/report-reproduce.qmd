@@ -1,0 +1,86 @@
+---
+title: "Report and reproduce"
+---
+
+::: {.hero}
+**Question.** Could another researcher identify the exact data, model, diagnostics, and limits behind a covariance claim?
+:::
+
+Reproducibility begins with an auditable statement of what was analysed. A rendered figure alone is not enough, and neither is a script without the row-selection and environment record that gives it meaning.
+
+## Minimum reporting table
+
+| Item | Record |
+|---|---|
+| Biological target | Which level and trait association is being interpreted? |
+| Data and preparation | Source, rows retained, trait order, transformations, missingness and censoring rules. |
+| Mean design | Fixed effects, contrasts, offsets, and interactions. |
+| Covariance design | Grouping identifiers, ranks, residual and unique-variance convention. |
+| Fitting and selection | Package versions, ML/REML, candidate grid, health rules, and selection rule. |
+| Uncertainty | Target, method, interval level, and any unavailable interval evidence. |
+| Limits | Distributional assumptions, data-suitability boundaries, and conclusions not supported. |
+
+## Downloadable materials
+
+The local [downloads page](downloads.html) contains copies of the analysis scripts and result tables used by the site. Paths remain relative so the rendered `_site` folder can be opened locally without a server.
+
+## Re-run from a clean repository root
+
+The following is the complete entry sequence. It is deliberately separate from rendering the website: rendering reads saved outputs and does not fit a model. The current reference environment used R 4.6.0, `glmmTMB` 1.1.14, `gllvmTMB` 0.7.1, and `readxl` 1.5.0.
+
+```sh
+# From the repository root, not from tutorial/ or analysis/
+Rscript "analysis/run_all.R"
+# Recreate the additional teaching and diagnostic figures:
+Rscript tutorial/figures/make-input-previews.R
+Rscript tutorial/figures/make-house-sparrow-latency-figure.R
+Rscript tutorial/figures/make-red-knot-variance-shares.R
+Rscript tutorial/make-marginal-diagnostics.R
+Rscript tools/render_teaching_diagram.R
+python3 tools/build_companion_bundle.py
+quarto render "tutorial"
+Rscript -e 'sessionInfo()'
+```
+
+`analysis/run_all.R` is the portable complete reconstruction entry point for red knots, dogs, charr, and the house-sparrow audit. It writes `analysis/results/acceptance.csv`, covariance/correlation/repeatability/communality tables, diagnostics, figures, `RESULTS.md`, a manifest, and software versions; rendering then creates `tutorial/_site/index.html`. The quoted paths remain safe if the repository is moved into a directory with spaces. Compare a rerun with the saved tables before overwriting any public-facing result.
+
+A clean-directory reconstruction on the recorded environment completed in approximately 283 seconds without cached fits. The red-knot and dog numerical tables reproduced identically. Charr's seeded multistart rerun changed covariance entries by at most $7.2\times10^{-6}$ and communalities by $2.1\times10^{-5}$; every displayed three-decimal summary was unchanged. These checks establish numerical reproduction at the displayed precision, not inferential calibration.
+
+The tutorial-only extension has its own complete entry point:
+
+```sh
+Rscript analysis/extensions/random-slopes.R --mode=all
+```
+
+## What each output is for
+
+| File | Use it for |
+|---|---|
+| `analysis/results/acceptance.csv` | Decide whether an engine-dataset fit can be interpreted. |
+| `covariance.csv` | Inspect total, shared, and unique B/W covariance matrices. |
+| `repeatability.csv` | Report point repeatability by trait. |
+| `communalities.csv` | Report the share of fitted trait variance represented by the selected shared component. |
+| `engine_comparison.csv` | Check matched B/W covariance agreement after both fits pass the gate. |
+| `house_sparrow_descriptive_audit.csv` | Keep censoring/non-event coding visible before selecting a response model. |
+
+## Provenance and access
+
+The site is reproducible within this repository because its source data are stored at the paths named in [Prepare data](preparation.html). The red-knot source is documented by `data/bird/RedKnotData_ReadMe_20260306.txt`; the charr source is documented by `data/fish/README.md`; the house-sparrow workbook is supplementary material for Kimball and Lattin (2023). If you receive different source files, do not assume the cached objects or figures still apply—rerun preparation and re-check every row and key decision.
+
+::: {.callout-important}
+## Re-run, do not silently refresh
+
+The website render reads saved artifacts; it does not refit models. To reproduce the analysis, run the staged script from the repository root in a declared R environment, then compare its generated result files to the files used by the site. A package update that changes a result is a finding to report, not an automatic overwrite.
+:::
+
+## A short checklist before sharing
+
+1. Every reported number has a retained source table.
+2. Every figure has descriptive alternative text and a caption that identifies its level and target.
+3. Every code example says whether it ran for this render.
+4. Failed fits and suitability boundaries are visible.
+5. No manuscript-only source or private project link has entered the public teaching surface.
+
+::: {.nav-footer}
+Return to [Start](index.html) or revisit [Diagnostics](diagnostics.html) before making an empirical claim.
+:::

@@ -1,0 +1,48 @@
+{
+  "status": "PASS at displayed three-decimal precision",
+  "method": "Fresh directory containing scripts and raw inputs only; no cached fits or result outputs copied before Rscript analysis/run_all.R. Path deliberately contains spaces.",
+  "fresh_directory": "/private/tmp/gllvm reproduction 20260906",
+  "all_six_selected_fits_accepted": true,
+  "maximum_numeric_differences": {
+    "covariance.csv": {
+      "red_knots": 0.0,
+      "dogs": 0.0,
+      "charr": 7.1903815400120585e-06
+    },
+    "repeatability.csv": {
+      "red_knots": 0.0,
+      "dogs": 0.0,
+      "charr": 3.338484592996238e-06
+    },
+    "communalities.csv": {
+      "red_knots": 0.0,
+      "dogs": 0.0,
+      "charr": 2.079428397994132e-05
+    }
+  },
+  "interpretation": "Red knots and dogs reproduce identically. Charr multistart fit differs slightly after seeded restart: maximum covariance difference 7.20e-6 and communality difference 2.08e-5. All displayed three-decimal summaries are unchanged. This is numerical reproduction, not uncertainty validation.",
+  "elapsed_seconds_approx": 283,
+  "script_sha256": {
+    "01_freeze_data.R": "1cff25e191a48120f5acd0220798496e57b8d0b2a3185561287196d0541de544",
+    "02_fit_paired_models.R": "d6f1317cca50c96244e4e1ac96c654295c56bc334671f00a5f765c1eeb956da8",
+    "03_repair_charr.R": "0a66108b75b7b9c897e55be3d38303fe590fed178c3c325478406ae9cc6a9d10",
+    "04_house_sparrow_descriptive_audit.R": "e1da1cdda7838b54597de31275bbe7557ac442a2677f0b4a6db7188af8f0567c",
+    "05_finalize_results.R": "053e89185e0aad6299727e3ab145cd593a613aad03fca6f101f6a2ae50243beb",
+    "06_write_results.R": "950898c66ae34ac8ab2098ef99d814cb3d11b9cbb920268e76772fd9931fc080",
+    "07_render_plots.R": "93ccc34b6c7854b4f521154228c8e77378009d74f7ba82ff22ba85fc6a59c96c",
+    "08_charr_gllvm_multistart.R": "593403180ac3fe3ae1dd798d91876472e2261b51bdf238999342b02a30924477",
+    "09_charr_glmm_from_gllvm.R": "534f91ff5b0f504b83cdd83c00978dff3ca58de46e5b7ca882cdff3b2b09a1ff",
+    "10_freeze_dogs.R": "8d3e2e3c0243ee7987aa38187780c0d432ea04e404bea663d4043be800ceddde",
+    "11_fit_dogs_paired.R": "82008a4723efaf5a6d92dc3e47859fafd5d028bf2c7fe80b6f25bff563f8433d",
+    "12_repair_dogs.R": "d54b0ca144c7ae8f9243b0b059bf9fdc254716082da83f8d4629bc59fbc68ffb",
+    "13_dogs_glmm_from_gllvm.R": "e985b7815c7307b3b38b0a744787c8f9900a88a972296134dc4b7a2e39cd5962",
+    "14_dogs_glmm_bfgs_from_gllvm.R": "98fde38cd70f50b1c4057da1d79d98d140202dea1a45e6520e3a3008fd8a57aa",
+    "15_dogs_glmm_tight_restart.R": "be600da682942e24655673e5417867c27cd838c3b89d7117d5f694741780efdf",
+    "16_dogs_glmm_dispersion.R": "a097d7432473f455a6bcb8dad92d697fff3d49c77adc76602bfb88b3861bf427",
+    "17_dogs_glmm_dispersion_bfgs.R": "59fd1db660a06a61e77ff0b38a908f02a789f4fde0b21525a7a7885809f98629",
+    "18_write_manifest.R": "bc0b8ca90748aeb462fb7d4bea87b6100aeff8db2fed1fd45c18d97819e1b7a5",
+    "19_charr_glmm_dispersion.R": "9276c782977ed8a40304e95973e799e23710c0f867804ce20ba91fb108fa3a45",
+    "20_charr_glmm_dispersion_bfgs.R": "852c50e00712cbf036f2b04715765fe7bbcae801eedd14bd3807c872ff18df88",
+    "run_all.R": "f10f7c552776fbd85fc5dd5fa15005ef9af1fe2d26e34cc6a3f9b31be17afde8"
+  }
+}

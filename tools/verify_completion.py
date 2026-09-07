@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""Verify local manuscript/site artifacts without running statistical analyses."""
+from pathlib import Path
+from html.parser import HTMLParser
+from urllib.parse import urlsplit, unquote
+import argparse, csv, itertools, math, re, subprocess, sys
+ROOT = Path(__file__).resolve().parents[1]
+FORBIDDEN = [r'overleaf\.com/project/', r'GLLVMs_for_studying_behavioural_syndromes\.zip', r'(?:href|src)=[\"\'][^\"\']*(?:/MS/|\.\./MS/)']
+class Links(HTMLParser):
+    def __init__(self):
+        super().__init__(); self.links=[]; self.text=[]; self.ids=set(); self.hidden=0
+    def handle_starttag(self, tag, attrs):
+        a=dict(attrs)
+        if tag in ('script','style'):self.hidden+=1
+        if 'id' in a:self.ids.add(a['id'])
+        for k in ('href','src'):
+            if k in a:self.links.append(a[k])
+    def handle_endtag(self,tag):
+        if tag in ('script','style'):self.hidden=max(0,self.hidden-1)
+    def handle_data(self,data):
+        if not self.hidden:self.text.append(data)
+def private_hits(text):
+    return [pat for pat in FORBIDDEN if re.search(pat,text,re.I)]
+def selftest():
+    assert private_hits('<a href="../MS/main.pdf">draft</a>')
+    assert private_hits('https://www.overleaf.com/project/private-test')
+    assert not private_hits('<a href="red-knots.html">Red knots</a>')
+    print('SELFTEST_PASS: private-link positive controls detected')
+def rows(name):
+    with (ROOT/'analysis/results'/name).open() as f:return list(csv.DictReader(f))
+def determinant(a):
+    if len(a)==1:return a[0][0]
+    return sum((-1)**j*a[0][j]*determinant([r[:j]+r[j+1:] for r in a[1:]]) for j in range(len(a)))
+def analysis():
+    expected=set(itertools.product(('red_knots','dogs','charr'),('glmmTMB','gllvmTMB')))
+    acceptance=rows('acceptance.csv')
+    core=[r for r in acceptance if r['dataset'] in ('red_knots','dogs','charr')]
+    assert len(core)==6 and {(r['dataset'],r['engine']) for r in core}==expected,'Six selected fit verdicts required'
+    for r in core:
+        assert r['accepted'].lower()=='true',f"Unaccepted fit: {r['dataset']} {r['engine']}"
+        assert r['optimizer_converged'].lower()=='true','Selected optimizer did not converge'
+        assert r['pd_hessian'].lower()=='true','Selected fit Hessian failed'
+        assert math.isfinite(float(r['raw_max_gradient'])) and float(r['raw_max_gradient'])<=.01,'Selected fit gradient exceeds declared threshold'
+    mats={}
+    for r in rows('covariance.csv'):
+        key=(r['dataset'],r['engine'],r['tier'],r['part'])
+        pair=(r['trait_row'].removeprefix('trait'),r['trait_col'].removeprefix('trait'))
+        val=float(r['estimate']); assert math.isfinite(val),'Nonfinite covariance'
+        m=mats.setdefault(key,{})
+        assert pair not in m,'Duplicate covariance cell'
+        m[pair]=val
+    for dataset,engine in expected:
+        for tier in ('B','W'):
+            total=mats[dataset,engine,tier,'total'];shared=mats[dataset,engine,tier,'shared'];unique=mats[dataset,engine,tier,'unique']
+            traits=sorted({a for a,b in total});n=3 if dataset=='charr' else 4
+            assert len(traits)==n and len(total)==n*n,'Incomplete covariance matrix'
+            for a,b in total:
+                assert abs(total[a,b]-total[b,a])<1e-8,'Asymmetric covariance'
+                assert abs(total[a,b]-shared[a,b]-unique[a,b])<1e-8,'Covariance does not reconstruct'
+                if a!=b:assert abs(unique[a,b])<1e-10,'Unique covariance is not diagonal'
+            for size in range(1,n+1):
+                for subset in itertools.combinations(traits,size):
+                    assert determinant([[total[a,b] for b in subset] for a in subset])>=-1e-8,'Covariance is not positive semidefinite'
+    for r in rows('repeatability.csv'):
+        a=r['trait'].removeprefix('trait'); key=(r['dataset'],r['engine'])
+        b=mats[key+('B','total')][a,a];w=mats[key+('W','total')][a,a]
+        assert b+w>0 and abs(float(r['repeatability'])-b/(b+w))<1e-8,'Repeatability mismatch'
+    for r in rows('communalities.csv'):
+        a=r['trait'].removeprefix('trait'); key=(r['dataset'],r['engine'],r['tier'])
+        total=mats[key+('total',)][a,a]; shared=mats[key+('shared',)][a,a]
+        assert total>0 and abs(float(r['communality'])-shared/total)<1e-8,'Communality mismatch'
+    for dataset in ('red_knots','dogs','charr'):
+        for tier in ('B','W'):
+            a=mats[dataset,'glmmTMB',tier,'total'];b=mats[dataset,'gllvmTMB',tier,'total']
+            assert a.keys()==b.keys() and max(abs(a[k]-b[k]) for k in a)<1e-5,'Selected engines disagree'
+    print('ANALYSIS_PASS: six accepted fits; covariance, repeatability, communality and engine agreement independently checked')
+def privacy():
+    tracked=subprocess.check_output(['git','ls-files','--','MS'],cwd=ROOT,text=True).strip()
+    assert not tracked,'MS contains tracked files'
+    ms=ROOT/'MS'; assert ms.is_dir(),'MS missing'
+    for f in ms.rglob('*'):
+        if f.is_file():
+            assert subprocess.run(['git','check-ignore','-q',str(f)],cwd=ROOT).returncode==0,f'Manuscript file not ignored: {f.name}'
+    site=ROOT/'tutorial'
+    for f in site.rglob('*') if site.exists() else []:
+        if f.suffix.lower() in {'.html','.qmd','.md','.yml','.yaml','.json','.r','.tex'} and f.is_file():
+            assert not private_hits(f.read_text(errors='replace')),f'Private manuscript link in {f.relative_to(ROOT)}'
+    print('PRIVACY_PASS: MS ignored/untracked; no private manuscript links in tutorial')
+def paper():
+    base=ROOT/'MS/revision';pdf=base/'main.pdf'; tex=base/'main.tex';log=base/'main.log'
+    assert pdf.exists() and pdf.stat().st_size>10000,'Missing/empty manuscript PDF'
+    t=tex.read_text(); active=t.split(r'\end{document}')[0]
+    active='\n'.join(line.split('%')[0] for line in active.splitlines())
+    assert not re.search(r'glmmTMB|gllvmTMB|gllvm2lev|\\begin\{lstlisting\}',active,re.I),'Software teaching remains in manuscript'
+    assert re.search(r'future',active,re.I) and re.search(r'simulat',active,re.I),'Future simulation discussion missing'
+    assert re.search(r'\\includegraphics(?:\[[^\]]*\])?\{(?:[^}]*\/)?figure(?:\.pdf)?\}',active),'Supplied figure reference missing'
+    assert log.exists(),'LaTeX log missing'
+    l=log.read_text(errors='replace')
+    assert not re.search(r'LaTeX Warning: (?:Reference|Citation) .* undefined|There were undefined references|^! ',l,re.M),'LaTeX unresolved references or errors'
+    txt=subprocess.check_output(['pdftotext',str(pdf),'-'],text=True)
+    assert not re.search(r'\bTODO\b|\bTBD\b|INSERT RESULTS|PLACEHOLDER',txt,re.I),'Unfinished prompts in PDF'
+    assert re.search(r'red knots?',txt,re.I) and re.search(r'dogs?',txt,re.I),'Both empirical examples required'
+    print('PAPER_PASS: PDF exists, references resolved, required scope present')
+def site():
+    root=ROOT/'tutorial';out=root/'_site'
+    srcs=list(root.glob('*.qmd')); assert len(srcs)>=9,'Fewer than nine chapter sources'
+    htmls=[out/(f.stem+'.html') for f in srcs]
+    for f in htmls:
+        assert f.exists(),f'Unrendered chapter: {f.name}'
+        content=f.read_text(errors='replace'); parser=Links(); parser.feed(content)
+        if f.stem!='downloads':
+            assert len(' '.join(parser.text).split())>=250,f'Insufficient chapter content: {f.name}'
+        assert not re.search(r'INSERT RESULTS|\bTODO\b|\bPLACEHOLDER\b',' '.join(parser.text),re.I),f'Unfinished content: {f.name}'
+        for link in parser.links:
+            parts=urlsplit(link)
+            if parts.scheme or parts.netloc or not parts.path:continue
+            target=(out/unquote(parts.path.lstrip('/'))) if parts.path.startswith('/') else f.parent/unquote(parts.path)
+            assert target.exists(),f'Broken resource in {f.name}: {parts.path}'
+    for script in (ROOT/'analysis').glob('*.R'):
+        for copy in (root/'downloads'/script.name, out/'downloads'/script.name):
+            assert copy.exists() and copy.read_bytes()==script.read_bytes(),f'Missing or stale downloadable script: {script.name}'
+    assert (out/'index.html').exists(),'Homepage absent'
+    print(f'SITE_PASS: {len(htmls)} substantive rendered pages, local resources resolve')
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('--check',choices=['selftest','privacy','paper','site','analysis','all'],default='all');a=p.parse_args()
+    try:
+        for name in (['selftest','privacy','paper','site','analysis'] if a.check=='all' else [a.check]):globals()[name]()
+    except (AssertionError,subprocess.CalledProcessError,FileNotFoundError,KeyError) as e:
+        print('FAIL:',e,file=sys.stderr);sys.exit(1)

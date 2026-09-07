@@ -50,4 +50,4 @@ The user requested Astra for this manuscript planning task; use explicit `gpt-6-
 > present) · what is actually fitted → the project's capability-status doc (if present) ·
 > history → `docs/dev-log/phase-snapshot-archive.md`.
 
-- 2026-09-06: preparation only; see `docs/dev-log/preparation.md`. Manuscript and website execution await the planning discussion and approval.
+- 2026-09-06: approved manuscript/tutorial implementation and local verification completed; see `docs/dev-log/jae-completion/COMPLETION.md` for reproducibility evidence and remaining publication boundaries. Local-only manuscript status is recorded inside ignored MS/.

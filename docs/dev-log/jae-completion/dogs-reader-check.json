@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "source": "tutorial/dogs.qmd literal R blocks, excluding separately tested plotting script",
+  "covariance_max_B": 3.5728e-06,
+  "covariance_max_W": 1.5551e-06,
+  "glmm_objective": 3919.8086,
+  "glmm_gradient": 0.0016,
+  "gllvm_gradient": 0.0054,
+  "versions": ["1.1.14", "0.7.1"]
+}

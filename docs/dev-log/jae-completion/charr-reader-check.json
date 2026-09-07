@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "source": "literal R blocks from tutorial/charr.qmd, including both fresh fits",
+  "records": 2312,
+  "individuals": 1184,
+  "max_B": 3.7637245223e-06,
+  "max_W": 2.8415401169e-06,
+  "glmm_gradient": 0.0037096671962,
+  "gllvm_gradient": 0.0037604098282
+}

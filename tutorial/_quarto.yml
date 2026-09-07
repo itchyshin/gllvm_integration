@@ -1,0 +1,83 @@
+project:
+  type: website
+  output-dir: _site
+  resources:
+    - downloads/*.csv
+    - downloads/*.pdf
+    - downloads/*.R
+    - downloads/*.json
+    - downloads/*.txt
+    - downloads/*.zip
+    - downloads/extensions/**
+    - downloads/data/**
+
+website:
+  title: "Behavioural syndromes"
+  site-url: ""
+  navbar:
+    background: "#173f5f"
+    foreground: "#ffffff"
+    left:
+      - href: index.qmd
+        text: Start
+      - text: Core lessons
+        menu:
+          - href: framework.qmd
+            text: Framework
+          - href: preparation.qmd
+            text: Prepare data
+          - href: red-knots.qmd
+            text: Red knots
+          - href: dogs.qmd
+            text: Dogs
+          - href: diagnostics.qmd
+            text: Diagnostics
+      - text: Extensions
+        menu:
+          - href: charr.qmd
+            text: Arctic charr
+          - href: house-sparrows.qmd
+            text: House sparrows
+          - href: random-slopes.qmd
+            text: Random slopes
+          - href: complexity.qmd
+            text: Model complexity
+          - href: report-reproduce.qmd
+            text: Report and reproduce
+    right:
+      - icon: download
+        href: downloads.html
+        text: Downloads
+  sidebar:
+    style: docked
+    search: true
+    contents:
+      - index.qmd
+      - framework.qmd
+      - preparation.qmd
+      - red-knots.qmd
+      - dogs.qmd
+      - charr.qmd
+      - house-sparrows.qmd
+      - random-slopes.qmd
+      - complexity.qmd
+      - diagnostics.qmd
+      - report-reproduce.qmd
+
+format:
+  html:
+    theme: cosmo
+    css: styles.css
+    toc: true
+    toc-location: right
+    toc-depth: 3
+    number-sections: false
+    code-copy: true
+    code-overflow: wrap
+    link-external-newwindow: true
+    lightbox: true
+
+execute:
+  echo: true
+  warning: false
+  message: false

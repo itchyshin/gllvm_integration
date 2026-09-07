@@ -1,0 +1,85 @@
+---
+title: "Diagnostics, interpretation, and uncertainty"
+---
+
+::: {.hero}
+**Question.** A model converged. What else has to be true before a covariance pattern becomes a biological interpretation?
+:::
+
+Convergence is an optimizer message. It does not certify that the chosen rows, distribution, covariance parameterization, uncertainty calculation, and scientific interpretation are adequate.
+
+## Diagnostic sequence
+
+1. **Fit health.** Check the optimizer status, positive-definite Hessian or analogous curvature diagnostic, finite objective, and any explicit warnings.
+2. **Data accounting.** Confirm the number of retained records and the trait-by-individual structure match the frozen preparation table.
+3. **Residual and scale behaviour.** Look for patterns by fitted value, trait, treatment, morph, time, and censoring boundary. A residual plot is conditional on the assumed response model.
+4. **Covariance plausibility.** Inspect reconstructed covariance and correlation matrices at each level. Correlations near ±1 and vanishing variance components can signal a boundary rather than a strong biological association.
+5. **Uncertainty.** Use an interval method appropriate to the target and fitted model. Report when a target lacks justified interval evidence.
+
+## The acceptance gate used here
+
+For this tutorial, a fit is accepted for point-summary comparison only when the optimizer converges, the Hessian is positive definite, and the maximum raw gradient is no larger than 0.01. This is a transparent teaching gate, not a general guarantee of valid inference.
+
+| Dataset | Engine | Hessian | Maximum gradient | Status |
+|---|---|---|---:|---|
+| Red knots | glmmTMB | positive definite | 0.0030 | accepted |
+| Red knots | gllvmTMB | positive definite | 0.0008 | accepted, near-zero B unique variance |
+| Dogs | glmmTMB | positive definite | 0.0016 | accepted |
+| Dogs | gllvmTMB | positive definite | 0.0054 | accepted |
+| Arctic charr | glmmTMB | positive definite | 0.0037 | accepted |
+| Arctic charr | gllvmTMB | positive definite | 0.0098 | accepted |
+
+All three selected pairs pass this numerical screen and agree in reconstructed covariance. Earlier charr attempts passed a per-fit screen while landing at different optima; replacing the within-occasion diagonal random term by equivalent trait-specific Gaussian dispersion resolved that numerical disagreement. This is why convergence alone is insufficient and why the failed attempts remain in the record. The biological meaning of the charr composite identifier still needs source-owner confirmation before publication. The raw table is available on [Downloads](downloads.html).
+
+## Inspect the actual marginal residuals
+
+For each retained Gaussian fit, subtract the fitted **fixed-effect mean** and divide by the fitted total trait standard deviation, $\sqrt{\Sigma_{B,jj}+\Sigma_{W,jj}}$. This checks the shape of the model's marginal response distribution. It retains between-individual and within-individual deviations, so the points are dependent repeated observations. These plots are descriptive checks, not tests based on independent residuals.
+
+![Marginal residual quantile plots for every retained response. Red-knot BMR has an extended upper tail; dog chasing has compressed tails; charr exit time departs systematically from a straight reference line.](figures/marginal-qq.png){#fig-marginal-qq fig-alt="Eleven panels compare marginal standardized residual quantiles with normal quantiles. BMR in red knots has a heavy upper tail, chasing in dogs has bounded tails, and charr exit time is asymmetric; several other responses lie closer to the reference lines."}
+
+The departures matter even though both packages agree. The BMR upper tail suggests checking influential observations, recorded conditions and a defensible response transformation or likelihood. The dog chasing tails reflect the bounded score; standardisation cannot remove its bounds. Charr exit time shows asymmetry. None of these observations establishes how much the covariance estimates would change under a different model; that requires an explicitly fitted sensitivity analysis. The current estimates therefore remain Gaussian descriptive examples.
+
+![Marginal standardized residuals against fitted fixed-effect means, separated by dataset and trait. Repeated fitted-value bands reflect the discrete or repeated predictor designs.](figures/marginal-residuals.png){#fig-marginal-residuals fig-alt="Eleven scatterplots show marginal residuals against fixed-effect fitted means for the three datasets. Discrete predictor patterns produce vertical bands; the plots make trait-specific spread and extreme values visible."}
+
+These figures also do not check temporal independence. Within-dog serial correlation, for example, needs a separate analysis of lagged deviations or an explicit temporal covariance model. A reassuring quantile plot cannot answer that question.
+
+<details>
+<summary>Complete executed code for both diagnostic figures</summary>
+
+Run the complete empirical workflow first to create the selected fit objects and covariance table. The saved fit frame supplies the original model rows, while `re.form = NA` removes all fitted random effects from the prediction.
+
+```r
+{{< include make-marginal-diagnostics.R >}}
+```
+
+</details>
+
+## Common failures and what to do next
+
+| What you see | What it can mean | First useful response |
+|---|---|---|
+| Non-positive-definite Hessian | A parameter is weakly identified, on a boundary, or the representation is too rich for the data. | Keep the failed attempt, simplify only through a pre-specified alternative, and compare the covariance target rather than trusting a printed coefficient table. |
+| Large gradient after apparent convergence | The optimizer stopped before reaching a stationary solution. | Refit with a declared alternative optimizer or starting method; do not call it a package discrepancy. |
+| Correlation near ±1 with a tiny variance | A boundary can manufacture an impressive-looking correlation. | Inspect the variance and communality first; report the boundary instead of the correlation alone. |
+| Different rows or fixed designs across engines | The comparison has changed estimand. | Rebuild one prepared long data frame and one fixed-effect design, then refit. |
+| 3600-second time limits | Censoring or non-event coding may be present. | Verify the event indicator and use an appropriate time-to-event or censored likelihood. |
+
+## Interpretation template
+
+Write the result in this order: (i) the level, (ii) the trait pair or covariance target, (iii) direction and magnitude, (iv) uncertainty and diagnostic status, and (v) what the result does not establish. For example: “At the among-individual level, traits A and B showed a positive estimated association under the selected Gaussian specification; this describes stable differences conditional on the model and does not establish an occasion-level association or a causal mechanism.”
+
+::: {.callout-warning}
+## Avoid three shortcuts
+
+- Do not call a loading sign a result without translating it back to covariance or correlation.
+- Do not treat a clean-looking residual plot as evidence that censoring or missingness is ignorable.
+- Do not report one package's standard error as a validation of another package's implementation unless the estimands, data, and parameterization are demonstrably matched.
+:::
+
+## Save the evidence trail
+
+Keep the fit-attempt table, acceptance table, covariance table, and the session information together. A failed fit is part of the record: it says where the current representation ceased to be numerically trustworthy.
+
+::: {.nav-footer}
+Next: [Report and reproduce — save enough information for a reader to audit the claim.](report-reproduce.html)
+:::

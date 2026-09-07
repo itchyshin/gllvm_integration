@@ -1,0 +1,17 @@
+"dataset","engine","selected_attempt","tier","trait","communality"
+"red_knots","glmmTMB","glmmTMB_ml","B","traitmass",0.999999937162623
+"red_knots","glmmTMB","glmmTMB_ml","B","traitgizzard",0.57667477921601
+"red_knots","glmmTMB","glmmTMB_ml","B","traitBMR_W",0.293068392167115
+"red_knots","glmmTMB","glmmTMB_ml","B","traitexploration",0.00526839656157332
+"red_knots","glmmTMB","glmmTMB_ml","W","traitmass",0.148096328755391
+"red_knots","glmmTMB","glmmTMB_ml","W","traitgizzard",0.0795255340903291
+"red_knots","glmmTMB","glmmTMB_ml","W","traitBMR_W",0.0395578769054318
+"red_knots","glmmTMB","glmmTMB_ml","W","traitexploration",0.104824517590197
+"red_knots","gllvmTMB","gllvmTMB_ml","B","mass",0.999999950222856
+"red_knots","gllvmTMB","gllvmTMB_ml","B","gizzard",0.576674893894426
+"red_knots","gllvmTMB","gllvmTMB_ml","B","BMR_W",0.293061244647978
+"red_knots","gllvmTMB","gllvmTMB_ml","B","exploration",0.00526741555279383
+"red_knots","gllvmTMB","gllvmTMB_ml","W","mass",0.148099522845765
+"red_knots","gllvmTMB","gllvmTMB_ml","W","gizzard",0.0795211941220844
+"red_knots","gllvmTMB","gllvmTMB_ml","W","BMR_W",0.0395546132297408
+"red_knots","gllvmTMB","gllvmTMB_ml","W","exploration",0.104823755794096

@@ -1,0 +1,3 @@
+R version 4.6.0 (2026-04-24)
+glmmTMB 1.1.14
+gllvmTMB 0.7.1

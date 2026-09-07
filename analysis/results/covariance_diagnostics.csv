@@ -1,0 +1,13 @@
+"dataset","engine","selected_attempt","tier","covariance_min_eigenvalue"
+"red_knots","glmmTMB","glmmTMB_ml","B",0.0348533054236763
+"red_knots","glmmTMB","glmmTMB_ml","W",0.258240625972605
+"red_knots","gllvmTMB","gllvmTMB_ml","B",0.0348533835755481
+"red_knots","gllvmTMB","gllvmTMB_ml","W",0.258241166644824
+"dogs","glmmTMB","glmmTMB_W_dispersion_BFGS","B",0.268146100799462
+"dogs","glmmTMB","glmmTMB_W_dispersion_BFGS","W",0.254177796210224
+"dogs","gllvmTMB","gllvmTMB_BFGS","B",0.268146427698864
+"dogs","gllvmTMB","gllvmTMB_BFGS","W",0.254176582198869
+"charr","glmmTMB","glmmTMB_W_dispersion","B",0.034327867679144
+"charr","glmmTMB","glmmTMB_W_dispersion","W",0.176220753301042
+"charr","gllvmTMB","gllvmTMB_nlminb_multistart3","B",0.0343249814752206
+"charr","gllvmTMB","gllvmTMB_nlminb_multistart3","W",0.176221613916294

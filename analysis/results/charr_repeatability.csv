@@ -1,0 +1,7 @@
+"dataset","engine","selected_attempt","trait","between_variance","within_variance","repeatability"
+"charr","glmmTMB","glmmTMB_W_dispersion","traitlog1p_Velocity",0.201300370857295,0.582121191301324,0.256950255878377
+"charr","glmmTMB","glmmTMB_W_dispersion","traitExit.time",0.258515827984909,0.598570362551553,0.301621739842875
+"charr","glmmTMB","glmmTMB_W_dispersion","traitlog_Ang.vel",0.203944136425879,0.502380125874967,0.288740097588511
+"charr","gllvmTMB","gllvmTMB_nlminb_multistart3","log1p_Velocity",0.201301358892694,0.582121398863042,0.256951124919271
+"charr","gllvmTMB","gllvmTMB_nlminb_multistart3","Exit.time",0.258514980424561,0.598566457549092,0.301622423460427
+"charr","gllvmTMB","gllvmTMB_nlminb_multistart3","log_Ang.vel",0.203946954621924,0.502377650449489,0.288743947411125

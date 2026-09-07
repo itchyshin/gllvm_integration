@@ -57,3 +57,16 @@ R/.DS_Store
 
 # Private manuscript workspace; never publish through GitHub
 /MS/
+
+/.unlazy/
+
+/analysis/cache/
+
+/analysis/results/*.rds
+
+/tutorial/.quarto/
+
+/tutorial/_site/
+
+# Rebuilt local companion download
+/tutorial/downloads/reproduction.zip

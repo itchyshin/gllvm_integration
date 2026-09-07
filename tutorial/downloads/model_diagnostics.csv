@@ -1,0 +1,5 @@
+"dataset","engine","optimizer_convergence","convergence_message","pd_hessian","raw_max_gradient","boundary_min_variance"
+"red_knots","glmmTMB",0,"relative convergence (4)",TRUE,0.00295303638277857,4.27763142202772e-08
+"red_knots","gllvmTMB",1,"optimizer_convergence=PASS | max_gradient=PASS | sdreport=PASS | pd_hessian=PASS | hessian_rank=PASS | max_fixed_se=PASS | restart_history=PASS | selected_restart=PASS | boundary_flags=WARN | rotation_convention_unit=PASS | weak_axis_unit=PASS | rotation_convention_unit_obs=PASS | weak_axis_unit_obs=PASS | near_zero_psi_unit=WARN | near_zero_psi_unit_obs=PASS | boundary_sigma_eps=PASS",TRUE,0.000822162452298402,NA
+"charr","glmmTMB",0,"",FALSE,0.0538475616449459,2.80149910695869e-08
+"charr","gllvmTMB",0,"optimizer_convergence=PASS | max_gradient=WARN | sdreport=PASS | pd_hessian=PASS | hessian_rank=PASS | max_fixed_se=PASS | restart_history=PASS | selected_restart=PASS | boundary_flags=PASS | rotation_convention_unit=PASS | weak_axis_unit=PASS | rotation_convention_unit_obs=PASS | weak_axis_unit_obs=PASS | near_zero_psi_unit=PASS | near_zero_psi_unit_obs=PASS | boundary_sigma_eps=PASS",TRUE,0.0123316565843077,NA
