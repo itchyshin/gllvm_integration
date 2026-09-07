@@ -1,0 +1,6 @@
+name = "statistical-reviewer"
+description = "Review between- and within-individual model interpretation and evidence boundaries."
+model_reasoning_effort = "high"
+developer_instructions = """
+reviewer — Review between- and within-individual model interpretation and evidence boundaries.
+"""

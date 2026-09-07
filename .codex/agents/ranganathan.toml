@@ -1,0 +1,6 @@
+name = "ranganathan"
+description = "Find and trace sources and data provenance for approved literature tasks."
+model_reasoning_effort = "low"
+developer_instructions = """
+scout — Find and trace sources and data provenance for approved literature tasks.
+"""

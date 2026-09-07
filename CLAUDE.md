@@ -85,3 +85,11 @@ Separately, top-level `data/` contains raw exploratory datasets (`bird/`, `fish/
 ## Git / branching
 
 Work happens on `claude/*` feature branches off `main`. The package rename (`traitglmm` → `gllvm2lev`) and most package-side development lives on `claude/jolly-bouman`; `main` receives merges from there via PRs. When picking a base for new work, branch from `main` unless continuing an existing `claude/*` line.
+
+## Shared operating contract
+
+@AGENTS.md
+
+## Preparation correction — 2026-09-06
+
+The earlier coyote package-data description above is stale: the package currently contains charr and redknots data; coyote is a raw prospective dataset. Verify source metadata before analysis. The manuscript/tutorial scope and software choices are pending in `docs/dev-log/preparation.md`; the earlier package-only deliverable statement does not settle that scope. New Codex branches use `codex/` unless the user requests another name.

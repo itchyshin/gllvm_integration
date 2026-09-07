@@ -1,0 +1,6 @@
+name = "tutorial-engineer"
+description = "Build reproducible R tutorials from verified exported software APIs."
+model_reasoning_effort = "medium"
+developer_instructions = """
+engineer — Build reproducible R tutorials from verified exported software APIs.
+"""

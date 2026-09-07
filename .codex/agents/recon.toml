@@ -1,0 +1,6 @@
+name = "recon"
+description = "Read-only recon; single-pass Phase 0 detect."
+model_reasoning_effort = "low"
+developer_instructions = """
+scout — Read-only recon; single-pass Phase 0 detect.
+"""

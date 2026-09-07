@@ -1,0 +1,10 @@
+# ceiling reference (grow toward, not birth): rpkg 10-17, julia 13-23, twin 10-23 per lane, manuscript/mixed 4-8
+agent	tier	role	effort	description
+ada	opus	orchestrator	high	Decomposes work and routes to specialists; runs ultra-plan.
+rose	opus	adversary	high	Adversarial / public-claim gate; after-task and claim-vs-evidence audit.
+recon	haiku	scout	low	Read-only recon; single-pass Phase 0 detect.
+melissa	sonnet	reconciler	medium	Plan-vs-actual reconciler; compares the plan to git/test reality after Verify, before Rose's after-task close.
+manuscript-editor	sonnet	writer	medium	Edit scientific prose in Shinichi voice; preserve meaning and source attribution.
+statistical-reviewer	sonnet	reviewer	high	Review between- and within-individual model interpretation and evidence boundaries.
+tutorial-engineer	sonnet	engineer	medium	Build reproducible R tutorials from verified exported software APIs.
+ranganathan	haiku	scout	low	Find and trace sources and data provenance for approved literature tasks.

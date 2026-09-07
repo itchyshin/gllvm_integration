@@ -1,0 +1,6 @@
+name = "melissa"
+description = "Plan-vs-actual reconciler; compares the plan to git/test reality after Verify, before Rose's after-task close."
+model_reasoning_effort = "medium"
+developer_instructions = """
+reconciler — Plan-vs-actual reconciler; compares the plan to git/test reality after Verify, before Rose's after-task close.
+"""

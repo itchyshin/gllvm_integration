@@ -1,0 +1,6 @@
+name = "rose"
+description = "Adversarial / public-claim gate; after-task and claim-vs-evidence audit."
+model_reasoning_effort = "high"
+developer_instructions = """
+adversary — Adversarial / public-claim gate; after-task and claim-vs-evidence audit.
+"""

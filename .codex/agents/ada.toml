@@ -1,0 +1,6 @@
+name = "ada"
+description = "Decomposes work and routes to specialists; runs ultra-plan."
+model_reasoning_effort = "high"
+developer_instructions = """
+orchestrator — Decomposes work and routes to specialists; runs ultra-plan.
+"""

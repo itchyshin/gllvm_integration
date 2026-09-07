@@ -40,7 +40,9 @@ vignettes/*.pdf
 .Renviron
 
 # pkgdown site
-docs/
+/docs/*
+!/docs/team/
+!/docs/dev-log/
 
 # translation temp files
 po/*~
@@ -51,3 +53,7 @@ rsconnect/
 R/.DS_Store
 .claude/worktrees/jolly-bouman/
 .claude/worktrees/agitated-ramanujan/
+.uinit/
+
+# Private manuscript workspace; never publish through GitHub
+/MS/
