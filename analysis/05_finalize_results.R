@@ -4,6 +4,7 @@
 # promoted only when they meet the declared numerical acceptance gate.
 
 root <- normalizePath(getwd(), mustWork = TRUE)
+source(file.path(root, "analysis", "fit_provenance.R"))
 suppressPackageStartupMessages({ library(glmmTMB); library(gllvmTMB); library(jsonlite) })
 dir.create(file.path(root, "analysis", "results"), recursive = TRUE, showWarnings = FALSE)
 write_csv <- function(x, name) utils::write.csv(x, file.path(root, "analysis", "results", name), row.names = FALSE)
@@ -41,10 +42,12 @@ gllvm_matrices <- function(fit) {
   }
   ans
 }
-matrix_rows <- function(m, dataset, engine, selected_attempt, tier, part) {
+matrix_rows <- function(m, dataset, engine, selected_attempt, run_id, fit_md5, tier, part) {
   x <- as.data.frame(as.table(m), stringsAsFactors = FALSE); names(x) <- c("trait_row", "trait_col", "estimate")
-  x$dataset <- dataset; x$engine <- engine; x$selected_attempt <- selected_attempt; x$tier <- tier; x$part <- part
-  x[, c("dataset", "engine", "selected_attempt", "tier", "part", "trait_row", "trait_col", "estimate")]
+  x$dataset <- dataset; x$engine <- engine; x$selected_attempt <- selected_attempt
+  x$run_id <- run_id; x$fit_md5 <- fit_md5; x$tier <- tier; x$part <- part
+  x[, c("dataset", "engine", "selected_attempt", "run_id", "fit_md5",
+        "tier", "part", "trait_row", "trait_col", "estimate")]
 }
 health_glmm <- function(fit) {
   grad <- tryCatch(max(abs(fit$obj$gr(fit$fit$par))), error = function(e) NA_real_)
@@ -57,21 +60,21 @@ health_gllvm <- function(fit) {
   list(code = NA_integer_, converged = isTRUE(h$converged), pd = isTRUE(h$pd_hessian), gradient = h$max_gradient,
        boundary = if (length(h$boundary_flags) && !is.na(h$boundary_flags) && h$boundary_flags != "none") h$boundary_flags else "none")
 }
-read_fit <- function(path) if (file.exists(path)) readRDS(path) else NULL
+read_fit <- function(dataset, candidate) read_current_candidate(candidate_reference(root, dataset, candidate))
 
 # Each original cache rds contains list(data, formula, fit); repair rds contains a fit.
 unwrap <- function(x) if (is.list(x) && "fit" %in% names(x)) x$fit else x
 main <- list(
-  red_knots = list(glmmTMB = unwrap(read_fit(file.path(root, "analysis", "cache", "red_knots_glmmTMB_ml.rds"))),
-                   gllvmTMB = unwrap(read_fit(file.path(root, "analysis", "cache", "red_knots_gllvmTMB_ml.rds")))),
-  dogs = list(glmmTMB = read_fit(file.path(root, "analysis", "cache", "dogs_glmmTMB_W_dispersion_BFGS.rds")),
-              gllvmTMB = read_fit(file.path(root, "analysis", "cache", "dogs_gllvmTMB_BFGS.rds"))),
-  charr = list(glmmTMB = unwrap(read_fit(file.path(root, "analysis", "cache", "charr_glmmTMB_ml.rds"))),
-               gllvmTMB = unwrap(read_fit(file.path(root, "analysis", "cache", "charr_gllvmTMB_ml.rds"))))
+  red_knots = list(glmmTMB = unwrap(read_fit("red_knots", "glmmTMB_ml")),
+                   gllvmTMB = unwrap(read_fit("red_knots", "gllvmTMB_ml"))),
+  dogs = list(glmmTMB = read_fit("dogs", "glmmTMB_W_dispersion_BFGS"),
+              gllvmTMB = read_fit("dogs", "gllvmTMB_BFGS")),
+  charr = list(glmmTMB = unwrap(read_fit("charr", "glmmTMB_ml")),
+               gllvmTMB = unwrap(read_fit("charr", "gllvmTMB_ml")))
 )
 attempt_name <- list(red_knots = list(glmmTMB = "glmmTMB_ml", gllvmTMB = "gllvmTMB_ml"),
                      dogs = list(glmmTMB = "glmmTMB_W_dispersion_BFGS", gllvmTMB = "gllvmTMB_BFGS"),
-                     charr = list(glmmTMB = "glmmTMB_BFGS", gllvmTMB = "gllvmTMB_ml"))
+                     charr = list(glmmTMB = "glmmTMB_ml", gllvmTMB = "gllvmTMB_ml"))
 
 # If a repair candidate passes the gate, prefer it for that engine.
 repair_paths <- list(
@@ -79,12 +82,33 @@ repair_paths <- list(
   gllvmTMB = c("gllvmTMB_nlminb_multistart3", "gllvmTMB_BFGS")
 )
 for (engine in names(repair_paths)) for (candidate in repair_paths[[engine]]) {
-  candidate_fit <- read_fit(file.path(root, "analysis", "cache", paste0("charr_", candidate, ".rds")))
+  candidate_fit <- read_fit("charr", candidate)
   if (is.null(candidate_fit)) next
   h <- if (engine == "glmmTMB") health_glmm(candidate_fit) else health_gllvm(candidate_fit)
   if (h$converged && h$pd && is.finite(h$gradient) && h$gradient <= 0.01) {
     main$charr[[engine]] <- candidate_fit; attempt_name$charr[[engine]] <- candidate; break
   }
+}
+
+# A report is paired evidence only when every selected object was created by a
+# current successful run and meets the declared numerical gate.
+run_id <- current_run_id(root)
+if (is.null(run_id)) stop("No current analysis run receipt; rerun analysis/run_all.R before finalizing.", call. = FALSE)
+selected_receipts <- list()
+for (dataset in names(main)) for (engine in names(main[[dataset]])) {
+  fit <- main[[dataset]][[engine]]
+  selected <- attempt_name[[dataset]][[engine]]
+  receipt <- current_candidate_receipt(candidate_reference(root, dataset, selected))
+  if (is.null(receipt) || !identical(receipt$run_id, run_id))
+    stop("Required selected fit lacks a current-run successful receipt: ",
+         dataset, "/", engine, " (", selected, ")", call. = FALSE)
+  selected_receipts[[paste(dataset, engine)]] <- receipt
+  if (is.null(fit)) stop("Required selected fit is missing or lacks a current successful receipt: ",
+                         dataset, "/", engine, " (", selected, ")", call. = FALSE)
+  h <- if (engine == "glmmTMB") health_glmm(fit) else health_gllvm(fit)
+  if (!(h$converged && h$pd && is.finite(h$gradient) && h$gradient <= 0.01))
+    stop("Required selected fit is numerically unhealthy: ", dataset, "/", engine,
+         " (", selected, ")", call. = FALSE)
 }
 
 acc <- list(); cov_rows <- list(); rep_rows <- list(); comm_rows <- list(); diag_rows <- list()
@@ -94,15 +118,19 @@ for (dataset in names(main)) for (engine in names(main[[dataset]])) {
   h <- if (engine == "glmmTMB") health_glmm(fit) else health_gllvm(fit)
   accepted <- h$converged && h$pd && is.finite(h$gradient) && h$gradient <= 0.01
   chosen <- attempt_name[[dataset]][[engine]]
+  receipt <- selected_receipts[[paste(dataset, engine)]]
   acc[[paste(dataset, engine)]] <- data.frame(
     dataset = dataset, engine = engine, accepted = accepted,
     optimizer_code = h$code, optimizer_converged = h$converged,
     pd_hessian = h$pd, raw_max_gradient = h$gradient,
-    boundary_note = h$boundary, selected_attempt = chosen, stringsAsFactors = FALSE)
+    boundary_note = h$boundary, selected_attempt = chosen, run_id = receipt$run_id,
+    fit_md5 = receipt$fit_md5, stringsAsFactors = FALSE)
   mats <- if (engine == "glmmTMB") glmm_matrices(fit) else gllvm_matrices(fit)
   for (nm in names(mats)) {
     bits <- strsplit(nm, "__", fixed = TRUE)[[1]]
-    cov_rows[[paste(dataset, engine, nm)]] <- matrix_rows(mats[[nm]], dataset, engine, chosen, bits[[1]], bits[[2]])
+    cov_rows[[paste(dataset, engine, nm)]] <- matrix_rows(
+      mats[[nm]], dataset, engine, chosen, receipt$run_id, receipt$fit_md5, bits[[1]], bits[[2]]
+    )
   }
   for (tier in c("B", "W")) {
     total <- mats[[paste0(tier, "__total")]]; shared <- mats[[paste0(tier, "__shared")]]

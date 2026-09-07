@@ -10,26 +10,105 @@ Convergence is an optimizer message. It does not certify that the chosen rows, d
 
 ## Diagnostic sequence
 
-1. **Fit health.** Check the optimizer status, positive-definite Hessian or analogous curvature diagnostic, finite objective, and any explicit warnings.
-2. **Data accounting.** Confirm the number of retained records and the trait-by-individual structure match the frozen preparation table.
-3. **Residual and scale behaviour.** Look for patterns by fitted value, trait, treatment, morph, time, and censoring boundary. A residual plot is conditional on the assumed response model.
-4. **Covariance plausibility.** Inspect reconstructed covariance and correlation matrices at each level. Correlations near ±1 and vanishing variance components can signal a boundary rather than a strong biological association.
-5. **Uncertainty.** Use an interval method appropriate to the target and fitted model. Report when a target lacks justified interval evidence.
+Work through these questions in order. A pass at one step does not grant a pass at the next.
+
+1. **Pre-fit data audit.** Count retained rows, individuals, and repeated occasions; then classify every absent or bounded response as missing, a structural value, or censoring. Decide the likelihood from that audit, before inspecting a covariance estimate.
+2. **Numerical fit health.** Check optimizer status, a positive-definite Hessian or analogous curvature diagnostic, a finite objective, the raw gradient, and explicit boundary warnings.
+3. **Model adequacy.** Inspect residual shape and dependence by fitted value, trait, treatment, morph, time, and censoring boundary. A residual plot is conditional on the assumed response model.
+4. **Covariance plausibility.** Reconstruct each covariance matrix, check that it is positive semidefinite, and inspect repeatability and boundary components before interpreting correlations.
+5. **Sensitivity and uncertainty.** Ask whether an alternative, pre-specified response model or covariance design changes the target. Use an interval method justified for that target and model; say when such evidence is absent.
+
+Numerical health asks whether the selected optimization is internally stable. Model adequacy asks whether its statistical assumptions are useful for these data. Biological inference asks what the chosen covariance level means in the study system. They are three different claims.
+
+## Audit the data before fitting
+
+The exported audit is the first object to read. It records the rows used by the tutorial's selected fits; it is not a missing-data model. Run the chunks below in order. From the repository root they read `analysis/results/`; during the website render they read its synchronised `downloads/` copies. They read tables and calculate summaries without fitting a model.
+
+```{r}
+#| echo: true
+#| output: asis
+result_dir <- if (dir.exists("analysis/results")) "analysis/results" else "downloads"
+audit <- utils::read.csv(file.path(result_dir, "data_audit.csv"), check.names = FALSE)
+audit_view <- subset(
+  audit,
+  item %in% c("source_rows", "retained_complete_rows", "individuals", "occasions",
+              "Center_duration_exact_zero", "Shelter_duration_exact_1200")
+)
+knitr::kable(audit_view, caption = "Selected entries from the exported pre-fit audit")
+```
+
+Read this table as a design check. For example, charr has 2,312 retained complete rows over 1,184 derived analysis identities, while the two excluded duration variables have exact lower or upper bounds. Those values should trigger a response-process decision (for example, a censored or time-to-event analysis where appropriate), not be silently treated as ordinary Gaussian values. Complete-case retention also means that any claim about the original source population needs an assumption about why the omitted values are absent; this tutorial does not establish that assumption.
 
 ## The acceptance gate used here
 
-For this tutorial, a fit is accepted for point-summary comparison only when the optimizer converges, the Hessian is positive definite, and the maximum raw gradient is no larger than 0.01. This is a transparent teaching gate, not a general guarantee of valid inference.
+For this tutorial, a fit is accepted for point-summary comparison only when the optimizer converges, the Hessian is positive definite, and the maximum raw gradient is no larger than 0.01. This is a transparent teaching gate, not a general guarantee of valid inference. Read the current exported record rather than copying diagnostic values into prose:
 
-| Dataset | Engine | Hessian | Maximum gradient | Status |
-|---|---|---|---:|---|
-| Red knots | glmmTMB | positive definite | 0.0030 | accepted |
-| Red knots | gllvmTMB | positive definite | 0.0008 | accepted, near-zero B unique variance |
-| Dogs | glmmTMB | positive definite | 0.0016 | accepted |
-| Dogs | gllvmTMB | positive definite | 0.0054 | accepted |
-| Arctic charr | glmmTMB | positive definite | 0.0037 | accepted |
-| Arctic charr | gllvmTMB | positive definite | 0.0098 | accepted |
+```{r}
+#| echo: true
+#| output: asis
+acceptance <- utils::read.csv(file.path(result_dir, "acceptance.csv"), check.names = FALSE)
+stopifnot(
+  all(acceptance$optimizer_converged), all(acceptance$pd_hessian),
+  all(acceptance$raw_max_gradient <= 0.01), all(acceptance$accepted)
+)
+health <- transform(
+  acceptance,
+  maximum_gradient = formatC(raw_max_gradient, format = "f", digits = 4),
+  status = ifelse(accepted, "accepted", "not accepted")
+)[c("dataset", "engine", "pd_hessian", "maximum_gradient", "boundary_note", "status")]
+knitr::kable(health, caption = "Numerical health of the six selected fits")
+```
 
-All three selected pairs pass this numerical screen and agree in reconstructed covariance. Earlier charr attempts passed a per-fit screen while landing at different optima; replacing the within-occasion diagonal random term by equivalent trait-specific Gaussian dispersion resolved that numerical disagreement. This is why convergence alone is insufficient and why the failed attempts remain in the record. The biological meaning of the charr composite identifier still needs source-owner confirmation before publication. The raw table is available on [Downloads](downloads.html).
+All six selected fits pass this numerical screen and agree in reconstructed covariance. A finite, small gradient is evidence that the reported parameter vector is close to a stationary point under the selected specification; it does not test the likelihood, missingness mechanism, temporal dependence, or biological interpretation. Earlier charr attempts passed a per-fit screen while landing at different optima; replacing the within-occasion diagonal random term by equivalent trait-specific Gaussian dispersion resolved that numerical disagreement. This is why convergence alone is insufficient and why the failed attempts remain in the record. The biological meaning of the charr composite identifier still needs source-owner confirmation before publication. The raw table is available on [Downloads](downloads.html).
+
+## Reconstruct and check the covariance target
+
+The export contains the shared, unique, and total covariance blocks. The following base-R check rebuilds each total matrix from the stored lower-level entries, verifies symmetry, confirms that shared plus unique reproduces total, and reports its smallest eigenvalue. It does not refit a model or turn a positive eigenvalue into evidence for a biological association.
+
+```{r}
+#| echo: true
+#| output: asis
+covariance <- utils::read.csv(file.path(result_dir, "covariance.csv"), check.names = FALSE)
+make_matrix <- function(x) {
+  traits <- sort(unique(c(x$trait_row, x$trait_col)))
+  out <- matrix(NA_real_, length(traits), length(traits), dimnames = list(traits, traits))
+  out[cbind(match(x$trait_row, traits), match(x$trait_col, traits))] <- x$estimate
+  out
+}
+groups <- split(covariance, interaction(covariance$dataset, covariance$engine, covariance$tier, drop = TRUE))
+matrix_audit <- do.call(rbind, lapply(groups, function(x) {
+  pieces <- split(x, x$part)
+  total <- make_matrix(pieces$total)
+  reconstructed <- make_matrix(pieces$shared) + make_matrix(pieces$unique)
+  data.frame(
+    dataset = x$dataset[1], engine = x$engine[1], tier = x$tier[1],
+    symmetric = isTRUE(all.equal(total, t(total), tolerance = 1e-10)),
+    reconstruction_error = max(abs(total - reconstructed)),
+    minimum_eigenvalue = min(eigen(total, symmetric = TRUE, only.values = TRUE)$values)
+  )
+}))
+stopifnot(all(matrix_audit$symmetric),
+          all(matrix_audit$reconstruction_error < 1e-8),
+          all(matrix_audit$minimum_eigenvalue >= -1e-8))
+matrix_audit$reconstruction_error <- formatC(matrix_audit$reconstruction_error, format = "e", digits = 2)
+matrix_audit$minimum_eigenvalue <- formatC(matrix_audit$minimum_eigenvalue, format = "f", digits = 4)
+knitr::kable(matrix_audit, row.names = FALSE, caption = "Reconstruction and positive-semidefinite checks for exported covariance blocks")
+```
+
+Each displayed minimum eigenvalue is positive for these selected point estimates. That is a necessary matrix check, not an adequacy check. A very small component or correlation near ±1 may still be a boundary; the red-knot acceptance record explicitly retains a near-zero covariance-variance warning.
+
+Repeatability gives the diagonal context for a covariance: it is the share of fitted marginal trait variance attributed to the between-unit level under this model. It is neither a causal effect nor a measure of cross-trait association. Read it alongside the covariance level and the response process.
+
+```{r}
+#| echo: true
+#| output: asis
+repeatability <- utils::read.csv(file.path(result_dir, "repeatability.csv"), check.names = FALSE)
+repeatability$repeatability <- formatC(repeatability$repeatability, format = "f", digits = 3)
+knitr::kable(
+  repeatability[c("dataset", "engine", "trait", "repeatability")],
+  caption = "Exported model-based repeatability point summaries"
+)
+```
 
 ## Inspect the actual marginal residuals
 
@@ -37,11 +116,29 @@ For each retained Gaussian fit, subtract the fitted **fixed-effect mean** and di
 
 ![Marginal residual quantile plots for every retained response. Red-knot BMR has an extended upper tail; dog chasing has compressed tails; charr exit time departs systematically from a straight reference line.](figures/marginal-qq.png){#fig-marginal-qq fig-alt="Eleven panels compare marginal standardized residual quantiles with normal quantiles. BMR in red knots has a heavy upper tail, chasing in dogs has bounded tails, and charr exit time is asymmetric; several other responses lie closer to the reference lines."}
 
+::: {.figure-tools}
+[Open full-size figure](figures/marginal-qq.png){target="_blank"}
+:::
+
 The departures matter even though both packages agree. The BMR upper tail suggests checking influential observations, recorded conditions and a defensible response transformation or likelihood. The dog chasing tails reflect the bounded score; standardisation cannot remove its bounds. Charr exit time shows asymmetry. None of these observations establishes how much the covariance estimates would change under a different model; that requires an explicitly fitted sensitivity analysis. The current estimates therefore remain Gaussian descriptive examples.
 
 ![Marginal standardized residuals against fitted fixed-effect means, separated by dataset and trait. Repeated fitted-value bands reflect the discrete or repeated predictor designs.](figures/marginal-residuals.png){#fig-marginal-residuals fig-alt="Eleven scatterplots show marginal residuals against fixed-effect fitted means for the three datasets. Discrete predictor patterns produce vertical bands; the plots make trait-specific spread and extreme values visible."}
 
+::: {.figure-tools}
+[Open full-size figure](figures/marginal-residuals.png){target="_blank"}
+:::
+
 These figures also do not check temporal independence. Within-dog serial correlation, for example, needs a separate analysis of lagged deviations or an explicit temporal covariance model. A reassuring quantile plot cannot answer that question.
+
+## Turn a diagnostic into the next model-checking action
+
+Use the diagnostic to choose the next question, rather than treating the plot as a pass/fail ornament.
+
+1. If residual shape or spread changes with fitted value, trait, or a boundary, return to the response process: inspect the original coding, event indicator, and censoring rule. State a scientifically defensible alternative likelihood or transformation before fitting it.
+2. If ordered repeated deviations remain associated after accounting for the model, define the time scale and compare a pre-specified temporal covariance structure or lagged-residual analysis. The present exports do not test this, so they cannot support a claim of temporal independence.
+3. If a covariance component is near zero or a correlation approaches ±1, report the variance component and matrix check first. Compare only a declared simpler rank or covariance structure, using the same frozen rows and fixed-effect design.
+4. If an alternative specification is fitted, compare the same covariance target, record the change in the estimate and diagnostic status, and retain failures. Agreement across two implementations of one Gaussian specification is not a sensitivity analysis.
+5. Add uncertainty only when the interval procedure is justified for the fitted target. The exported tables here are point summaries; they do not certify confidence-interval coverage or convert an association into causal evidence.
 
 <details>
 <summary>Complete executed code for both diagnostic figures</summary>
@@ -63,6 +160,9 @@ Run the complete empirical workflow first to create the selected fit objects and
 | Correlation near ±1 with a tiny variance | A boundary can manufacture an impressive-looking correlation. | Inspect the variance and communality first; report the boundary instead of the correlation alone. |
 | Different rows or fixed designs across engines | The comparison has changed estimand. | Rebuild one prepared long data frame and one fixed-effect design, then refit. |
 | 3600-second time limits | Censoring or non-event coding may be present. | Verify the event indicator and use an appropriate time-to-event or censored likelihood. |
+| Residual pattern by fitted mean or response boundary | The assumed mean--variance relation or likelihood may be inadequate. | Check the raw coding and pre-specify a response-scale sensitivity model before refitting. |
+| Ordered residual pattern within an individual | The within-unit covariance may omit temporal dependence. | Define the lag and test a declared temporal covariance or lagged-residual diagnostic; do not infer independence from these plots. |
+| No justified interval for the covariance target | A point estimate is not calibrated uncertainty evidence. | Report the point summary as descriptive and plan a target-specific interval or calibration study. |
 
 ## Interpretation template
 

@@ -12,9 +12,13 @@ are used only to check the reproduced point summaries.
 
 ## The matched question
 
-Both implementations use 387 complete records from 58 ring-numbered birds, with `mass`, `gizzard`, `BMR_W`, and `exploration` centred and scaled trait by trait. The fixed design is trait-specific adjustment for year and diet. Individual is `RNR`; occasion is the saved `RNR:year:replicate` key. The only legitimate difference is how the public interface expresses the same intended covariance model. The comparison is a cross-check of an analysis design, not a contest between packages.
+Both implementations use 387 complete records from 58 ring-numbered birds, with `mass`, `gizzard`, `BMR_W`, and `exploration` centred and scaled trait by trait. The fixed design is trait-specific adjustment for year and diet. Individual is `RNR`; occasion is the saved `RNR:year:replicate` key. Both implementations target the same covariance structure; their interfaces, optimization, and numerical details can still differ. The comparison is a cross-check of an analysis design, not a contest between packages.
 
 ![Prepared red-knot response distributions. Each panel is one selected response after complete-case filtering, centring, and scaling; the dashed line marks zero.](figures/red-knot-input-preview.png){#fig-red-knot-input fig-alt="Four histograms for prepared mass, gizzard, BMR_W, and exploration values. Each is centred at zero and uses the same vertical dashed zero reference line."}
+
+::: {.figure-tools}
+[Open full-size figure](figures/red-knot-input-preview.png){target="_blank"} · [Download vector PDF](figures/red-knot-input-preview.pdf)
+:::
 
 ## Read and prepare the raw data
 
@@ -72,17 +76,19 @@ stopifnot(nrow(knot_long) == 387L * length(traits))
 ```r
 # This version uses knot_wide created above, so it is runnable on this page.
 make_preview <- function(data, traits, output, title) {
-  grDevices::png(output, width = 1500, height = 760, res = 150)
-  old <- graphics::par(mfrow = c(2, 2), mar = c(4.0, 4.0, 2.8, 0.7),
-                       family = "sans")
-  on.exit({ graphics::par(old); grDevices::dev.off() }, add = TRUE)
-  for (trait_name in traits) {
-    graphics::hist(data[[trait_name]], breaks = "FD", col = "#7db5b8",
-                   border = "white", main = trait_name,
-                   xlab = "prepared, centred and scaled value", ylab = "records")
-    graphics::abline(v = 0, lty = 2, col = "#a95728", lwd = 2)
-  }
-  graphics::mtext(title, side = 3, outer = TRUE, line = -1.2, font = 2)
+  histogram <- utils::stack(data[traits])
+  names(histogram) <- c("value", "trait")
+  histogram$trait <- factor(histogram$trait, levels = traits)
+  p <- ggplot2::ggplot(histogram, ggplot2::aes(value)) +
+    ggplot2::geom_histogram(bins = 30, fill = "#7db5b8", colour = "white") +
+    ggplot2::geom_vline(xintercept = 0, linetype = 2, colour = "#a95728",
+                       linewidth = .7) +
+    ggplot2::facet_wrap(ggplot2::vars(trait), scales = "free", ncol = 2) +
+    ggplot2::labs(x = "Prepared, centred and scaled value", y = "Records",
+                  title = title) +
+    ggplot2::theme_minimal(base_size = 11)
+  ggplot2::ggsave(output, p, width = 10, height = 5.1, dpi = 150)
+  ggplot2::ggsave(sub("\\.png$", ".pdf", output), p, width = 10, height = 5.1)
 }
 make_preview(knot_wide, traits, "tutorial/figures/red-knot-input-preview.png",
              "Red-knot prepared response distributions")
@@ -145,9 +151,13 @@ Latent-axis signs can reverse without changing the fitted covariance. Interpret 
 
 ## What the output shows
 
-Both engines fitted the selected rank-one-plus-diagonal ML specification. Their reconstructed point summaries agree to the displayed precision. At the among-bird level, the estimated correlations were 0.76 for mass–gizzard, 0.54 for mass–BMR, and 0.41 for gizzard–BMR; exploration was close to uncorrelated with those three traits (−0.07 to −0.04). At the within-occasion level, all pairwise correlations were small (0.06 to 0.12). This scale contrast is the lesson: stable differences among birds can be structured even where short-term deviations are only weakly associated.
+Both engines fitted the selected rank-one-plus-diagonal ML specification. Their reconstructed point summaries agree to the displayed precision. At the among-bird level, the estimated correlations were 0.76 for mass–gizzard, 0.54 for mass–BMR, and 0.41 for gizzard–BMR; exploration was close to uncorrelated with those three traits (−0.07 to −0.04). At the within-occasion level, all pairwise correlations were small (0.06 to 0.12). Here W is covariance among responses assigned to the same bird–year–replicate period; it does not imply that all traits were measured simultaneously. This scale contrast is the lesson: stable differences among birds can be structured even where short-term deviations are only weakly associated.
 
 ![Red-knot correlation summaries. Each engine has an among-bird (B) and within-occasion (W) matrix for mass, gizzard, BMR_W, and exploration.](downloads/red_knots_correlation_heatmap.png){#fig-red-knot-correlations fig-alt="Four square correlation heatmaps arranged by engine and level. In both engines, mass, gizzard, and BMR_W have positive among-bird correlations; exploration is close to uncorrelated with the other traits. All within-occasion correlations are small."}
+
+::: {.figure-tools}
+[Open full-size figure](downloads/red_knots_correlation_heatmap.png){target="_blank"} · [Download vector PDF](downloads/red_knots_correlation_heatmap.pdf)
+:::
 
 ::: {.callout-collapse collapse="true"}
 ## Code that draws the correlation heatmaps
@@ -166,19 +176,14 @@ The corresponding among-bird communalities are approximately 1.00 for mass, 0.58
 
 ![Red-knot point repeatability and among-bird communality from the accepted gllvmTMB fit. Mass has high repeatability and an almost entirely shared among-bird component; exploration has moderate repeatability but almost no rank-one among-bird shared component.](figures/red-knot-repeatability-communality.png){#fig-red-knot-variance-shares fig-alt="Grouped bars compare point repeatability with among-bird communality for mass, gizzard, BMR_W, and exploration. Mass has values about 0.71 and 1.00; gizzard 0.15 and 0.58; BMR_W 0.16 and 0.29; exploration 0.41 and near zero."}
 
+::: {.figure-tools}
+[Open full-size figure](figures/red-knot-repeatability-communality.png){target="_blank"} · [Download vector PDF](figures/red-knot-repeatability-communality.pdf)
+:::
+
 The figure is produced directly from the saved point-summary tables, not from raw loadings:
 
 ```r
-r <- subset(utils::read.csv("analysis/results/red_knots_repeatability.csv"),
-            engine == "gllvmTMB")
-c <- subset(utils::read.csv("analysis/results/red_knots_communalities.csv"),
-            engine == "gllvmTMB" & tier == "B")
-r <- r[match(c$trait, r$trait), ]
-values <- rbind(repeatability = r$repeatability, communality_B = c$communality)
-barplot(values, beside = TRUE, ylim = c(0, 1),
-        col = c("#3a8792", "#d88c32"), ylab = "proportion")
-legend("topright", c("repeatability", "B communality"),
-       fill = c("#3a8792", "#d88c32"), bty = "n")
+{{< include figures/make-red-knot-variance-shares.R >}}
 ```
 
 ## Extract the quantities rather than reading raw loadings

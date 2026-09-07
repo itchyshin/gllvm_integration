@@ -151,7 +151,15 @@ Repeatability point estimates are 0.32 for trainability, 0.73 for chasing, 0.57 
 
 ![Dog score correlation summaries at the between-dog and within-dog levels, for each matched engine.](downloads/dogs_correlation_heatmap.png){#fig-dogs-correlations fig-alt="Four correlation heatmaps compare glmmTMB and gllvmTMB estimates at between-dog and within-dog levels for trainability, chasing, excitability, and attachment attention seeking."}
 
+::: {.figure-tools}
+[Open full-size figure](downloads/dogs_correlation_heatmap.png){target="_blank"} · [Download vector PDF](downloads/dogs_correlation_heatmap.pdf)
+:::
+
 ![Point repeatability for the four dog scores from the accepted matched fit.](downloads/dogs_repeatability.png){#fig-dogs-repeatability fig-alt="A bar chart shows point repeatability estimates of about 0.32 for trainability, 0.73 for chasing, 0.57 for excitability, and 0.63 for attachment attention seeking."}
+
+::: {.figure-tools}
+[Open full-size figure](downloads/dogs_repeatability.png){target="_blank"} · [Download vector PDF](downloads/dogs_repeatability.pdf)
+:::
 
 <details>
 <summary>Complete code for the correlation and repeatability figures</summary>

@@ -18,6 +18,6 @@
 "charr","glmmTMB","glmmTMB_W_dispersion","traitlog1p_Velocity",0.201300370857295,0.582121191301324,0.256950255878377
 "charr","glmmTMB","glmmTMB_W_dispersion","traitExit.time",0.258515827984909,0.598570362551553,0.301621739842875
 "charr","glmmTMB","glmmTMB_W_dispersion","traitlog_Ang.vel",0.203944136425879,0.502380125874967,0.288740097588511
-"charr","gllvmTMB","gllvmTMB_nlminb_multistart3","log1p_Velocity",0.201301358892694,0.582121398863042,0.256951124919271
-"charr","gllvmTMB","gllvmTMB_nlminb_multistart3","Exit.time",0.258514980424561,0.598566457549092,0.301622423460427
-"charr","gllvmTMB","gllvmTMB_nlminb_multistart3","log_Ang.vel",0.203946954621924,0.502377650449489,0.288743947411125
+"charr","gllvmTMB","gllvmTMB_nlminb_multistart3","log1p_Velocity",0.201301316931003,0.582120043747405,0.256951529578776
+"charr","gllvmTMB","gllvmTMB_nlminb_multistart3","Exit.time",0.258519591709431,0.59856764792945,0.30162576194502
+"charr","gllvmTMB","gllvmTMB_nlminb_multistart3","log_Ang.vel",0.203946738319579,0.50237728433485,0.288743879265396

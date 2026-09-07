@@ -8,6 +8,8 @@ execute:
 **Question.** Do individuals differ only in their behaviour at a reference temperature, or also in how their behaviour changes with temperature?
 :::
 
+**Final lesson.** This optional chapter comes after the empirical workflows, diagnostics and reporting guidance.
+
 This advanced extension uses simulated Gaussian observations so that every
 input, truth, fit, and plotted result is inspectable.  It is a teaching
 example, not an empirical result and not a simulation study supporting a
@@ -16,8 +18,20 @@ minimum sample size, interval calibration, or a temperature mechanism.
 ## Start with the model
 
 Let $x_{ij} = T_{ij} - T_{\mathrm{ref}}$ be a temperature relative to a
-declared reference, for individual $i$ at repeat $j$.  A univariate
-reaction norm is
+declared reference, for individual $i$ at repeat $j$. A reaction norm is an
+individual's expected behaviour as the environment changes. Here is the key to
+its symbols before the equation:
+
+| Symbol | Meaning in this temperature example |
+|---|---|
+| $y_{ij}$ | Behaviour recorded for animal $i$ on occasion $j$. |
+| $\beta_0$, $\beta_1$ | Population-average behaviour at the reference temperature, and its average change per temperature unit. |
+| $b_{0i}$, $b_{1i}$ | Animal $i$'s deviations from that average intercept and slope. Its full slope is $\beta_1+b_{1i}$. |
+| $\tau_{00}$, $\tau_{11}$ | Between-animal variances of the intercept deviations and slope deviations. |
+| $\tau_{01}$ | Covariance of intercept and slope deviations: whether animals starting higher tend to change more or less steeply. |
+| $e_{ij}$, $\sigma_e^2$ | Remaining observation deviation and its variance. |
+
+A univariate reaction norm is
 
 $$
 y_{ij}=\beta_0+\beta_1x_{ij}+b_{0i}+b_{1i}x_{ij}+e_{ij},\qquad
@@ -30,7 +44,7 @@ The intercept is the individual's deviation at $T_{\mathrm{ref}}$; it is
 not a temperature-free personality score.  The slope is its temperature
 response.  We estimate their covariance rather than assume it is zero.
 
-At $x$, the among-individual variance and pointwise repeatability are
+At a particular temperature difference $x$, $V_B(x)$ is the variance among animals' expected behaviours and $R(x)$ is repeatability at that temperature:
 
 $$
 V_B(x)=\tau_{00}+2x\tau_{01}+x^2\tau_{11},\qquad
@@ -52,7 +66,11 @@ correlation is -0.45.  `glmmTMB` 1.1.14 fit the first model in less than one sec
 The retained point estimate is -0.338; one realised sample does not need to
 equal its generating value.
 
-![Twelve individuals' observed points and fitted reaction norms. The dashed vertical line marks the reference temperature.](figures/extensions/univariate-reaction-norms.png){fig-alt="Coloured observed points and fitted lines for twelve simulated individuals. Lines cross near but not only at the dashed reference-temperature line, showing that individual temperature slopes differ."}
+![Twelve individuals' observed points and fitted reaction norms, one individual per panel. The dashed vertical lines mark the reference temperature.](figures/extensions/univariate-reaction-norms.png){fig-alt="Twelve labelled panels each show one simulated individual: blue observation points and an orange fitted reaction-norm line. The fitted slopes differ between animals; a dashed vertical line marks the reference temperature in every panel."}
+
+::: {.figure-tools}
+[Open full-size figure](figures/extensions/univariate-reaction-norms.png){target="_blank"} · [Download vector PDF](figures/extensions/univariate-reaction-norms.pdf)
+:::
 
 The fitted intercept variance was 0.285, slope variance 0.121, residual
 variance 0.312, and intercept--slope covariance -0.063.  Because the
@@ -60,6 +78,10 @@ covariance is negative, estimated among-individual variance and repeatability
 are lower at some temperatures than others.
 
 ![Fitted pointwise repeatability across the simulated temperature interval.](figures/extensions/univariate-repeatability.png){fig-alt="A blue repeatability curve changes smoothly over temperature, with a dashed vertical reference line at zero."}
+
+::: {.figure-tools}
+[Open full-size figure](figures/extensions/univariate-repeatability.png){target="_blank"} · [Download vector PDF](figures/extensions/univariate-repeatability.pdf)
+:::
 
 ## A multivariate random-regression extension in gllvmTMB
 
@@ -72,7 +94,7 @@ $$
 \Sigma_B(x)=A(x)\Sigma_BA(x)^\mathsf{T},
 $$
 
-where $A(x)$ selects each trait intercept plus $x$ times its slope.  This
+where $A(x)$ selects each trait intercept plus $x$ times its slope. For one trait, the row $[1, x]$ multiplies its intercept and slope to give $b_0+x b_1$; the matrix repeats that operation for all three traits. The superscript $\mathsf{T}$ transposes the selection matrix. This
 is why both variance *and covariance between traits* can vary over
 temperature.
 
@@ -86,6 +108,10 @@ benchmark.
 
 ![Fitted pointwise repeatability for simulated boldness, exploration, and activity.](figures/extensions/multivariate-repeatability.png){fig-alt="Three coloured curves show that pointwise repeatability for boldness, exploration, and activity differs and changes over the temperature range."}
 
+::: {.figure-tools}
+[Open full-size figure](figures/extensions/multivariate-repeatability.png){target="_blank"} · [Download vector PDF](figures/extensions/multivariate-repeatability.pdf)
+:::
+
 `gllvmTMB::slope()` is deliberately not used here: it models covariance among
 response-column *coefficients*, whereas this example needs individual-specific
 intercepts and slopes.  The documented `latent(... | individual)`
@@ -94,6 +120,10 @@ the Gaussian row-level residual scale as mapped off because the session-level
 trait-specific component already represents that variation.
 
 ![Estimated among-individual covariance between simulated boldness and exploration across temperature.](figures/extensions/multivariate-covariance.png){fig-alt="A green curve shows how the fitted among-individual covariance between boldness and exploration changes across the simulated temperature range; dashed lines mark zero covariance and reference temperature."}
+
+::: {.figure-tools}
+[Open full-size figure](figures/extensions/multivariate-covariance.png){target="_blank"} · [Download vector PDF](figures/extensions/multivariate-covariance.pdf)
+:::
 
 This curve is one off-diagonal element of $A(x)\Sigma_B A(x)^\mathsf{T}$. It answers a different question from the trait-specific repeatability curves: how do two traits vary together among individuals at the same temperature?
 
@@ -108,6 +138,12 @@ or repeats, estimator bias, coverage, or calibration.  All 48 fit statuses,
 including any failures, are retained in the download. There are 46 converged fits and two fits with numerical warnings. Both warning estimates occur in the 18-individual, three-repeat cell; they remain in the boxplots and are marked with red crosses.
 
 ![Distribution of estimated intercept-slope correlations in the illustrative recovery grid.](figures/extensions/recovery-grid.png){fig-alt="Four boxplots of estimated intercept-slope correlations for design cells with 18 or 54 individuals and 3 or 9 repeats. A dashed orange line marks the planted correlation of minus 0.45; estimates are variable, especially in smaller designs. Red crosses identify two numerical-warning estimates near minus one in the smallest design."}
+
+::: {.figure-tools}
+[Open full-size figure](figures/extensions/recovery-grid.png){target="_blank"} · [Download vector PDF](figures/extensions/recovery-grid.pdf)
+:::
+
+All figures in this lesson use **ggplot2**, with the complete plotting code below. Individual reaction norms use labelled panels, and trait curves use both colour and line type so the message does not depend on colour alone. Each plotting function writes a PNG for the page and a vector PDF for reuse.
 
 ## Reproduce without fitting during site render
 

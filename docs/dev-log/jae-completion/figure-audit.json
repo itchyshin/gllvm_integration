@@ -1,0 +1,178 @@
+{
+  "audit": "Florence independent visual QA",
+  "audited_at": "2026-09-06",
+  "scope": "Every unique PNG path referenced by tutorial/*.qmd, including linked download figures; identical bytes were reviewed once.",
+  "method": {
+    "rendered_images_seen": true,
+    "native_resolution_inspection": true,
+    "checks": [
+      "overlap and clipping",
+      "readability at the rendered size",
+      "axis presence corroborated from plotting code",
+      "legend/data correspondence",
+      "colour and linetype distinction",
+      "point-estimate honesty in the stated empirical or illustrative scope",
+      "caption and alt-text alignment"
+    ],
+    "not_a_new_requirement": "No confidence intervals were demanded for the explicitly qualified point-estimate or simulation-illustration figures."
+  },
+  "inventory": {
+    "png_references_in_qmd": 22,
+    "unique_referenced_paths": 18,
+    "unique_images": 18,
+    "duplicate_byte_aliases": {
+      "tutorial/downloads/extensions/univariate-reaction-norms.png": "tutorial/figures/extensions/univariate-reaction-norms.png",
+      "tutorial/downloads/extensions/univariate-repeatability.png": "tutorial/figures/extensions/univariate-repeatability.png",
+      "tutorial/downloads/extensions/multivariate-repeatability.png": "tutorial/figures/extensions/multivariate-repeatability.png",
+      "tutorial/downloads/extensions/multivariate-covariance.png": "tutorial/figures/extensions/multivariate-covariance.png",
+      "tutorial/downloads/extensions/recovery-grid.png": "tutorial/figures/extensions/recovery-grid.png",
+      "tutorial/figures/dogs_correlation_heatmap.png": "tutorial/downloads/dogs_correlation_heatmap.png",
+      "tutorial/figures/dogs_repeatability.png": "tutorial/downloads/dogs_repeatability.png"
+    }
+  },
+  "figures": [
+    {
+      "path": "tutorial/figures/marginal-qq.png",
+      "resolution_px": [1400, 1400],
+      "status": "PASS",
+      "seen": true,
+      "findings": "Eleven panels are legible with no clipping or collisions. The red reference line remains visible under the points; the caption and alt text correctly identify the displayed departures. Axis titles are supplied by tutorial/make-marginal-diagnostics.R.",
+      "honesty": "A descriptive marginal diagnostic, not an uncertainty display."
+    },
+    {
+      "path": "tutorial/figures/marginal-residuals.png",
+      "resolution_px": [1400, 1400],
+      "status": "PASS",
+      "seen": true,
+      "findings": "All eleven panels retain readable fitted-mean and residual axes. Dense, transparent points show the discrete fitted-value bands described in the alt text; the zero line is visible and nothing is clipped.",
+      "honesty": "A descriptive marginal diagnostic, not an uncertainty display."
+    },
+    {
+      "path": "tutorial/figures/charr-input-preview.png",
+      "resolution_px": [1500, 765],
+      "status": "PASS",
+      "seen": true,
+      "findings": "After the repair, the three histograms fill a balanced one-row layout. Zero references, labels, and stated transformations are readable and aligned with the caption and alt text; no blank facet, clipping, or collision remains.",
+      "repair_verified": "The three-column regenerated PNG was independently viewed."
+    },
+    {
+      "path": "tutorial/downloads/charr_correlation_heatmap.png",
+      "resolution_px": [1440, 1080],
+      "status": "PASS",
+      "seen": true,
+      "findings": "Four square matrices, correlation scale, engine labels, values, and rotated x labels are legible without collision. The B/W and engine faceting agrees with the caption and the encoded values agree with the printed cells. Axis labels are supplied by the 07_render_plots.R scale calls.",
+      "honesty": "Caption calls these accepted correlation summaries; no interval claim is made.",
+      "refresh_verified": "The synchronized tutorial/downloads copy has the same SHA-256 as analysis/results and was independently re-viewed."
+    },
+    {
+      "path": "tutorial/downloads/charr_repeatability.png",
+      "resolution_px": [1260, 720],
+      "status": "PASS",
+      "seen": true,
+      "findings": "Grouped engine bars, point-repeatability axis, legend, and all three trait labels are clear with no clipping. The values visually match the caption's approximately 0.26, 0.30, and 0.29. Salmon and cyan are distinguishable; engine identity is also supplied in the legend.",
+      "honesty": "Explicitly presented as point estimates.",
+      "refresh_verified": "The synchronized tutorial/downloads copy has the same SHA-256 as analysis/results and was independently re-viewed."
+    },
+    {
+      "path": "tutorial/figures/red-knot-input-preview.png",
+      "resolution_px": [1500, 765],
+      "status": "PASS",
+      "seen": true,
+      "findings": "All four histograms fill a balanced grid. The dashed zero references, labels, and different scales are readable; no text or bar is clipped. Caption and alt text match the displayed centred, scaled traits."
+    },
+    {
+      "path": "tutorial/downloads/red_knots_correlation_heatmap.png",
+      "resolution_px": [1440, 1080],
+      "status": "PASS",
+      "seen": true,
+      "findings": "All four matrices are square and readable. Printed cell values, B/W columns, engine rows, trait labels, and the fixed symmetric colour scale agree with the caption. There is no legend-over-data or label clipping.",
+      "honesty": "Caption describes point correlation summaries only.",
+      "refresh_verified": "The synchronized tutorial/downloads copy has the same SHA-256 as analysis/results and was independently re-viewed."
+    },
+    {
+      "path": "tutorial/downloads/red_knots_repeatability.png",
+      "resolution_px": [1260, 720],
+      "status": "PASS",
+      "seen": true,
+      "findings": "The download-only grouped point-estimate bars have readable trait names, a labelled 0--1 scale, and a clear engine legend. No overlap or clipping was seen; plotted heights accord with the linked repeatability table's role.",
+      "honesty": "Axis explicitly says point repeatability.",
+      "refresh_verified": "The synchronized tutorial/downloads copy has the same SHA-256 as analysis/results and was independently re-viewed."
+    },
+    {
+      "path": "tutorial/figures/red-knot-repeatability-communality.png",
+      "resolution_px": [1500, 765],
+      "status": "PASS",
+      "seen": true,
+      "findings": "Dodge bars, proportion axis, and top legend are legible. The tiny exploration communality is visibly represented rather than hidden. Values and labels match the caption and alt text; teal and orange are distinct.",
+      "honesty": "Caption identifies these as point repeatability and communality values."
+    },
+    {
+      "path": "tutorial/figures/extensions/univariate-reaction-norms.png",
+      "resolution_px": [1620, 1170],
+      "status": "PASS",
+      "seen": true,
+      "findings": "Twelve facets remain readable, with blue points, orange fitted lines, and dashed reference lines cleanly separated. The title/subtitle and caption accurately state that this is a simulated illustration; labels are not clipped."
+    },
+    {
+      "path": "tutorial/figures/extensions/univariate-repeatability.png",
+      "resolution_px": [1440, 990],
+      "status": "PASS",
+      "seen": true,
+      "findings": "The curve, 0--1 scale, reference line, and axis labels are crisp and have ample margin. Caption and alt text correctly describe fitted pointwise repeatability for the simulation illustration."
+    },
+    {
+      "path": "tutorial/figures/extensions/multivariate-repeatability.png",
+      "resolution_px": [1440, 990],
+      "status": "PASS",
+      "seen": true,
+      "findings": "The three lines use both distinct Okabe-Ito-style colours and linetypes; the bottom legend maps them correctly. Curves, legend, reference line, and axes do not collide. Caption and alt text match the three simulated traits."
+    },
+    {
+      "path": "tutorial/figures/extensions/multivariate-covariance.png",
+      "resolution_px": [1440, 990],
+      "status": "PASS",
+      "seen": true,
+      "findings": "The green covariance curve, zero/reference guides, labels, title, and subtitle are fully visible. The caption and alt text accurately identify the fitted simulated association; the zero line prevents a misleading implied sign change."
+    },
+    {
+      "path": "tutorial/figures/extensions/recovery-grid.png",
+      "resolution_px": [1530, 990],
+      "status": "PASS",
+      "seen": true,
+      "findings": "Boxplots, jittered observations, orange generating-correlation reference, and the blue-dot/red-cross fit-status key are readable and aligned with the caption. The two warning estimates at the lower bound remain visibly flagged rather than suppressed."
+    },
+    {
+      "path": "tutorial/downloads/dogs_correlation_heatmap.png",
+      "resolution_px": [1440, 1080],
+      "status": "PASS",
+      "seen": true,
+      "findings": "Four matrices, printed correlations, engine and B/W labels, and the scale legend are clean. The longer attachment/attention label remains inside the native canvas at its 30-degree angle, although it should be rechecked at the final reader width. Caption/alt trait wording agrees with the display abbreviation.",
+      "honesty": "Caption describes correlation summaries, not interval estimates.",
+      "refresh_verified": "The synchronized tutorial/downloads copy has the same SHA-256 as analysis/results and was independently re-viewed."
+    },
+    {
+      "path": "tutorial/downloads/dogs_repeatability.png",
+      "resolution_px": [1260, 720],
+      "status": "PASS",
+      "seen": true,
+      "findings": "Grouped bars and engine legend are clear; the attachment/attention x label remains inside the canvas and all four heights accord with the caption. No visual collision or clipping was seen at native size.",
+      "honesty": "Caption explicitly calls these point repeatability estimates.",
+      "refresh_verified": "The synchronized tutorial/downloads copy has the same SHA-256 as analysis/results and was independently re-viewed."
+    },
+    {
+      "path": "tutorial/figures/two-level-teaching.png",
+      "resolution_px": [1944, 737],
+      "status": "PASS",
+      "seen": true,
+      "findings": "The three teaching panels are well separated and use a readable, colour-distinguishable five-individual legend. The deliberately clustered within-individual points remain distinguishable; title-panel labels and common axis labels are not clipped. Caption and alt text correctly explain the constructed data and the between/within contrast."
+    },
+    {
+      "path": "tutorial/figures/house-sparrow-latencies.png",
+      "resolution_px": [1800, 624],
+      "status": "PASS",
+      "seen": true,
+      "findings": "Three histograms, 3600-second dashed references, and the 25/33/18 endpoint annotations are legible and uncut. Each annotated count agrees with the caption and alt text. Teal bars and brown dashed lines remain distinguishable without relying on colour alone."
+    }
+  ],
+  "release_gate": "PASS: the blank charr facet was repaired and re-viewed; all six synchronized core PNGs were hash-compared to analysis/results and independently re-viewed."
+}

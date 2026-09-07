@@ -1,0 +1,279 @@
+{
+  "base": "http://127.0.0.1:8765/",
+  "checkedAt": "2026-09-07T02:21:50.705Z",
+  "pages": [
+    {
+      "name": "charr.html",
+      "viewport": 1400,
+      "width": 1400,
+      "scrollWidth": 1400,
+      "missingImages": [],
+      "missingAlt": [],
+      "math": 4,
+      "mathErrors": 0,
+      "mainText": 10243
+    },
+    {
+      "name": "complexity.html",
+      "viewport": 1400,
+      "width": 1400,
+      "scrollWidth": 1400,
+      "missingImages": [],
+      "missingAlt": [],
+      "math": 4,
+      "mathErrors": 0,
+      "mainText": 2862
+    },
+    {
+      "name": "diagnostics.html",
+      "viewport": 1400,
+      "width": 1400,
+      "scrollWidth": 1400,
+      "missingImages": [],
+      "missingAlt": [],
+      "math": 1,
+      "mathErrors": 0,
+      "mainText": 16503
+    },
+    {
+      "name": "dogs.html",
+      "viewport": 1400,
+      "width": 1400,
+      "scrollWidth": 1400,
+      "missingImages": [],
+      "missingAlt": [],
+      "math": 4,
+      "mathErrors": 0,
+      "mainText": 7689
+    },
+    {
+      "name": "downloads.html",
+      "viewport": 1400,
+      "width": 1400,
+      "scrollWidth": 1400,
+      "missingImages": [],
+      "missingAlt": [],
+      "math": 0,
+      "mathErrors": 0,
+      "mainText": 2814
+    },
+    {
+      "name": "framework.html",
+      "viewport": 1400,
+      "width": 1400,
+      "scrollWidth": 1400,
+      "missingImages": [],
+      "missingAlt": [],
+      "math": 37,
+      "mathErrors": 0,
+      "mainText": 9848
+    },
+    {
+      "name": "house-sparrows.html",
+      "viewport": 1400,
+      "width": 1400,
+      "scrollWidth": 1400,
+      "missingImages": [],
+      "missingAlt": [],
+      "math": 10,
+      "mathErrors": 0,
+      "mainText": 5534
+    },
+    {
+      "name": "index.html",
+      "viewport": 1400,
+      "width": 1400,
+      "scrollWidth": 1400,
+      "missingImages": [],
+      "missingAlt": [],
+      "math": 0,
+      "mathErrors": 0,
+      "mainText": 5200
+    },
+    {
+      "name": "preparation.html",
+      "viewport": 1400,
+      "width": 1400,
+      "scrollWidth": 1400,
+      "missingImages": [],
+      "missingAlt": [],
+      "math": 0,
+      "mathErrors": 0,
+      "mainText": 6855
+    },
+    {
+      "name": "random-slopes.html",
+      "viewport": 1400,
+      "width": 1400,
+      "scrollWidth": 1400,
+      "missingImages": [],
+      "missingAlt": [],
+      "math": 36,
+      "mathErrors": 0,
+      "mainText": 21938
+    },
+    {
+      "name": "red-knots.html",
+      "viewport": 1400,
+      "width": 1400,
+      "scrollWidth": 1400,
+      "missingImages": [],
+      "missingAlt": [],
+      "math": 0,
+      "mathErrors": 0,
+      "mainText": 17618
+    },
+    {
+      "name": "report-reproduce.html",
+      "viewport": 1400,
+      "width": 1400,
+      "scrollWidth": 1400,
+      "missingImages": [],
+      "missingAlt": [],
+      "math": 4,
+      "mathErrors": 0,
+      "mainText": 10664
+    },
+    {
+      "name": "charr.html",
+      "viewport": 390,
+      "width": 390,
+      "scrollWidth": 390,
+      "missingImages": [],
+      "missingAlt": [],
+      "math": 4,
+      "mathErrors": 0,
+      "mainText": 10243
+    },
+    {
+      "name": "complexity.html",
+      "viewport": 390,
+      "width": 390,
+      "scrollWidth": 390,
+      "missingImages": [],
+      "missingAlt": [],
+      "math": 4,
+      "mathErrors": 0,
+      "mainText": 2862
+    },
+    {
+      "name": "diagnostics.html",
+      "viewport": 390,
+      "width": 390,
+      "scrollWidth": 390,
+      "missingImages": [],
+      "missingAlt": [],
+      "math": 1,
+      "mathErrors": 0,
+      "mainText": 16503
+    },
+    {
+      "name": "dogs.html",
+      "viewport": 390,
+      "width": 390,
+      "scrollWidth": 390,
+      "missingImages": [],
+      "missingAlt": [],
+      "math": 4,
+      "mathErrors": 0,
+      "mainText": 7689
+    },
+    {
+      "name": "downloads.html",
+      "viewport": 390,
+      "width": 390,
+      "scrollWidth": 390,
+      "missingImages": [],
+      "missingAlt": [],
+      "math": 0,
+      "mathErrors": 0,
+      "mainText": 2814
+    },
+    {
+      "name": "framework.html",
+      "viewport": 390,
+      "width": 390,
+      "scrollWidth": 390,
+      "missingImages": [],
+      "missingAlt": [],
+      "math": 37,
+      "mathErrors": 0,
+      "mainText": 9848
+    },
+    {
+      "name": "house-sparrows.html",
+      "viewport": 390,
+      "width": 390,
+      "scrollWidth": 390,
+      "missingImages": [],
+      "missingAlt": [],
+      "math": 10,
+      "mathErrors": 0,
+      "mainText": 5534
+    },
+    {
+      "name": "index.html",
+      "viewport": 390,
+      "width": 390,
+      "scrollWidth": 390,
+      "missingImages": [],
+      "missingAlt": [],
+      "math": 0,
+      "mathErrors": 0,
+      "mainText": 5200
+    },
+    {
+      "name": "preparation.html",
+      "viewport": 390,
+      "width": 390,
+      "scrollWidth": 390,
+      "missingImages": [],
+      "missingAlt": [],
+      "math": 0,
+      "mathErrors": 0,
+      "mainText": 6855
+    },
+    {
+      "name": "random-slopes.html",
+      "viewport": 390,
+      "width": 390,
+      "scrollWidth": 390,
+      "missingImages": [],
+      "missingAlt": [],
+      "math": 36,
+      "mathErrors": 0,
+      "mainText": 21938
+    },
+    {
+      "name": "red-knots.html",
+      "viewport": 390,
+      "width": 390,
+      "scrollWidth": 390,
+      "missingImages": [],
+      "missingAlt": [],
+      "math": 0,
+      "mathErrors": 0,
+      "mainText": 17618
+    },
+    {
+      "name": "report-reproduce.html",
+      "viewport": 390,
+      "width": 390,
+      "scrollWidth": 390,
+      "missingImages": [],
+      "missingAlt": [],
+      "math": 4,
+      "mathErrors": 0,
+      "mainText": 10664
+    }
+  ],
+  "errors": [],
+  "interactions": {
+    "packageTab": "PASS",
+    "navigation": "PASS",
+    "bundleDownload": "PASS",
+    "mobileLightbox": "PASS",
+    "fullSizeFigure": "PASS"
+  },
+  "status": "PASS"
+}

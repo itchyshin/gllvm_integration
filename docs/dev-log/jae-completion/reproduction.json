@@ -44,5 +44,9 @@
     "19_charr_glmm_dispersion.R": "9276c782977ed8a40304e95973e799e23710c0f867804ce20ba91fb108fa3a45",
     "20_charr_glmm_dispersion_bfgs.R": "852c50e00712cbf036f2b04715765fe7bbcae801eedd14bd3807c872ff18df88",
     "run_all.R": "f10f7c552776fbd85fc5dd5fa15005ef9af1fe2d26e34cc6a3f9b31be17afde8"
-  }
+  },
+  "metadata_only_changes_after_reproduction": [
+    "18_write_manifest.R now also hashes the house-sparrow audit script and raw workbook. Executed the manifest writer and verified every current hash; fitted models and numerical tables unchanged."
+  ],
+  "latest_verified_rerun": "final-rerun.json"
 }

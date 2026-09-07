@@ -38,12 +38,12 @@ website:
             text: Arctic charr
           - href: house-sparrows.qmd
             text: House sparrows
-          - href: random-slopes.qmd
-            text: Random slopes
           - href: complexity.qmd
             text: Model complexity
           - href: report-reproduce.qmd
             text: Report and reproduce
+          - href: random-slopes.qmd
+            text: Final lesson — simulations
     right:
       - icon: download
         href: downloads.html
@@ -57,12 +57,12 @@ website:
       - preparation.qmd
       - red-knots.qmd
       - dogs.qmd
+      - diagnostics.qmd
       - charr.qmd
       - house-sparrows.qmd
-      - random-slopes.qmd
       - complexity.qmd
-      - diagnostics.qmd
       - report-reproduce.qmd
+      - random-slopes.qmd
 
 format:
   html:

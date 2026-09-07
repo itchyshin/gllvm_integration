@@ -1,3 +1,5 @@
+> Historical preparation record. The subsequent approved implementation, final reviews and current delivery evidence are recorded in [COMPLETION.md](jae-completion/COMPLETION.md). Questions below describe the preparation stage, not outstanding work.
+
 # Preparation checkpoint — 2026-09-06
 
 ## Authorized scope

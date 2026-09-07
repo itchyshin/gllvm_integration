@@ -6,16 +6,22 @@ communality <- utils::read.csv("analysis/results/red_knots_communalities.csv")
 r <- subset(repeatability, engine == "gllvmTMB")
 c <- subset(communality, engine == "gllvmTMB" & tier == "B")
 r <- r[match(c$trait, r$trait), ]
-values <- rbind(repeatability = r$repeatability, communality_B = c$communality)
-colnames(values) <- c$trait
-
-grDevices::png("tutorial/figures/red-knot-repeatability-communality.png",
-               width = 1500, height = 760, res = 150)
-old <- graphics::par(mar = c(7, 4.3, 2.4, 0.7), family = "sans")
-on.exit({ graphics::par(old); grDevices::dev.off() }, add = TRUE)
-bp <- graphics::barplot(values, beside = TRUE, ylim = c(0, 1),
-  col = c("#3a8792", "#d88c32"), border = NA,
-  ylab = "proportion")
-graphics::abline(h = seq(0, 1, .2), col = "grey90", lwd = 1)
-graphics::legend("topright", legend = c("repeatability", "B communality"),
-  fill = c("#3a8792", "#d88c32"), bty = "n")
+plot_data <- rbind(
+  data.frame(trait = c$trait, quantity = "Repeatability", proportion = r$repeatability),
+  data.frame(trait = c$trait, quantity = "B communality", proportion = c$communality)
+)
+plot_data$trait <- factor(plot_data$trait, levels = c$trait)
+plot_data$quantity <- factor(plot_data$quantity,
+                             levels = c("Repeatability", "B communality"))
+p <- ggplot2::ggplot(plot_data, ggplot2::aes(trait, proportion, fill = quantity)) +
+  ggplot2::geom_hline(yintercept = seq(0, 1, .2), colour = "grey90") +
+  ggplot2::geom_col(position = ggplot2::position_dodge(width = .8), width = .72) +
+  ggplot2::scale_fill_manual(values = c("#3a8792", "#d88c32")) +
+  ggplot2::scale_y_continuous(limits = c(0, 1), expand = ggplot2::expansion(mult = c(0, .03))) +
+  ggplot2::labs(x = NULL, y = "Proportion", fill = NULL) +
+  ggplot2::theme_minimal(base_size = 11) +
+  ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 35, hjust = 1),
+                 legend.position = "top")
+output <- "tutorial/figures/red-knot-repeatability-communality.png"
+ggplot2::ggsave(output, p, width = 10, height = 5.1, dpi = 150)
+ggplot2::ggsave(sub("\\.png$", ".pdf", output), p, width = 10, height = 5.1)

@@ -24,7 +24,14 @@ See FILES.txt for the complete public file inventory. Main groups are analysis/,
 - `python3 tools/verify_completion.py --check all`: checks privacy, PDF references, tutorial resources, six selected fits, covariance reconstruction/positive semidefiniteness, repeatability, communality and cross-engine agreement.
 - Independent Astra scientific review: no remaining blocker for local checked-draft delivery after historical diagnostic labels were corrected. Private numerical-transfer checks pass separately.
 - The public and private after-task reports pass the structural validator with all six acceptance gates satisfied. The shared closeout wrapper resolves the brain vault as its root; this task uses the project-root structural/ledger check instead.
-- Earlier desktop/mobile browser checks passed navigation, package tabs and wrapped code. Final text/assets were rebuilt and checked mechanically. The Mac became locked during the final attempted interactive resweep; that last resweep was not completed.
+- The final isolated Chromium audit passed all twelve pages at 1400px and 390px, including mathematical rendering, images, page width, package tabs, navigation and an actual bundle download. See browser-audit.json. The Mac remained locked; the isolated browser verified our generated local site without accessing the active desktop.
+
+- Final revised-code `run_all.R` rerun: six healthy selected fits, successful run/hash receipts and unchanged displayed summaries; see final-rerun.json. Candidate slots were invalidated before fitting, so old fits could not be reused.
+- Failure regressions: stale same-name fits, wrong hashes, missing/corrupt run receipts and diagnostic table/fit mismatches are rejected. Independent Sol review approved the final safeguards.
+- Florence saw all 18 unique public tutorial figures; Tufte checked all six core charts at native and reader widths. The repaired charr panel and final figure copies pass. See figure-audit.json.
+- Five advanced figures and four input/variance/censoring figures were rebuilt with ggplot2 and vector PDF outputs; deterministic numerical values remain unchanged. Figure enlargement and mobile lightboxes pass in the browser.
+
+- Final teaching additions: four executed R table-check chunks, a current automatic health table, twelve covariance-block checks, a worked dog reporting example and an adaptable methods/results template. Independent Astra review and Quarto compilation pass; simulations remain the final lesson.
 
 ## 6. Tests of the Tests
 
@@ -32,15 +39,15 @@ The privacy verifier detects deliberately supplied private-link positive control
 
 ## 7a. Issue Ledger
 
-Resolved: missing dog warm start; incomplete raw-data/extraction teaching; stale charr mismatch wording; historical diagnostics labelled as current; raw-data download links; literal inline math delimiters; loading-sign comparisons; three-trait rank-two identification wording; misleading simulated fit denominators; absent requested preprint citation. Source identity and publication permissions remain explicit boundaries.
+Resolved: missing dog warm start; incomplete raw-data/extraction teaching; stale charr mismatch wording; historical diagnostics labelled as current; raw-data download links; literal inline math delimiters; loading-sign comparisons; three-trait rank-two identification wording; misleading simulated fit denominators; absent requested preprint citation. The final independent bundle audit found the sparrow script/input missing from the checksum manifest; both entries are now present and all 30 hashes pass. Source identity and publication permissions remain explicit boundaries.
 
 ## 8. Consistency Audit
 
-Current acceptance and covariance outputs agree across all three paired examples. Tutorial source, rendered pages, figure inputs and downloads were checked together. Software teaching is confined to the companion; no private manuscript source or project link enters the website. The complete reconstruction remains separate from rendering. No public deployment or external message was sent.
+Current acceptance and covariance outputs agree across all three paired examples. The final framework audit added the missing explicit repeatability definition and its contrast with communality; the chasing illustration matches accepted outputs and passed independent scientific review. Tutorial source, rendered pages, figure inputs and downloads were checked together. Software teaching is confined to the companion; no private manuscript source or project link enters the website. The complete reconstruction remains separate from rendering. No public deployment or external message was sent.
 
 ## 9. What Did Not Go Smoothly
 
-Initial dog/charr parameterisations found poor or nonstationary optima. An equivalent residual-dispersion formulation plus declared optimizers resolved the matched point fits. Some page text lagged behind the repaired fits and needed a global sweep. The first standalone diagnostic script tried to reconstruct a saved call's missing data symbol; using the retained fit frame and explicit newdata fixed it. Quarto requires the approved unsandboxed local renderer on this host. The final interactive resweep was unavailable because the Mac was locked. Independent review also caught an R data-masking ambiguity in the marginal diagnostic filter; explicit column references repaired it.
+Initial dog/charr parameterisations found poor or nonstationary optima. An equivalent residual-dispersion formulation plus declared optimizers resolved the matched point fits. Some page text lagged behind the repaired fits and needed a global sweep. The first standalone diagnostic script tried to reconstruct a saved call's missing data symbol; using the retained fit frame and explicit newdata fixed it. Quarto requires the approved unsandboxed local renderer on this host. The locked Mac prevented the active-desktop resweep, so an isolated headless browser completed the final checks. That audit caught and verified fixes for wide equations and tables on phone screens. Independent review also caught an R data-masking ambiguity in the marginal diagnostic filter; explicit column references repaired it.
 
 ## 10. Known Residuals
 

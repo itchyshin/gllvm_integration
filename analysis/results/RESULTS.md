@@ -20,7 +20,14 @@ A fit is accepted only when its optimizer reports convergence, its Hessian is po
      0.0016045096                          none   glmmTMB_W_dispersion_BFGS
      0.0053994563                          none               gllvmTMB_BFGS
      0.0037096672                          none        glmmTMB_W_dispersion
-     0.0098288828                          none gllvmTMB_nlminb_multistart3
+     0.0037604098                          none gllvmTMB_nlminb_multistart3
+                       run_id                          fit_md5
+ 20260906T200152.290915-94041 a8f112be0b57586f7b44d8de98ed12db
+ 20260906T200152.290915-94041 d4fb0713e141f2d5c265807cad731578
+ 20260906T200152.290915-94041 57085e081b830793f7bc34f7dee172cd
+ 20260906T200152.290915-94041 d675b807555df7a06e86dc805ca24d18
+ 20260906T200152.290915-94041 7e884db6d2f37caa9773da9bd3b4d115
+ 20260906T200152.290915-94041 eb610a59d1d862edc6ae08cf0eb05241
 ```
 
 ```text
@@ -35,7 +42,7 @@ A fit is accepted only when its optimizer reports convergence, its Hessian is po
  max_abs_covariance_difference_B max_abs_covariance_difference_W
                     3.570746e-06                    4.479115e-06
                     3.572817e-06                    1.555085e-06
-                    4.070970e-06                    3.905002e-06
+                    3.763725e-06                    2.841540e-06
 ```
 
 The main matched teaching examples are red knots and dogs. 
@@ -46,7 +53,7 @@ dogs: objective difference 8.31e-08; maximum total-covariance differences B 3.57
 
 Charr is an additional accepted, matched tutorial example under the equivalent trait-specific W-dispersion parameterization. Its local composite identity is still pending source-owner confirmation before publication; the earlier failed, non-positive-Hessian, and bad-local-optimum candidates remain in the retained attempt files.
  
-charr: objective difference 1.87e-07; maximum total-covariance differences B 4.07e-06 and W 3.91e-06.
+charr: objective difference 1.41e-07; maximum total-covariance differences B 3.76e-06 and W 2.84e-06.
 
 ## Frozen data decisions
 

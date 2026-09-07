@@ -5,6 +5,8 @@
 # observation-level diagonal random effect.
 
 root <- normalizePath(getwd(), mustWork = TRUE)
+source(file.path(root, "analysis", "fit_provenance.R"))
+candidate <- begin_candidate(root, "dogs", "glmmTMB_W_dispersion")
 set.seed(20260906)
 source(file.path(root, "analysis", "10_freeze_dogs.R"))
 suppressPackageStartupMessages(library(glmmTMB))
@@ -20,10 +22,11 @@ fit <- withCallingHandlers(tryCatch(glmmTMB(form, data = long, family = gaussian
   warning = function(w) { warnings <<- c(warnings, conditionMessage(w)); invokeRestart("muffleWarning") })
 elapsed <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
 if (inherits(fit, "error")) {
+  mark_candidate_failed(candidate, conditionMessage(fit))
   writeLines(c(paste("ERROR:", conditionMessage(fit)), warnings), file.path(root, "analysis", "cache", "dogs_glmmTMB_dispersion_failure.txt"))
   out <- data.frame(candidate = "glmmTMB_W_dispersion", status = "FAILED", seconds = elapsed, convergence = NA, pd_hessian = NA, gradient = NA, objective = NA, note = conditionMessage(fit))
 } else {
-  saveRDS(fit, file.path(root, "analysis", "cache", "dogs_glmmTMB_W_dispersion.rds"))
+  mark_candidate_succeeded(candidate, fit)
   out <- data.frame(candidate = "glmmTMB_W_dispersion", status = "FITTED", seconds = elapsed, convergence = fit$fit$convergence,
     pd_hessian = isTRUE(fit$sdr$pdHess), gradient = max(abs(fit$obj$gr(fit$fit$par))), objective = fit$fit$objective, note = paste(warnings, collapse = " | "))
 }

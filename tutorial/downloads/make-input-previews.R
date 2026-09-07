@@ -1,16 +1,20 @@
 make_preview <- function(input, traits, output, title) {
   dat <- readRDS(input)
-  grDevices::png(output, width = 1500, height = 760, res = 150)
-  old <- graphics::par(mfrow = c(2, 2), mar = c(4.0, 4.0, 2.8, 0.7),
-                       family = "sans")
-  on.exit({ graphics::par(old); grDevices::dev.off() }, add = TRUE)
-  for (trait in traits) {
-    graphics::hist(dat[[trait]], breaks = "FD", col = "#7db5b8", border = "white",
-                   main = trait, xlab = "prepared, centred and scaled value",
-                   ylab = "records")
-    graphics::abline(v = 0, lty = 2, col = "#a95728", lwd = 2)
-  }
-  graphics::mtext(title, side = 3, outer = TRUE, line = -1.2, font = 2)
+  columns <- if (length(traits) == 3L) 3L else 2L
+  figure_height <- if (length(traits) == 3L) 3.6 else 5.1
+  histogram <- utils::stack(dat[traits])
+  names(histogram) <- c("value", "trait")
+  histogram$trait <- factor(histogram$trait, levels = traits)
+  p <- ggplot2::ggplot(histogram, ggplot2::aes(value)) +
+    ggplot2::geom_histogram(bins = 30, fill = "#7db5b8", colour = "white") +
+    ggplot2::geom_vline(xintercept = 0, linetype = 2, colour = "#a95728",
+                       linewidth = .7) +
+    ggplot2::facet_wrap(ggplot2::vars(trait), scales = "free", ncol = columns) +
+    ggplot2::labs(x = "Prepared, centred and scaled value", y = "Records",
+                  title = title) +
+    ggplot2::theme_minimal(base_size = 11)
+  ggplot2::ggsave(output, p, width = 10, height = figure_height, dpi = 150)
+  ggplot2::ggsave(sub("\\.png$", ".pdf", output), p, width = 10, height = figure_height)
 }
 
 make_preview("analysis/cache/red_knots_analysis.rds",

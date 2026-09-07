@@ -3,6 +3,8 @@
 # One bounded three-start gllvmTMB repair after the single-start and BFGS paths.
 
 root <- normalizePath(getwd(), mustWork = TRUE)
+source(file.path(root, "analysis", "fit_provenance.R"))
+candidate <- begin_candidate(root, "charr", "gllvmTMB_nlminb_multistart3")
 set.seed(20260906)
 source(file.path(root, "analysis", "01_freeze_data.R"))
 suppressPackageStartupMessages(library(gllvmTMB))
@@ -24,10 +26,11 @@ fit <- withCallingHandlers(tryCatch(gllvmTMB(
 )), error = function(e) e), warning = function(w) { warnings <<- c(warnings, conditionMessage(w)); invokeRestart("muffleWarning") })
 elapsed <- as.numeric(difftime(Sys.time(), started, units = "secs"))
 if (inherits(fit, "error")) {
+  mark_candidate_failed(candidate, conditionMessage(fit))
   writeLines(c(paste("ERROR:", conditionMessage(fit)), unique(warnings)), file.path(root, "analysis", "cache", "charr_gllvmTMB_multistart_failure.txt"))
   out <- data.frame(candidate = "gllvmTMB_nlminb_multistart3", status = "FAILED", seconds = elapsed, convergence = NA, pd_hessian = NA, gradient = NA, note = conditionMessage(fit))
 } else {
-  saveRDS(fit, file.path(root, "analysis", "cache", "charr_gllvmTMB_nlminb_multistart3.rds"))
+  mark_candidate_succeeded(candidate, fit)
   out <- data.frame(candidate = "gllvmTMB_nlminb_multistart3", status = "FITTED", seconds = elapsed,
     convergence = as.integer(isTRUE(fit$fit_health$converged)), pd_hessian = isTRUE(fit$fit_health$pd_hessian), gradient = fit$fit_health$max_gradient,
     note = paste(unique(warnings), collapse = " | "))

@@ -42,6 +42,10 @@ The `Status = 0` records co-occur with the 33 3600-second feeding-time records i
 
 ![Histograms of the three named house-sparrow latency outcomes. Each has a dashed vertical line at the 3600-second session limit. The approach, feeding, and entrance panels state that 25, 33, and 18 records respectively equal the limit.](figures/house-sparrow-latencies.png){#fig-house-sparrow-latencies fig-alt="Three histograms of recorded latency in seconds. A dashed orange line at 3600 seconds appears at the right edge of each panel, with a visibly large count of records exactly at the limit: 25 approach, 33 feeding, and 18 entrance."}
 
+::: {.figure-tools}
+[Open full-size figure](figures/house-sparrow-latencies.png){target="_blank"} · [Download vector PDF](figures/house-sparrow-latencies.pdf)
+:::
+
 <details>
 <summary>Complete code for the latency figure</summary>
 

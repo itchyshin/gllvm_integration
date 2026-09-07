@@ -10,6 +10,10 @@ The Arctic charr lesson adds a fixed design to the covariance question. The data
 
 ![Prepared Arctic charr response distributions. The panels show the three selected response columns after stated transformation, complete-case filtering, centring, and scaling.](figures/charr-input-preview.png){#fig-charr-input fig-alt="Three histograms show prepared log1p velocity, exit time, and log angular velocity values. Each distribution is centred at zero after the stated transformation and complete-case filter."}
 
+::: {.figure-tools}
+[Open full-size figure](figures/charr-input-preview.png){target="_blank"} · [Download vector PDF](figures/charr-input-preview.pdf)
+:::
+
 ## Why these three response columns?
 
 The preparation uses `log1p(Velocity)` because velocity includes 50 true zeros, so `log1p()` retains rather than deletes them. It uses `log(Ang.vel)` because recorded angular-velocity values are positive and the transformation reduces its absolute sample skew from 1.201 to 0.235. Exit time remains on its supplied scale: its absolute skew is 0.780, compared with 1.014 after `log1p()`. These are recorded transformation decisions, not an argument that all behaviour data should be logged.
@@ -164,7 +168,15 @@ At B, the matched correlation summaries are −0.735 for velocity–exit time, �
 
 ![Accepted charr correlation summaries at the between-individual and within-occasion levels for each matched engine.](downloads/charr_correlation_heatmap.png){#fig-charr-correlation fig-alt="Four heatmaps compare glmmTMB and gllvmTMB correlations at between-individual and within-occasion levels for log1p velocity, exit time, and log angular velocity."}
 
+::: {.figure-tools}
+[Open full-size figure](downloads/charr_correlation_heatmap.png){target="_blank"} · [Download vector PDF](downloads/charr_correlation_heatmap.pdf)
+:::
+
 ![Accepted charr point repeatability estimates for the three selected responses from each matched engine.](downloads/charr_repeatability.png){#fig-charr-repeatability fig-alt="A grouped bar chart shows point repeatability of about 0.26 for log1p velocity, 0.30 for exit time, and 0.29 for log angular velocity in both engines."}
+
+::: {.figure-tools}
+[Open full-size figure](downloads/charr_repeatability.png){target="_blank"} · [Download vector PDF](downloads/charr_repeatability.pdf)
+:::
 
 <details>
 <summary>Complete code that makes the input preview</summary>

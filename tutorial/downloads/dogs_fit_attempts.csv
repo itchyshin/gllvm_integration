@@ -1,3 +1,3 @@
 "dataset","engine","status","seconds","warnings","error"
-"dogs","glmmTMB","FITTED",2.58539199829102,"Model convergence problem; false convergence (8). See vignette('troubleshooting'), help('diagnose')",""
-"dogs","gllvmTMB","FITTED",32.9521150588989,"",""
+"dogs","glmmTMB","FITTED",2.48691987991333,"Model convergence problem; false convergence (8). See vignette('troubleshooting'), help('diagnose')",""
+"dogs","gllvmTMB","FITTED",32.2251098155975,"",""

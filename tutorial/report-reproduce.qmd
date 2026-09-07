@@ -20,6 +20,37 @@ Reproducibility begins with an auditable statement of what was analysed. A rende
 | Uncertainty | Target, method, interval level, and any unavailable interval evidence. |
 | Limits | Distributional assumptions, data-suitability boundaries, and conclusions not supported. |
 
+## Worked reporting example: repeated dog scores
+
+**Methods.** We analysed 900 complete records from 100 dogs, each measured at nine annual occasions (years 0--8), for trainability, chasing, excitability, and attachment/attention-seeking scores. We centred and scaled each supplied bounded composite score without a nonlinear transformation. We fitted Gaussian models by maximum likelihood with a separate intercept and linear year trend for each trait. At both the between-dog (B) and within-occasion (W) levels, we prescribed a rank-one shared component plus trait-specific diagonal variance. The two implementations targeted the same B and W covariance matrices; for `gllvmTMB`, we excluded its separate tiny Gaussian epsilon residual from that comparison. We accepted a fit only when the optimiser converged, the Hessian was positive definite, and the maximum absolute gradient was at most 0.01. These analyses report point estimates; they did not calculate confidence intervals.
+
+**Results.** Both retained implementations passed the numerical checks (maximum gradients 0.0016 for `glmmTMB` and 0.0054 for `gllvmTMB`) and agreed closely: the largest absolute difference between their covariance entries was $3.6\times10^{-6}$ for B and $1.6\times10^{-6}$ for W. In the `glmmTMB` fit, chasing repeatability was 0.728, meaning that 72.8% of its fitted variance was assigned to between-dog differences under this model. The prescribed shared rank-one component represented 0.105 of the fitted B variance for chasing. That communality is conditional on the four selected scores, their standardisation, the linear year adjustment, and the prescribed rank; it is not the proportion of total phenotypic variance explained by a discovered syndrome. Without interval estimates, these values remain descriptive point estimates for the supplied 100 dogs.
+
+::: {.callout-note}
+## Report unsuccessful attempts too
+
+Name the attempted model, the warning or failed diagnostic, and the change that produced the retained fit. For example: “The initial dog `glmmTMB` fit returned a false-convergence warning, and an observation-level diagonal formulation produced a near-zero-noise numerical problem. We retained the equivalent parameterisation with trait-specific Gaussian dispersion for the W diagonal and BFGS optimisation after it passed the stated convergence, Hessian, and gradient checks.” Keep the unsuccessful rows in the attempt table. A repaired fit does not erase the evidence that the result was sensitive to parameterisation or optimisation.
+:::
+
+## Fill-in reporting template
+
+Replace every bracketed field; delete any sentence that does not apply.
+
+> **Methods.** We analysed **[records]** observations from **[individuals]** individuals, with **[number/range]** repeated occasions and the traits **[names]**. We **[transformed / did not transform]** each trait by **[rule]**, then **[centred/scaled or other preparation]**. The fixed mean model included **[trait-specific predictors and interactions]**. We fitted **[distribution]** models by **[ML/REML]** in **[software and version]**, with **[covariance form and rank]** at the B and W levels. The rank was **[prespecified / selected by stated rule]**. We treated fits as usable when **[convergence, Hessian, gradient, and boundary rules]** were met. We quantified uncertainty using **[method and interval level]**; **[if none: all reported values are point estimates]**.
+>
+> **Results.** The retained fit **[passed / did not pass]** the stated numerical checks: **[give the relevant diagnostic values]**. At the **[B/W]** level, **[traits]** had a fitted **[covariance/correlation]** of **[estimate and interval, if available]**. Repeatability for **[trait]** was **[estimate and interval, if available]**, and the shared component represented **[communality]** of its fitted **[B/W]** variance. These estimates are conditional on **[trait set, transformation, mean model, covariance rank, and selection rule]**. They describe **[sample and setting]** and do not by themselves identify a causal process or establish performance in a wider population.
+
+If no valid interval was calculated, write “interval not estimated” or “point estimate only.” Do not use a standard error for a different parameter, a cross-engine difference, or a clean-looking residual plot as a confidence interval for the quantity of interest.
+
+## Claims these outputs do not support
+
+- Do not combine B and W into one “behavioural correlation.” State the level: B describes persistent differences among sampled individuals after mean adjustment; W also contains short-term state, context, and measurement error.
+- Do not use an adjusted association as evidence that one trait causes another, or that the fitted shared component is a biological mechanism.
+- Do not treat residual plots as proof that the Gaussian model, missingness, censoring, or bounded-score approximation is correct. Report visible departures and consider sensitivity analyses appropriate to the measurement process.
+- Do not generalise from the number of retained individuals alone. Report records, individuals, repeat structure, exclusions, and the population and setting from which the sample came.
+- Do not hide selection uncertainty. A prescribed rank is a modelling condition, not a discovered number of syndrome axes; a selected trait set, transformation, covariance structure, or winning optimiser can also condition the reported estimate.
+- Do not add confidence language when intervals or calibration were not computed. Numerical convergence and agreement between engines establish computational health, not inferential certainty.
+
 ## Downloadable materials
 
 The local [downloads page](downloads.html) contains copies of the analysis scripts and result tables used by the site. Paths remain relative so the rendered `_site` folder can be opened locally without a server.
@@ -42,7 +73,7 @@ quarto render "tutorial"
 Rscript -e 'sessionInfo()'
 ```
 
-`analysis/run_all.R` is the portable complete reconstruction entry point for red knots, dogs, charr, and the house-sparrow audit. It writes `analysis/results/acceptance.csv`, covariance/correlation/repeatability/communality tables, diagnostics, figures, `RESULTS.md`, a manifest, and software versions; rendering then creates `tutorial/_site/index.html`. The quoted paths remain safe if the repository is moved into a directory with spaces. Compare a rerun with the saved tables before overwriting any public-facing result.
+`analysis/run_all.R` is the portable complete reconstruction entry point for red knots, dogs, charr, and the house-sparrow audit. It writes `analysis/results/acceptance.csv`, covariance/correlation/repeatability/communality tables, diagnostics, figures, `RESULTS.md`, a manifest, and software versions; rendering then creates `tutorial/_site/index.html`. The quoted paths remain safe if the repository is moved into a directory with spaces. The bundle-building step refreshes the downloadable scripts, result tables and figures from the analysis outputs, so the rendered pages use the same results as the rerun. Compare those results with the reference tables before sharing a revised site.
 
 A clean-directory reconstruction on the recorded environment completed in approximately 283 seconds without cached fits. The red-knot and dog numerical tables reproduced identically. Charr's seeded multistart rerun changed covariance entries by at most $7.2\times10^{-6}$ and communalities by $2.1\times10^{-5}$; every displayed three-decimal summary was unchanged. These checks establish numerical reproduction at the displayed precision, not inferential calibration.
 
@@ -82,5 +113,5 @@ The website render reads saved artifacts; it does not refit models. To reproduce
 5. No manuscript-only source or private project link has entered the public teaching surface.
 
 ::: {.nav-footer}
-Return to [Start](index.html) or revisit [Diagnostics](diagnostics.html) before making an empirical claim.
+Return to [Start](index.html), revisit [Diagnostics](diagnostics.html), or continue to the final lesson: [Simulated random slopes and a small recovery illustration.](random-slopes.html)
 :::

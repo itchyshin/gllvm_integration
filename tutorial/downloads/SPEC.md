@@ -16,10 +16,10 @@ y_{ist}=x_{ist}^{T}\beta_t+b_{it}+w_{ist},\quad
 \]
 
 with rank-one-plus-diagonal covariance at both levels,
-$\Sigma_l=\Lambda_l\Lambda_l^T+\Psi_l$, `l = B, W`.  The primary
+\(\Sigma_l=\Lambda_l\Lambda_l^T+\Psi_l\), `l = B, W`.  The primary
 quantities are the total between-individual and within-occasion covariance
 matrices, their correlations, and trait-specific repeatability
-$R_t=(\Sigma_B)_{tt}/[(\Sigma_B)_{tt}+(\Sigma_W)_{tt}]$.  This is an
+\(R_t=(\Sigma_B)_{tt}/[(\Sigma_B)_{tt}+(\Sigma_W)_{tt}]\).  This is an
 adjusted covariance model, not a random-slope or reaction-norm model.
 
 The two engines use the identical long rows, standardisation, Gaussian
@@ -33,7 +33,12 @@ comparison.
 The implementation follows the two-level Gaussian model and extractors in
 `gllvmTMB`'s local `vignettes/articles/behavioural-syndromes.Rmd` (accessed
 2026-09-06), especially its equations for `Sigma_B`, `Sigma_W`, and
-repeatability.  Raw latent loading signs are intentionally not compared.
+repeatability.  Cross-engine matrix comparisons use the B/W latent-plus-unique
+components (`link_residual = "none"` for gllvmTMB): gllvmTMB's separate tiny
+Gaussian epsilon convention is not folded into those components.  Agreement
+is reported numerically and assessed at a maximum absolute covariance
+difference below `1e-4`, rather than as bit-for-bit equality. Raw latent
+loading signs are intentionally not compared.
 
 ## Red knots
 
@@ -90,9 +95,42 @@ individual reaction-norm slopes.  With three traits, rank-one plus diagonal is
 a prescribed covariance representation, not evidence of parameter savings or
 selected biological dimensionality.
 
+## Dogs
+
+Source: the repository copy `analysis/data/dogs.csv` (SHA-256
+`6990e9aa38751a0e19836bfdc3192579685de51d56fcda1dac3c2b8fe3fbecac`), made
+from the supplied local Santi extract and identified in the project record as
+the Swafford et al. (2023) Behaviour Data Commons extract, DOI
+`10.62291/UBOQ4994`.  The local extract contains 900
+complete repeated records: 100 `subject_id` values measured at each
+`year_in_study = 0, ..., 8`.  These are retained as records, not averaged to
+one row per dog.
+
+The four illustrative bounded composite scores are `score_trainability`,
+`score_chasing`, `score_excitability`, and
+`score_attachment_attention_seeking`.  Their exact-zero counts are 0, 25, 14,
+and 2 respectively.  They remain on their supplied score scale and are
+centred and scaled trait by trait; Gaussian use is an approximation for this
+teaching example, not a claim that bounded composites have an exact Gaussian
+sampling distribution.  The response selection avoids the much larger zero
+heaps in owner-directed aggression (820/900) and stranger-directed fear
+(723/900).
+
+`individual = subject_id`; `occasion = interaction(subject_id, year_in_study)`.
+The fixed mean design is `0 + trait + trait:year_in_study`: each score has its
+own intercept and linear time trend.  The rank-one-plus-diagonal B/W covariance
+model is the same matched ML Gaussian structure described above. In
+`glmmTMB`, the B diagonal is a `diag()` random-effect term; the equivalent W
+diagonal is trait-specific Gaussian dispersion (`dispformula = ~ 0 + trait`),
+combined with `rr(0 + trait | occasion, d = 1)`. Thus the fitted W covariance
+is \(\Lambda_W\Lambda_W^T+\mathrm{diag}(\sigma_t^2)\), the same marginal
+target as the `gllvmTMB` `latent(..., unique = TRUE)` term. It adjusts
+mean trajectories but is not a random-slope model and does not make a random
+cohort-sampling claim from this supplied extract.
+
 ## Interpretation boundary
 
-The output is a point-description of these two datasets.  Optimiser,
+The output is a point-description of these datasets.  Optimiser,
 gradient, Hessian, and boundary diagnostics accompany every fit, but they do
 not establish interval coverage or causal mechanisms.  The within-occasion
 matrix includes short-term state, unmeasured context, and measurement error.

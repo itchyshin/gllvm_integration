@@ -5,6 +5,7 @@
 # eligible for promotion by the caller.
 
 root <- normalizePath(getwd(), mustWork = TRUE)
+source(file.path(root, "analysis", "fit_provenance.R"))
 set.seed(20260906)
 source(file.path(root, "analysis", "01_freeze_data.R"))
 suppressPackageStartupMessages({ library(glmmTMB); library(gllvmTMB) })
@@ -22,6 +23,7 @@ form_gllvm <- value ~ 0 + trait + trait:Treatment + trait:Morph + trait:Tmean +
   latent(0 + trait | occasion, d = 1, unique = TRUE)
 
 capture <- function(label, expr) {
+  candidate <- begin_candidate(root, "charr", label)
   warns <- character(); t0 <- Sys.time()
   setTimeLimit(elapsed = 180, transient = TRUE)
   on.exit(setTimeLimit(cpu = Inf, elapsed = Inf, transient = FALSE), add = TRUE)
@@ -29,13 +31,14 @@ capture <- function(label, expr) {
     warning = function(w) { warns <<- c(warns, conditionMessage(w)); invokeRestart("muffleWarning") })
   elapsed <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
   if (inherits(obj, "error")) {
+    mark_candidate_failed(candidate, conditionMessage(obj))
     writeLines(c(paste("ERROR:", conditionMessage(obj)), unique(warns)), file.path(root, "analysis", "cache", paste0("charr_", label, "_failure.txt")))
     ans <- data.frame(candidate = label, status = "FAILED", seconds = elapsed, convergence = NA, pd_hessian = NA, gradient = NA, note = conditionMessage(obj))
     utils::write.table(ans, file.path(root, "analysis", "results", "charr_repair_progress.csv"), sep = ",", row.names = FALSE,
                        col.names = !file.exists(file.path(root, "analysis", "results", "charr_repair_progress.csv")), append = file.exists(file.path(root, "analysis", "results", "charr_repair_progress.csv")))
     return(ans)
   }
-  saveRDS(obj, file.path(root, "analysis", "cache", paste0("charr_", label, ".rds")))
+  mark_candidate_succeeded(candidate, obj)
   if (inherits(obj, "glmmTMB")) {
     grad <- tryCatch(max(abs(obj$obj$gr(obj$fit$par))), error = function(e) NA_real_)
     ans <- data.frame(candidate = label, status = "FITTED", seconds = elapsed,

@@ -6,7 +6,26 @@ title: "Framework: what exactly covaries?"
 **Question.** When two traits are measured within the same recorded period, do their deviations reflect stable differences among individuals, shared short-term variation, or both?
 :::
 
-For trait vector $\mathbf y_{ij}$, measured on individual $i$ at occasion $j$, a useful Gaussian starting point is
+## Read the notation before the equation
+
+The table is a translation key, not extra mathematics. In the examples, an
+individual is one red knot or one dog; an occasion is one recorded study
+period (year × replicate for red knots) or one annual score record (dogs).
+
+| Symbol | Read it as | Biological example |
+|---|---|---|
+| $i$, $j$ | individual and occasion | dog 18 in its third annual assessment |
+| $\mathbf y_{ij}$ | the vector of measured traits | that dog's trainability, chasing, excitability, and attachment scores |
+| $\mathbf X_{ij}\mathbf B$ | the part predicted by measured covariates | the expected score after allowing the score-specific linear year trend |
+| $\mathbf b_i$ | the individual's stable deviation from that expectation | a dog that is persistently more chase-prone than expected |
+| $\mathbf w_{ij}$ | the occasion-specific deviation | a particular year when that dog is more chase-prone than its own expected score |
+| $\boldsymbol\Sigma_B$, $\boldsymbol\Sigma_W$ | covariance matrices for stable between-individual (B) and within-individual/occasion (W) variation | the two matrices later displayed as B and W heatmaps |
+
+Here $\mathbf X_{ij}$ contains the measured predictors and $\mathbf B$ their trait-specific regression coefficients. Bold $\mathbf B$ is a coefficient matrix; the subscript B below labels the between-individual level. Bold symbols collect several values into vectors or matrices.
+
+$N(0, \boldsymbol\Sigma)$ means a normal distribution centred at zero with
+covariance matrix $\boldsymbol\Sigma$. With that translation key, a useful
+Gaussian starting point is
 
 $$
 \mathbf y_{ij} = \mathbf X_{ij}\mathbf B + \mathbf b_i + \mathbf w_{ij},
@@ -34,6 +53,10 @@ A correlation calculated after ignoring repeated measures mixes stable differenc
 The following deliberately constructed example has five individuals, each measured five times. Individuals with higher average values of trait A also have higher averages of trait B. Within each individual, however, higher-than-usual A accompanies lower-than-usual B. The two questions therefore have different answers.
 
 ![Three views of the same constructed dataset. The first shows repeated scores coloured by individual; the second shows the five individual means; the third removes each individual mean. Between-individual association is positive, while within-individual association is negative.](figures/two-level-teaching.png){#fig-two-level-teaching fig-alt="Three scatterplots show repeated scores, individual means and deviations from individual means. Means increase together; centred deviations run downwards. Colours identify five individuals."}
+
+::: {.figure-tools}
+[Open full-size figure](figures/two-level-teaching.png){target="_blank"} · [Download vector PDF](figures/two-level-teaching.pdf)
+:::
 
 These constructed observations teach the distinction; they are not evidence about animals or model performance. With finite or uneven replication, correlations of sample means and demeaned observations are not substitutes for estimating the two covariance matrices in a repeated-measures model.
 
@@ -85,26 +108,94 @@ ggsave("tutorial/figures/two-level-teaching.pdf", p, width = 10.8,
 
 [Download the complete figure script.](downloads/render_teaching_diagram.R)
 
+## Read a covariance matrix like a biological table
+
+The diagonal contains each trait's **variance**: how widely its values vary at
+this level. An off-diagonal cell contains **covariance**: whether two traits
+tend to deviate in the same direction (positive) or in opposite directions
+(negative). Covariance retains the traits' measurement units.
+
+A **correlation** divides covariance by the two standard deviations, placing
+it on a scale from $-1$ to $1$. For traits $a$ and $b$ at one chosen level,
+
+$$
+\rho_{ab}=\frac{\Sigma_{ab}}{\sqrt{\Sigma_{aa}\Sigma_{bb}}}.
+$$
+
+For example, variances of 4 and 9 and covariance of 3 give
+$\rho=3/\sqrt{4\times9}=0.5$. These are constructed numbers, simply to show
+the calculation. Apply it to B to describe differences among animals, and to W
+to describe deviations within an animal. Neither correlation establishes a
+causal effect of one trait on the other.
+
 ## A low-rank representation
 
-When many traits are measured, a covariance matrix can be represented as
+When many traits are measured, $\boldsymbol\Lambda$ is a table of trait
+loadings on shared axes and $\boldsymbol\Psi$ is the remaining trait-specific
+variance on its diagonal, with zero off-diagonal entries. A loading tells us how strongly a trait varies along an axis; it is not a correlation by itself. The superscript $\mathsf{T}$ means transpose: swap the rows and columns before multiplying. A covariance matrix can then be represented as
 
 $$
 \boldsymbol\Sigma = \boldsymbol\Lambda\boldsymbol\Lambda^\mathsf{T} + \boldsymbol\Psi,
 $$
 
-where $\boldsymbol\Lambda$ contains shared latent axes and $\boldsymbol\Psi$ retains trait-specific variance. The rank is the number of shared axes. A rank is a modelling choice, not a discovered number of biological mechanisms.
+The rank is the number of shared axes. A rank is a modelling choice, not a discovered number of biological mechanisms.
 
-For trait $t$, **communality** at one level is the fraction of its total variance represented by the shared part,
+For trait $t$, **communality** at one level is the fraction of its total variance represented by the shared part. The subscript `tt` selects trait $t$'s diagonal variance from a matrix:
 
 $$
 c_t^2 = \frac{\left[\boldsymbol\Lambda\boldsymbol\Lambda^\mathsf{T}\right]_{tt}}
 {\left[\boldsymbol\Sigma\right]_{tt}},
 \qquad
-\text{uniqueness}_t = 1-c_t^2.
+\text{unique variance fraction}_t = 1-c_t^2.
 $$
 
 It depends on the chosen level (B or W), rank, trait set and model specification. Consistent linear changes of a trait’s units leave this variance proportion unchanged; nonlinear transformations can change it. A high communality says the selected representation assigns a large share of a trait's fitted variance to its shared component; it does not establish a biological mechanism.
+
+## Repeatability and communality answer different questions
+
+**Repeatability** asks how much of a trait's total modelled variance lies between individuals:
+
+For one trait $t$, $\Sigma_{B,tt}$ and $\Sigma_{W,tt}$ are the diagonal
+entries (variances) for that trait in the B and W matrices. Thus the subscript
+`tt` means “this trait's own variance,” not a correlation with another trait.
+
+$$
+R_t = \frac{\Sigma_{B,tt}}{\Sigma_{B,tt}+\Sigma_{W,tt}}.
+$$
+
+Here the variances are conditional on the specified fixed effects. A high repeatability means stable individual differences account for a large share of the remaining variation. It does not say that those differences are shared with other traits.
+
+**Communality** asks how much variance at a particular level is shared with the measured trait set under the chosen latent representation. For example, the dog chasing score has repeatability about 0.73 but between-individual communality about 0.10: dogs differ persistently in chasing, while much of that stable variation is specific to chasing in this four-score, rank-one model. Conversely, a trait can have high communality at B even if B accounts for little of its total variance.
+
+Read both quantities with their denominator in mind. Repeatability partitions a trait's variance across levels; communality partitions its variance within one level. Their point estimates and uncertainty also depend on the response scale and model specification. The worked examples calculate both directly from the same covariance matrices.
+
+::: {.callout-tip}
+## Reader checkpoint: three related quantities, three questions
+
+- A **B correlation** asks whether dogs that are persistently high on one score
+  also tend to be persistently high on another score. A **W correlation** asks
+  whether a dog departs from its own expected scores on both traits together in a particular year.
+- **Repeatability** is about one score across B and W. For chasing, $R=0.728$
+  says that most fitted chasing variation is between dogs after the stated year
+  adjustment.
+- **B communality** is about one score within B. For the same chasing score,
+  $c_B^2=0.105$ says that only a small part of its between-dog variance belongs
+  to the selected shared rank-one pattern across the four scores.
+
+These statements can all be true at once. Before reading the dog results,
+identify the denominator: B plus W for repeatability; B alone for B
+communality; two traits at one level for a correlation.
+:::
+
+::: {.callout-tip}
+## Reader checkpoint: use the red-knot figure
+
+In the red-knot heatmaps, first choose B or W, then choose a pair of traits,
+and only then read a correlation. In the variance-share plot, choose one trait,
+then compare repeatability with B communality. This order prevents a strong B
+association from being mistaken for a within-occasion association, or for a
+trait's repeatability.
+:::
 
 ## Package translation
 

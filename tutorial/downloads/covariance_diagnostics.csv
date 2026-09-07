@@ -9,5 +9,5 @@
 "dogs","gllvmTMB","gllvmTMB_BFGS","W",0.254176582198869
 "charr","glmmTMB","glmmTMB_W_dispersion","B",0.034327867679144
 "charr","glmmTMB","glmmTMB_W_dispersion","W",0.176220753301042
-"charr","gllvmTMB","gllvmTMB_nlminb_multistart3","B",0.0343249814752206
-"charr","gllvmTMB","gllvmTMB_nlminb_multistart3","W",0.176221613916294
+"charr","gllvmTMB","gllvmTMB_nlminb_multistart3","B",0.0343257963463744
+"charr","gllvmTMB","gllvmTMB_nlminb_multistart3","W",0.176220714579708

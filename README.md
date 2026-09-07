@@ -4,6 +4,15 @@ A practical guide to separating associations between individuals from associatio
 
 The companion tutorial is a Quarto website in `tutorial/`. Its core examples use repeated red-knot and dog observations, with matched `glmmTMB` and `gllvmTMB` workflows. Additional lessons cover Arctic charr, censored house-sparrow latencies, and explicitly simulated random slopes and recovery.
 
+Use R with `glmmTMB`, `gllvmTMB`, `readxl`, `ggplot2`, `jsonlite` and `MASS` installed. The recorded versions are R 4.6.0, glmmTMB 1.1.14 and gllvmTMB 0.7.1; newer builds may differ. Installation guidance (run in R):
+
+```r
+install.packages(c("glmmTMB", "readxl", "ggplot2", "jsonlite", "MASS", "knitr", "rmarkdown", "pak"))
+pak::pak("itchyshin/gllvmTMB")
+```
+
+The development package may need the R compilation tools for your operating system. Install Quarto separately to render the website; its R-backed table chunks use knitr and rmarkdown. These rendering tools are not needed for the model fits. The website's Start page explains the learning routes and environment checks.
+
 From the repository root:
 
 ```sh
@@ -13,7 +22,14 @@ Rscript analysis/run_all.R
 # Reproduce the optional simulated reaction-norm lesson.
 Rscript analysis/extensions/random-slopes.R --mode=all
 
-# Build and preview the website from saved results.
+# Recreate every additional teaching and diagnostic figure with ggplot2.
+Rscript tutorial/figures/make-input-previews.R
+Rscript tutorial/figures/make-house-sparrow-latency-figure.R
+Rscript tutorial/figures/make-red-knot-variance-shares.R
+Rscript tutorial/make-marginal-diagnostics.R
+Rscript tools/render_teaching_diagram.R
+
+# Refresh downloadable artifacts, then build and preview the website.
 python3 tools/build_companion_bundle.py
 quarto render tutorial
 quarto preview tutorial

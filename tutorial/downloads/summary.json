@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-09-06 18:54:28 MDT",
+  "generated_at": "2026-09-06 20:06:33 MDT",
   "specification": "analysis/SPEC.md",
   "estimation": {
     "method": "ML",
@@ -18,6 +18,8 @@
       "raw_max_gradient": 0.003,
       "boundary_note": "near-zero covariance variance",
       "selected_attempt": "glmmTMB_ml",
+      "run_id": "20260906T200152.290915-94041",
+      "fit_md5": "a8f112be0b57586f7b44d8de98ed12db",
       "_row": "red_knots glmmTMB"
     },
     {
@@ -30,6 +32,8 @@
       "raw_max_gradient": 0.0008,
       "boundary_note": "near_zero_sd_B",
       "selected_attempt": "gllvmTMB_ml",
+      "run_id": "20260906T200152.290915-94041",
+      "fit_md5": "d4fb0713e141f2d5c265807cad731578",
       "_row": "red_knots gllvmTMB"
     },
     {
@@ -42,6 +46,8 @@
       "raw_max_gradient": 0.0016,
       "boundary_note": "none",
       "selected_attempt": "glmmTMB_W_dispersion_BFGS",
+      "run_id": "20260906T200152.290915-94041",
+      "fit_md5": "57085e081b830793f7bc34f7dee172cd",
       "_row": "dogs glmmTMB"
     },
     {
@@ -54,6 +60,8 @@
       "raw_max_gradient": 0.0054,
       "boundary_note": "none",
       "selected_attempt": "gllvmTMB_BFGS",
+      "run_id": "20260906T200152.290915-94041",
+      "fit_md5": "d675b807555df7a06e86dc805ca24d18",
       "_row": "dogs gllvmTMB"
     },
     {
@@ -66,6 +74,8 @@
       "raw_max_gradient": 0.0037,
       "boundary_note": "none",
       "selected_attempt": "glmmTMB_W_dispersion",
+      "run_id": "20260906T200152.290915-94041",
+      "fit_md5": "7e884db6d2f37caa9773da9bd3b4d115",
       "_row": "charr glmmTMB"
     },
     {
@@ -75,9 +85,11 @@
       "optimizer_code": null,
       "optimizer_converged": true,
       "pd_hessian": true,
-      "raw_max_gradient": 0.0098,
+      "raw_max_gradient": 0.0038,
       "boundary_note": "none",
       "selected_attempt": "gllvmTMB_nlminb_multistart3",
+      "run_id": "20260906T200152.290915-94041",
+      "fit_md5": "eb610a59d1d862edc6ae08cf0eb05241",
       "_row": "charr gllvmTMB"
     }
   ],
@@ -210,8 +222,8 @@
       "gllvmTMB_logLik": -7861.6014,
       "glmmTMB_objective": 7861.6014,
       "gllvmTMB_objective": 7861.6014,
-      "max_abs_covariance_difference_B": 4.071e-06,
-      "max_abs_covariance_difference_W": 3.905e-06
+      "max_abs_covariance_difference_B": 3.7637e-06,
+      "max_abs_covariance_difference_W": 2.8415e-06
     }
   ],
   "note": "Acceptance requires optimizer convergence, a positive-definite Hessian, and raw maximum gradient <= 0.01. Results marked accepted=false are retained descriptive attempts, not accepted paired evidence."

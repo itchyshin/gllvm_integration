@@ -16,7 +16,8 @@ for (d in c(out_analysis, out_fig, out_download)) dir.create(d, recursive = TRUE
 
 `%||%` <- function(x, y) if (is.null(x)) y else x
 require_namespace <- function(x) if (!requireNamespace(x, quietly = TRUE)) stop("Need package: ", x)
-require_namespace("glmmTMB"); require_namespace("gllvmTMB"); require_namespace("MASS")
+require_namespace("glmmTMB"); require_namespace("gllvmTMB"); require_namespace("MASS"); require_namespace("ggplot2")
+suppressPackageStartupMessages(library(ggplot2))
 
 Sigma_uni <- matrix(c(0.70^2, -0.45 * 0.70 * 0.30,
                       -0.45 * 0.70 * 0.30, 0.30^2), 2, 2,
@@ -55,28 +56,39 @@ reaction_norm_rows <- function(fit, d) {
   g
 }
 
-save_base_plot <- function(expr, path, width = 1000, height = 700) {
-  grDevices::png(path, width = width, height = height, res = 130)
-  on.exit(grDevices::dev.off(), add = TRUE); force(expr)
+# The same ggplot2 objects can be restyled and saved at publication resolution.
+save_teaching_plot <- function(p, path, width = 8, height = 5.5) {
+  p <- p + theme_minimal(base_size = 12) +
+    theme(panel.grid.minor = element_blank(), legend.position = "bottom",
+          plot.title = element_text(face = "bold"))
+  ggsave(path, p, width = width, height = height, dpi = 180)
+  ggsave(sub("\\.png$", ".pdf", path), p, width = width, height = height)
 }
 
-plot_univariate <- function(d, lines, path) save_base_plot({
+plot_univariate <- function(d, lines, path) {
   ids <- levels(d$individual); keep <- ids[seq_len(min(12L, length(ids)))]
-  cols <- grDevices::hcl.colors(length(keep), "Dark 3")
-  plot(range(d$temp_c), range(d$value), type = "n", xlab = "Temperature relative to reference", ylab = "Behaviour", main = "Observed and fitted individual reaction norms")
-  for (k in seq_along(keep)) {
-    z <- d[d$individual == keep[k], ]; points(z$temp_c, z$value, col = cols[k], pch = 16)
-    q <- lines[lines$individual == keep[k], ]; lines(q$temp_c, q$prediction, col = cols[k], lwd = 2)
-  }
-  abline(v = 0, lty = 2, col = "grey40")
-}, path)
+  # Small multiples let readers follow one animal without relying on 12 colours.
+  p <- ggplot(d[d$individual %in% keep, ], aes(temp_c, value)) +
+    geom_vline(xintercept = 0, linetype = "dashed", colour = "grey55") +
+    geom_point(colour = "#0072B2", alpha = .7, size = 1.5) +
+    geom_line(data = lines[lines$individual %in% keep, ],
+              aes(y = prediction, group = individual), colour = "#D55E00", linewidth = .8) +
+    facet_wrap(~individual, ncol = 4, labeller = label_both) +
+    labs(x = "Temperature relative to reference", y = "Behaviour",
+         title = "Each animal has its own reaction norm",
+         subtitle = "Points: simulated observations; lines: fitted individual responses")
+  save_teaching_plot(p, path, width = 9, height = 6.5)
+}
 
-plot_repeatability <- function(tab, path) save_base_plot({
-  plot(tab$temp_c, tab$repeatability, type = "l", ylim = c(0, 1), lwd = 3,
-       col = "#0072B2", xlab = "Temperature relative to reference", ylab = "Pointwise repeatability",
-       main = "Repeatability changes with temperature")
-  abline(v = 0, lty = 2, col = "grey40")
-}, path)
+plot_repeatability <- function(tab, path) {
+  p <- ggplot(tab, aes(temp_c, repeatability)) +
+    geom_vline(xintercept = 0, linetype = "dashed", colour = "grey55") +
+    geom_line(colour = "#0072B2", linewidth = 1.2) +
+    scale_y_continuous(limits = c(0, 1)) +
+    labs(x = "Temperature relative to reference", y = "Pointwise repeatability",
+         title = "Repeatability changes with temperature")
+  save_teaching_plot(p, path)
+}
 
 run_univariate <- function() {
   d <- make_univariate(); started <- proc.time()[["elapsed"]]; fit <- fit_univariate(d)
@@ -140,12 +152,46 @@ multivariate_curves <- function(Sb, Sw, traits, x = seq(-1.25, 1.25, length.out 
   do.call(rbind, out)
 }
 
-plot_multivariate <- function(tab, path) save_base_plot({
-  cols <- c("#0072B2", "#D55E00", "#009E73")
-  plot(range(tab$temp_c), c(0, 1), type = "n", xlab = "Temperature relative to reference", ylab = "Pointwise repeatability", main = "Three traits: repeatability is temperature-specific")
-  for (k in seq_along(unique(tab$trait))) { q <- tab[tab$trait == unique(tab$trait)[k], ]; lines(q$temp_c, q$repeatability, col = cols[k], lwd = 3) }
-  legend("bottomright", legend = unique(tab$trait), col = cols, lwd = 3, bty = "n")
-}, path)
+plot_multivariate <- function(tab, path) {
+  p <- ggplot(tab, aes(temp_c, repeatability, colour = trait, linetype = trait)) +
+    geom_vline(xintercept = 0, linetype = "dashed", colour = "grey70") +
+    geom_line(linewidth = 1.2) + scale_y_continuous(limits = c(0, 1)) +
+    scale_colour_manual(values = c(activity = "#009E73", boldness = "#0072B2", exploration = "#D55E00")) +
+    labs(x = "Temperature relative to reference", y = "Pointwise repeatability",
+         colour = "Trait", linetype = "Trait",
+         title = "Three traits, three temperature-dependent patterns")
+  save_teaching_plot(p, path)
+}
+
+plot_covariance <- function(tab, path) {
+  p <- ggplot(tab[tab$trait == "boldness", ], aes(temp_c, cov_boldness_exploration)) +
+    geom_hline(yintercept = 0, linetype = "dashed", colour = "grey60") +
+    geom_vline(xintercept = 0, linetype = "dashed", colour = "grey60") +
+    geom_line(colour = "#009E73", linewidth = 1.2) +
+    labs(x = "Temperature relative to reference", y = "Among-individual covariance",
+         title = "Boldness and exploration can covary differently",
+         subtitle = "The fitted association depends on the temperature at which it is evaluated")
+  save_teaching_plot(p, path)
+}
+
+plot_recovery <- function(ans, path) {
+  ans$design <- interaction(ans$n_ind, ans$n_rep, sep = " / ")
+  shown <- ans[is.finite(ans$correlation), ]
+  shown$fit_status <- ifelse(shown$status == "ok", "Converged", "Numerical warning")
+  p <- ggplot(shown, aes(design, correlation)) +
+    geom_hline(yintercept = -.45, linetype = "dashed", colour = "#D55E00", linewidth = .8) +
+    geom_boxplot(outlier.shape = NA, fill = "#e2eef4", width = .55) +
+    geom_point(aes(colour = fit_status, shape = fit_status), size = 2.2,
+               position = position_jitter(width = .1, height = 0, seed = 27)) +
+    scale_colour_manual(values = c(Converged = "#0072B2", `Numerical warning` = "#CC3311")) +
+    scale_shape_manual(values = c(Converged = 16, `Numerical warning` = 4)) +
+    scale_y_continuous(limits = c(-1, 1)) +
+    labs(x = "Individuals / repeats", y = "Estimated intercept-slope correlation",
+         colour = "Fit status", shape = "Fit status",
+         title = "Small samples can give very different correlations",
+         subtitle = "Twelve seeds per design; dashed line: generating correlation (-0.45)")
+  save_teaching_plot(p, path, width = 8.5)
+}
 
 run_multivariate <- function() {
   x <- make_multivariate(); started <- proc.time()[["elapsed"]]; fit <- fit_multivariate(x$data); elapsed <- proc.time()[["elapsed"]] - started
@@ -159,14 +205,7 @@ run_multivariate <- function() {
   utils::write.csv(Sb, file.path(out_analysis, "multivariate-unit-slope-covariance.csv"))
   utils::write.csv(Sw, file.path(out_analysis, "multivariate-session-covariance.csv"))
   plot_multivariate(tab, file.path(out_fig, "multivariate-repeatability.png"))
-  save_base_plot({
-    q <- tab[tab$trait == "boldness", ]
-    plot(q$temp_c, q$cov_boldness_exploration, type = "l", lwd = 3,
-         col = "#009E73", xlab = "Temperature relative to reference",
-         ylab = "Among-individual covariance",
-         main = "Boldness and exploration: covariance changes with temperature")
-    abline(h = 0, v = 0, lty = 2, col = "grey60")
-  }, file.path(out_fig, "multivariate-covariance.png"))
+  plot_covariance(tab, file.path(out_fig, "multivariate-covariance.png"))
   elapsed
 }
 
@@ -186,16 +225,7 @@ run_recovery <- function() {
   grid <- expand.grid(n_ind = c(18L, 54L), n_rep = c(3L, 9L), seed = 1:12, KEEP.OUT.ATTRS = FALSE)
   ans <- do.call(rbind, Map(recovery_one, grid$n_ind, grid$n_rep, 10100L + grid$seed + 100L * grid$n_ind + 10L * grid$n_rep))
   utils::write.csv(ans, file.path(out_analysis, "recovery-grid.csv"), row.names = FALSE)
-  save_base_plot({
-    groups <- interaction(ans$n_ind, ans$n_rep, sep = " / ")
-    boxplot(correlation ~ groups, data = ans, ylim = c(-1, 1), ylab = "Estimated intercept-slope correlation", xlab = "Individuals / repeats", main = "Twelve simulated seeds per design cell")
-    warning <- ans$status != "ok" & is.finite(ans$correlation)
-    points(as.integer(groups)[warning], ans$correlation[warning],
-           pch = 4, col = "#CC3311", cex = 1.5, lwd = 2)
-    abline(h = -0.45, lty = 2, col = "#D55E00", lwd = 2)
-    legend("topright", legend = "Fit with numerical warning", pch = 4,
-           col = "#CC3311", bty = "n")
-  }, file.path(out_fig, "recovery-grid.png"))
+  plot_recovery(ans, file.path(out_fig, "recovery-grid.png"))
 }
 
 u <- run_univariate()

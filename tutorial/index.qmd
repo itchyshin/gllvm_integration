@@ -7,6 +7,8 @@ subtitle: "A route from a biological question to interpreting multivariate behav
 **The biological question.** When animals are repeatedly measured on several behaviours, which tendencies belong to stable differences among individuals, and which are only co-fluctuations within an individual over time? This tutorial develops that question before it develops software.
 :::
 
+**Democratizing complex analysis for everybody.** The aim is to make each biological question, modelling choice and plotted result understandable and reproducible with open R code.
+
 This tutorial works with repeated behavioural data. It uses red knots and dogs for paired Gaussian analyses, Arctic charr as a transparent companion case, and house sparrows for an observation process where censoring and suitability matter. The paired lessons compare equivalent analysis designs in `glmmTMB` and `gllvmTMB`; they do not treat one package's result as a second independent experiment.
 
 ## Choose a route
@@ -15,7 +17,7 @@ This tutorial works with repeated behavioural data. It uses red knots and dogs f
 
 ::: {.cell}
 **Minimum learning path**  
-Read [Framework](framework.html), [Prepare data](preparation.html), [Red knots](red-knots.html), [Dogs](dogs.html), then [Diagnostics](diagnostics.html). You will learn what covariance answers, how to hold a comparison steady, and how to assess the evidence.
+Read [Framework](framework.html), [Prepare data](preparation.html), [Red knots](red-knots.html), [Dogs](dogs.html), then [Diagnostics](diagnostics.html), in that order. This is the complete practical route: first name the biological level, then prepare one shared data set, inspect two worked examples, and finally decide what their point estimates can support. You can follow it without fitting a model; run the displayed code only after the interpretation makes sense.
 :::
 
 ::: {.cell}
@@ -31,13 +33,13 @@ Read all chapters and use [Report & reproduce](report-reproduce.html) to rerun t
 
 ## Before you start
 
-You should be comfortable with R data frames, a univariate mixed model, and the distinction between a variance and a correlation. The [framework](framework.html) introduces the multivariate quantities before any package syntax. For the core lessons, allow time to inspect the data and interpret the figures, not only to run the models.
+You should be comfortable with R data frames, a univariate mixed model, and the distinction between a variance and a correlation. The [framework](framework.html) explains the notation alongside biological examples, and introduces the multivariate quantities before any package syntax. For the core lessons, allow time to inspect the data and interpret the figures, not only to run the models.
 
 The recorded environment is R 4.6.0, glmmTMB 1.1.14 and gllvmTMB 0.7.1. Install the supporting packages from CRAN and follow the [gllvmTMB source repository](https://github.com/itchyshin/gllvmTMB) for its development build:
 
 ```r
 # Installation instructions; not re-executed as part of the retained analyses.
-install.packages(c("glmmTMB", "readxl", "ggplot2", "jsonlite", "MASS", "pak"))
+install.packages(c("glmmTMB", "readxl", "ggplot2", "jsonlite", "MASS", "knitr", "rmarkdown", "pak"))
 pak::pak("itchyshin/gllvmTMB")
 sapply(c("glmmTMB", "gllvmTMB", "readxl", "ggplot2"),
        function(p) as.character(packageVersion(p)))
@@ -59,6 +61,11 @@ Empirical numerical results and figures come from saved analysis outputs. The si
 
 ## Lessons
 
+There are eleven teaching chapters, using four real datasets. Red knots, dogs
+and charr demonstrate paired fits; house sparrows demonstrate when the proposed
+Gaussian workflow is unsuitable. The final chapter alone contains the fitted
+simulations and recovery exercise.
+
 1. **Start** — this page: choose a learning path and state the question.
 2. [**Framework**](framework.html) — translate repeated traits into covariance components.
 3. [**Prepare data**](preparation.html) — set the analysis dataset and comparison plan.
@@ -67,9 +74,9 @@ Empirical numerical results and figures come from saved analysis outputs. The si
 6. [**Diagnostics and uncertainty**](diagnostics.html) — decide what a fit can support.
 7. [**Arctic charr**](charr.html) — a companion analysis with matched estimates and an explicitly documented composite identity.
 8. [**House sparrows**](house-sparrows.html) — censoring, an upper bound of 3600, and suitability before Gaussian convenience.
-9. [**Random slopes**](random-slopes.html) — an advanced simulated extension.
-10. [**Model complexity**](complexity.html) — choose ranks without confusing fit with insight.
-11. [**Report and reproduce**](report-reproduce.html) — preserve a result someone else can audit.
+9. [**Model complexity**](complexity.html) — choose ranks without confusing fit with insight.
+10. [**Report and reproduce**](report-reproduce.html) — preserve a result someone else can audit.
+11. [**Final lesson: simulated random slopes and recovery**](random-slopes.html) — a univariate reaction norm, a multivariate extension, and a small recovery illustration.
 
 ::: {.nav-footer}
 Next: [Framework — what exactly covaries?](framework.html)

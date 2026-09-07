@@ -3,6 +3,7 @@
 # Execute the frozen, matched two-level Gaussian covariance examples.
 
 root <- normalizePath(getwd(), mustWork = TRUE)
+source(file.path(root, "analysis", "fit_provenance.R"))
 source(file.path(root, "analysis", "01_freeze_data.R"))
 dir.create(file.path(root, "analysis", "cache"), recursive = TRUE, showWarnings = FALSE)
 dir.create(file.path(root, "analysis", "results"), recursive = TRUE, showWarnings = FALSE)
@@ -35,7 +36,8 @@ fit_attempts <- data.frame(
   stringsAsFactors = FALSE
 )
 
-capture_fit <- function(dataset, engine, expression) {
+capture_fit <- function(dataset, engine, candidate_label, expression) {
+  candidate <- begin_candidate(root, dataset, candidate_label)
   warnings <- character()
   started <- Sys.time()
   fit <- withCallingHandlers(
@@ -56,12 +58,13 @@ capture_fit <- function(dataset, engine, expression) {
     stringsAsFactors = FALSE
   ))
   if (failed) {
+    mark_candidate_failed(candidate, error_text)
     writeLines(c(paste("ERROR:", error_text), unique(warnings)),
                file.path(root, "analysis", "cache", paste0(dataset, "_", engine, "_failure.txt")))
-    return(NULL)
+    return(list(fit = NULL, candidate = candidate))
   }
   attr(fit, "captured_warnings") <- unique(warnings)
-  fit
+  list(fit = fit, candidate = candidate)
 }
 
 matrix_rows <- function(mat, dataset, engine, tier, part) {
@@ -154,7 +157,7 @@ fit_one_dataset <- function(dataset, wide, traits, fixed_rhs) {
       optArgs = list(method = "BFGS"),
       optCtrl = list(maxit = 3000, reltol = 1e-10))
   } else glmmTMB::glmmTMBControl(optCtrl = list(iter.max = 1500, eval.max = 2000))
-  glmm_fit <- capture_fit(dataset, "glmmTMB", glmmTMB::glmmTMB(
+  glmm_attempt <- capture_fit(dataset, "glmmTMB", "glmmTMB_ml", glmmTMB::glmmTMB(
     stats::as.formula(formula_text), data = long, family = gaussian(),
     dispformula = ~ 0,
     control = glmm_control
@@ -165,7 +168,7 @@ fit_one_dataset <- function(dataset, wide, traits, fixed_rhs) {
     " + latent(0 + trait | individual, d = 1, unique = TRUE)",
     " + latent(0 + trait | occasion, d = 1, unique = TRUE)"
   ))
-  gllvm_fit <- capture_fit(dataset, "gllvmTMB", gllvmTMB::gllvmTMB(
+  gllvm_attempt <- capture_fit(dataset, "gllvmTMB", "gllvmTMB_ml", gllvmTMB::gllvmTMB(
     gllvm_formula, data = long, trait = "trait", unit = "individual", unit_obs = "occasion",
     family = gaussian(), REML = FALSE,
     control = gllvmTMB::gllvmTMBcontrol(
@@ -175,10 +178,11 @@ fit_one_dataset <- function(dataset, wide, traits, fixed_rhs) {
     )
   ))
 
-  saveRDS(list(data = long, formula = formula_text, fit = glmm_fit),
-          file.path(root, "analysis", "cache", paste0(dataset, "_glmmTMB_ml.rds")))
-  saveRDS(list(data = long, formula = gllvm_formula, fit = gllvm_fit),
-          file.path(root, "analysis", "cache", paste0(dataset, "_gllvmTMB_ml.rds")))
+  glmm_fit <- glmm_attempt$fit; gllvm_fit <- gllvm_attempt$fit
+  if (!is.null(glmm_fit)) mark_candidate_succeeded(glmm_attempt$candidate,
+    list(data = long, formula = formula_text, fit = glmm_fit))
+  if (!is.null(gllvm_fit)) mark_candidate_succeeded(gllvm_attempt$candidate,
+    list(data = long, formula = gllvm_formula, fit = gllvm_fit))
 
   list(glmmTMB = glmm_fit, gllvmTMB = gllvm_fit)
 }

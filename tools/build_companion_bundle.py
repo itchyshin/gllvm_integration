@@ -2,8 +2,22 @@
 """Build the local reproducibility download; deliberately excludes manuscript/cache."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
+from shutil import copy2
 ROOT = Path(__file__).resolve().parents[1]
 output = ROOT / 'tutorial/downloads/reproduction.zip'
+
+# A reader rerun must refresh the files the pages actually display. Keep this
+# explicit allowlist separate from manuscript sources and fitted-object caches.
+downloads = output.parent
+downloads.mkdir(parents=True, exist_ok=True)
+sources = list((ROOT / 'analysis').glob('*.R')) + [ROOT / 'analysis/SPEC.md']
+sources += [p for p in (ROOT / 'analysis/results').iterdir()
+            if p.is_file() and p.suffix.lower() in {'.csv', '.json', '.md', '.txt', '.png', '.pdf'}]
+sources += list((ROOT / 'tutorial/figures').glob('*.R'))
+sources += [ROOT / 'tutorial/make-marginal-diagnostics.R', ROOT / 'tools/render_teaching_diagram.R']
+for source in sources:
+    copy2(source, downloads / source.name)
+
 files = []
 for folder in ('analysis', 'tutorial', 'tools'):
     for path in (ROOT / folder).rglob('*'):

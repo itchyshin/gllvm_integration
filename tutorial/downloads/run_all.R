@@ -4,6 +4,25 @@
 # artifacts.  It retains, rather than overwrites, selected and failed repair
 # receipts under analysis/cache and analysis/results.
 root <- normalizePath(getwd(), mustWork = TRUE)
+source(file.path(root, "analysis", "fit_provenance.R"))
+run_id <- candidate_run_id()
+Sys.setenv(GLLVM_ANALYSIS_RUN_ID = run_id)
+atomic_save_rds(list(schema_version = 1L, run_id = run_id,
+                     started_at = format(Sys.time(), tz = "UTC", usetz = TRUE)),
+                file.path(root, "analysis", "cache", "current_run.rds"))
+
+# Invalidate every candidate before the first fit.  If this run stops early,
+# finalization sees a missing/currently-running receipt instead of prior-run RDS.
+all_candidates <- list(
+  red_knots = c("glmmTMB_ml", "gllvmTMB_ml"),
+  charr = c("glmmTMB_ml", "gllvmTMB_ml", "gllvmTMB_BFGS", "glmmTMB_residual_start",
+            "glmmTMB_nlminb_from_bfgs", "gllvmTMB_nlminb_multistart3",
+            "glmmTMB_W_dispersion", "glmmTMB_W_dispersion_BFGS"),
+  dogs = c("glmmTMB_ml", "gllvmTMB_ml", "glmmTMB_residual_start", "gllvmTMB_BFGS",
+           "glmmTMB_from_gllvm_theta", "glmmTMB_W_dispersion", "glmmTMB_W_dispersion_BFGS")
+)
+for (dataset in names(all_candidates)) for (candidate in all_candidates[[dataset]])
+  begin_candidate(root, dataset, candidate)
 scripts <- c(
   "01_freeze_data.R",
   "02_fit_paired_models.R",
