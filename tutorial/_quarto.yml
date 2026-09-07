@@ -13,7 +13,7 @@ project:
 
 website:
   title: "Behavioural syndromes"
-  site-url: ""
+  site-url: "https://itchyshin.github.io/gllvm_integration/"
   navbar:
     background: "#173f5f"
     foreground: "#ffffff"
