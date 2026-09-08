@@ -74,6 +74,14 @@ ssh "$host" "$remote_command" <<'REMOTE'
 set -euo pipefail
 root="$1"; campaign="$2"
 cd "$root"
+Rscript - <<'RUNTIME'
+root <- normalizePath(getwd(), mustWork = TRUE)
+source(file.path(root, "analysis", "bootstrap_helpers.R"))
+source(file.path(root, "analysis", "23_campaign_common.R"))
+frozen <- campaign_load_frozen(root)
+runtime <- campaign_check_runtime(root, frozen, c("R", "glmmTMB", "gllvmTMB"))
+cat("CAMPAIGN_RUNTIME_PASS ", paste(names(runtime), runtime, sep = "=", collapse = " "), "\n", sep = "")
+RUNTIME
 export OPENBLAS_NUM_THREADS=1
 export OMP_NUM_THREADS=1
 base="analysis/results/bootstrap/${campaign}"

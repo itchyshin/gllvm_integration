@@ -8,17 +8,34 @@ inputs no longer match that record. If a correction changes a frozen source,
 the pilot must be rerun and its new manifest reviewed before this framework can
 be used.
 
+Before any remote directory or worker is created, the launcher verifies the
+runtime contract. R 4.6.0 and `glmmTMB` 1.1.14 come from the frozen pilot
+manifest. `gllvmTMB` 0.7.1 comes from the separately retained
+`analysis/results/software_versions.txt`, whose SHA-256 and parsed value are
+bound by the campaign-specific
+`analysis/results/bootstrap/campaign-runtime-contract-20260907.json` lock.
+The timing smoke did not write a software manifest, so this is deliberately
+not represented as pilot evidence.
+Every canonical shard checkpoint retains its checked runtime receipt. Resume
+and both aggregators independently require that receipt to match the same
+contract, so a later matching aggregator cannot conceal a shard produced under
+another covariance parameterisation. The primary aggregate also carries its R
+and `glmmTMB` receipt into `glmm_provenance.csv`; the paired phase validates it
+before it uses the primary target grids.
+
 The fixed design has 2,000 nominal generated data sets for each example. Every
 primary and retry attempt remains in its shard ledger. At most one acceptable
 fit is selected for each nominal data set. Each nominal draw also has a retained
 simulator receipt: its frozen seed, response-vector SHA-256 digest, fresh B/W
 variation and finite-draw covariance diagnostics. The diagnostics are not a
 refit-selection rule. The canonical shard state is an atomically replaced RDS
-checkpoint; CSV ledgers are regenerated from it, so an interrupted receipt
-write cannot create duplicate nominal attempts on resume.
+checkpoint, including the runtime receipt; CSV ledgers are regenerated from it,
+so an interrupted receipt write cannot create duplicate nominal attempts on
+resume.
 
-The aggregator independently checks the exact reconstructed seed table and
-1:2,000 non-overlapping coverage, then recomputes eligibility from raw
+The aggregator independently checks the exact reconstructed seed table,
+checkpoint runtime receipts and 1:2,000 non-overlapping coverage, then
+recomputes eligibility from raw
 convergence, finite-objective, gradient, structural-matrix, target-grid and
 simulator receipts. It writes a fresh, immutable aggregation outcome directory
 and a provenance receipt binding the selected target and simulator ledgers to

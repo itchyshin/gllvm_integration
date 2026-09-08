@@ -19,6 +19,8 @@ if ("--dry-run" %in% parsed$flags) {
 }
 campaign_require_fresh_output_dir(output_dir, "primary aggregation")
 frozen <- campaign_load_frozen(root)
+runtime <- campaign_check_runtime(root, frozen, c("R", "glmmTMB"))
+campaign_check_shard_runtimes(shards, runtime)
 campaign_check_frozen_hashes(root, frozen)
 read_required <- function(name) {
   paths <- file.path(shards, name)
@@ -120,6 +122,8 @@ provenance <- data.frame(
   frozen_seed_table_sha256 = campaign_sha256(file.path(campaign_pilot_dir(root), "frozen_dataset_replicate_seeds.csv")),
   accepted_targets_sha256 = campaign_sha256(file.path(output_dir, "accepted_targets.csv")),
   simulator_receipts_sha256 = campaign_sha256(file.path(output_dir, "simulator_receipts.csv")),
+  runtime_R = unname(runtime[["R"]]),
+  runtime_glmmTMB = unname(runtime[["glmmTMB"]]),
   stringsAsFactors = FALSE
 )
 campaign_atomic_csv(provenance, file.path(output_dir, "glmm_provenance.csv"))

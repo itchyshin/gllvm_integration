@@ -16,6 +16,18 @@ structure, seeds, point-fit hashes and target definitions. The campaign targets
 total B/W covariance and correlation, repeatability, B/W communality, and
 within-replicate B-minus-W correlation contrasts.
 
+The campaign additionally fixes its executable runtime before fitting. R 4.6.0
+and `glmmTMB` 1.1.14 are read from the frozen pilot manifest. `gllvmTMB` 0.7.1
+is read from the separately retained `analysis/results/software_versions.txt`,
+whose SHA-256 and parsed version are bound by the campaign-specific
+`analysis/results/bootstrap/campaign-runtime-contract-20260907.json` lock.
+The paired timing smoke did not create a software manifest. The remote launcher
+refuses a mismatch before it creates output or workers; each shard checkpoint
+records the checked versions, and resume and aggregation independently require
+the same receipt. The primary aggregate transfers its checked R and `glmmTMB`
+versions with the target-grid provenance; the paired phase rejects a tampered
+or incompatible primary runtime before it refits a data set.
+
 ## 3. Bounded evidence already earned
 
 The repaired pilot attempted 20 nominal generated data sets for each example.
@@ -56,9 +68,10 @@ bootstrap structural extractor regression: PASS
 
 The framework regression includes interrupted-CSV resume recovery, frozen RNG
 identity, nominal-order preservation across failed attempts, unavailable
-Hessian handling, stale-output refusal, missing pair/attempt rejection and a
-synthetic accepted paired target-grid reconstruction. It does not fit a
-campaign model or contact Totoro.
+Hessian handling, stale-output refusal, missing pair/attempt rejection,
+runtime-version mismatch, missing-checkpoint rejection and tampered
+primary-runtime provenance rejection, and a synthetic accepted paired
+target-grid reconstruction. It does not fit a campaign model or contact Totoro.
 
 ## 6. Independent review
 

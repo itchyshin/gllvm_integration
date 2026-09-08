@@ -57,6 +57,130 @@ campaign_load_frozen <- function(root = campaign_root(), pilot_dir = campaign_pi
   list(manifest = manifest, seeds = seeds)
 }
 
+# The primary pilot fixes the R and glmmTMB versions that define the Gaussian
+# dispersion convention used for the dog W diagonal. The gllvmTMB timing smoke
+# did not write a manifest, so an adjacent retained campaign lock binds the
+# separately recorded version file without misrepresenting it as pilot evidence.
+campaign_validate_gllvm_runtime_record <- function(record_path, lock) {
+  required <- c("gllvmTMB", "software_versions_sha256")
+  if (!is.list(lock) || !all(required %in% names(lock))) {
+    stop("Paired-engine runtime lock is malformed.", call. = FALSE)
+  }
+  expected_hash <- as.character(lock$software_versions_sha256)
+  expected_version <- as.character(lock$gllvmTMB)
+  if (length(expected_hash) != 1L || !grepl("^[0-9a-f]{64}$", expected_hash) ||
+      length(expected_version) != 1L || !grepl("^[0-9]+(\\.[0-9]+)+$", expected_version)) {
+    stop("Paired-engine runtime lock has malformed values.", call. = FALSE)
+  }
+  if (!file.exists(record_path)) stop("Missing paired-engine version record: ", record_path, call. = FALSE)
+  if (!identical(campaign_sha256(record_path), expected_hash)) {
+    stop("Paired-engine version record checksum does not match the retained runtime lock.", call. = FALSE)
+  }
+  lines <- readLines(record_path, warn = FALSE)
+  gllvm_line <- grep("^gllvmTMB[[:space:]]+", lines, value = TRUE)
+  if (length(gllvm_line) != 1L) stop("Paired-engine version record lacks one gllvmTMB entry.", call. = FALSE)
+  observed_version <- sub("^gllvmTMB[[:space:]]+([^[:space:]]+)[[:space:]]*$", "\\1", gllvm_line)
+  if (!identical(observed_version, expected_version)) {
+    stop("Paired-engine version record disagrees with the retained runtime lock.", call. = FALSE)
+  }
+  observed_version
+}
+
+campaign_paired_runtime_lock <- function(root = campaign_root()) {
+  if (!requireNamespace("jsonlite", quietly = TRUE)) stop("jsonlite is required.", call. = FALSE)
+  lock_path <- file.path(root, "analysis", "results", "bootstrap", "campaign-runtime-contract-20260907.json")
+  if (!file.exists(lock_path)) stop("Missing retained paired-engine runtime lock: ", lock_path, call. = FALSE)
+  lock <- jsonlite::read_json(lock_path, simplifyVector = TRUE)
+  required <- c("record_type", "gllvmTMB", "software_versions_path", "software_versions_sha256")
+  if (!all(required %in% names(lock)) || !identical(as.character(lock$record_type), "paired_concordance_runtime")) {
+    stop("Retained paired-engine runtime lock is malformed.", call. = FALSE)
+  }
+  record_path <- file.path(root, as.character(lock$software_versions_path))
+  lock$gllvmTMB <- campaign_validate_gllvm_runtime_record(record_path, lock)
+  lock
+}
+
+campaign_runtime_contract <- function(root = campaign_root(), frozen = campaign_load_frozen(root)) {
+  software <- frozen$manifest$software
+  required <- c("R", "glmmTMB")
+  if (!all(required %in% names(software))) {
+    stop("Frozen pilot manifest lacks required software fields: ", paste(setdiff(required, names(software)), collapse = ", "), call. = FALSE)
+  }
+  r_version <- sub("^R version ([0-9.]+).*$", "\\1", as.character(software$R))
+  glmm_version <- as.character(software$glmmTMB)
+  if (!grepl("^[0-9]+(\\.[0-9]+)+$", r_version) || !grepl("^[0-9]+(\\.[0-9]+)+$", glmm_version)) {
+    stop("Frozen pilot software versions are malformed.", call. = FALSE)
+  }
+  gllvm_version <- campaign_paired_runtime_lock(root)$gllvmTMB
+  c(R = r_version, glmmTMB = glmm_version, gllvmTMB = gllvm_version)
+}
+
+campaign_observed_runtime <- function(components = c("R", "glmmTMB", "gllvmTMB")) {
+  allowed <- c("R", "glmmTMB", "gllvmTMB")
+  if (!length(components) || any(!components %in% allowed)) stop("Unknown campaign runtime component.", call. = FALSE)
+  values <- c(R = as.character(getRversion()))
+  for (package in setdiff(components, "R")) {
+    if (!requireNamespace(package, quietly = TRUE)) stop("Required campaign package is unavailable: ", package, call. = FALSE)
+    values[[package]] <- as.character(utils::packageVersion(package))
+  }
+  values[components]
+}
+
+campaign_validate_runtime <- function(contract, observed) {
+  contract_names <- names(contract); observed_names <- names(observed)
+  contract <- stats::setNames(as.character(contract), contract_names)
+  observed <- stats::setNames(as.character(observed), observed_names)
+  if (is.null(names(contract)) || is.null(names(observed)) || any(!nzchar(names(contract))) || any(!nzchar(names(observed))) ||
+      anyDuplicated(names(contract)) || anyDuplicated(names(observed))) {
+    stop("Campaign runtime contract must be a uniquely named vector.", call. = FALSE)
+  }
+  missing <- setdiff(names(contract), names(observed))
+  if (length(missing)) stop("Campaign runtime observation lacks: ", paste(missing, collapse = ", "), call. = FALSE)
+  observed <- observed[names(contract)]
+  mismatches <- names(contract)[observed != contract]
+  if (length(mismatches)) {
+    detail <- paste0(mismatches, " expected ", contract[mismatches], " observed ", observed[mismatches])
+    stop("Campaign runtime mismatch: ", paste(detail, collapse = "; "), ". Refuse to run against a different fitted-model convention.", call. = FALSE)
+  }
+  observed
+}
+
+campaign_check_runtime <- function(root = campaign_root(), frozen = campaign_load_frozen(root), components = c("R", "glmmTMB")) {
+  contract <- campaign_runtime_contract(root, frozen)[components]
+  campaign_validate_runtime(contract, campaign_observed_runtime(components))
+}
+
+# Each canonical checkpoint binds its retained ledgers to the software runtime
+# that generated them. Aggregation independently checks these receipts, so a
+# later matching aggregator cannot conceal a shard produced under a different
+# covariance parameterisation.
+campaign_check_shard_runtimes <- function(shards, contract) {
+  if (!is.character(shards) || !length(shards) || anyNA(shards) || any(!nzchar(shards))) {
+    stop("Campaign aggregation needs one or more shard directories.", call. = FALSE)
+  }
+  contract_names <- names(contract)
+  contract <- stats::setNames(as.character(contract), contract_names)
+  if (is.null(names(contract)) || any(!nzchar(names(contract))) || anyDuplicated(names(contract))) {
+    stop("Campaign runtime contract must be a uniquely named vector.", call. = FALSE)
+  }
+  for (shard in shards) {
+    checkpoint <- file.path(shard, "checkpoint.rds")
+    if (!file.exists(checkpoint)) stop("Shard checkpoint runtime receipt is missing: ", checkpoint, call. = FALSE)
+    state <- tryCatch(readRDS(checkpoint), error = function(e) {
+      stop("Could not read shard checkpoint runtime receipt: ", checkpoint, call. = FALSE)
+    })
+    receipt <- if (is.list(state)) state$runtime else NULL
+    if (is.null(receipt)) stop("Shard checkpoint lacks a runtime receipt: ", checkpoint, call. = FALSE)
+    receipt_names <- names(receipt)
+    receipt <- stats::setNames(as.character(receipt), receipt_names)
+    if (is.null(names(receipt)) || !identical(names(receipt), names(contract))) {
+      stop("Shard checkpoint runtime receipt has a different contract: ", checkpoint, call. = FALSE)
+    }
+    campaign_validate_runtime(contract, receipt)
+  }
+  contract
+}
+
 campaign_check_frozen_hashes <- function(root = campaign_root(), frozen = campaign_load_frozen(root)) {
   paths <- c(
     SPEC.md = file.path(root, "analysis", "SPEC.md"),

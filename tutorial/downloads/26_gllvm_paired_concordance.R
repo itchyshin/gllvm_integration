@@ -78,7 +78,7 @@ read_paired_glmm_sources <- function(target_path, simulator_path, provenance_pat
   required_paths <- c(targets = target_path, simulator_receipts = simulator_path, provenance = provenance_path)
   if (any(!file.exists(required_paths))) stop("Missing glmmTMB provenance input: ", paste(names(required_paths)[!file.exists(required_paths)], collapse = ", "), call. = FALSE)
   provenance <- utils::read.csv(provenance_path, stringsAsFactors = FALSE, check.names = FALSE)
-  required_provenance <- c("frozen_seed_table_sha256", "accepted_targets_sha256", "simulator_receipts_sha256")
+  required_provenance <- c("frozen_seed_table_sha256", "accepted_targets_sha256", "simulator_receipts_sha256", "runtime_R", "runtime_glmmTMB")
   if (nrow(provenance) != 1L || !all(required_provenance %in% names(provenance))) stop("glmmTMB provenance receipt is malformed.", call. = FALSE)
   expected_seed_hash <- campaign_sha256(file.path(campaign_pilot_dir(root), "frozen_dataset_replicate_seeds.csv"))
   if (!identical(as.character(provenance$frozen_seed_table_sha256[[1L]]), expected_seed_hash) ||
@@ -86,6 +86,8 @@ read_paired_glmm_sources <- function(target_path, simulator_path, provenance_pat
       !identical(as.character(provenance$simulator_receipts_sha256[[1L]]), campaign_sha256(simulator_path))) {
     stop("glmmTMB target provenance hashes do not match their declared sources.", call. = FALSE)
   }
+  primary_runtime <- c(R = as.character(provenance$runtime_R[[1L]]), glmmTMB = as.character(provenance$runtime_glmmTMB[[1L]]))
+  campaign_validate_runtime(campaign_runtime_contract(root, frozen)[c("R", "glmmTMB")], primary_runtime)
   targets <- utils::read.csv(target_path, stringsAsFactors = FALSE, check.names = FALSE)
   simulator_receipts <- utils::read.csv(simulator_path, stringsAsFactors = FALSE, check.names = FALSE)
   expected <- frozen$seeds[frozen$seeds$dataset == dataset & frozen$seeds$replicate %in% start:end, c("dataset", "replicate", "seed")]
@@ -145,7 +147,9 @@ run_shard <- function(args) {
   glmm_simulator_path <- parsed$values[["--glmm-simulator-receipts"]]; glmm_provenance_path <- parsed$values[["--glmm-provenance"]]
   if (!dataset %in% names(campaign_spec(root)) || !is.finite(start) || !is.finite(end) || start < 1L || end > 100L || start > end) stop("gllvmTMB shards must cover an interval in 1:100.", call. = FALSE)
   if ("--dry-run" %in% parsed$flags || !"--execute" %in% parsed$flags) { cat(sprintf("GLLVM_SHARD_NOOP dataset=%s replicates=%d:%d; add --execute to fit.\n", dataset, start, end)); return(invisible()) }
-  frozen <- campaign_load_frozen(root); campaign_check_frozen_hashes(root, frozen); ref <- campaign_reference(dataset, root)
+  frozen <- campaign_load_frozen(root)
+  runtime <- campaign_check_runtime(root, frozen, c("R", "glmmTMB", "gllvmTMB"))
+  campaign_check_frozen_hashes(root, frozen); ref <- campaign_reference(dataset, root)
   glmm_sources <- read_paired_glmm_sources(glmm_target_path, glmm_simulator_path, glmm_provenance_path, frozen, dataset, start, end)
   glmm_targets <- glmm_sources$targets; glmm_simulator_receipts <- glmm_sources$simulator_receipts
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
@@ -161,13 +165,14 @@ run_shard <- function(args) {
   state <- if (file.exists(paths$checkpoint)) readRDS(paths$checkpoint) else list(
     attempts = data.frame(), targets = campaign_empty_targets(), checks = campaign_empty_matrix_checks(), differences = empty_pair_differences(),
     pair_status = empty_pair_status(), status = data.frame(dataset = character(), replicate = integer(), seed = character(), completed = logical(), accepted = logical(), selected_attempt_id = character(), stringsAsFactors = FALSE),
-    simulator_receipts = campaign_empty_simulator_receipts(), seed_slice = seeds
+    simulator_receipts = campaign_empty_simulator_receipts(), seed_slice = seeds, runtime = runtime
   )
-  if (!all(c("attempts", "targets", "checks", "differences", "pair_status", "status", "simulator_receipts", "seed_slice") %in% names(state)) || !identical(state$seed_slice, seeds)) stop("Checkpoint is not an exact continuation of this frozen paired shard.", call. = FALSE)
+  if (!all(c("attempts", "targets", "checks", "differences", "pair_status", "status", "simulator_receipts", "seed_slice", "runtime") %in% names(state)) || !identical(state$seed_slice, seeds)) stop("Checkpoint is not an exact continuation of this frozen runtime and paired shard.", call. = FALSE)
+  if (!identical(state$runtime, runtime)) stop("Checkpoint runtime receipt does not match the current frozen campaign runtime.", call. = FALSE)
   attempts <- state$attempts; targets <- state$targets; checks <- state$checks; differences <- state$differences; pair_status <- state$pair_status; status <- state$status; simulator_receipts <- state$simulator_receipts
   save_state <- function() {
     state <- list(attempts = attempts, targets = targets, checks = checks, differences = differences, pair_status = pair_status,
-      status = status, simulator_receipts = simulator_receipts, seed_slice = seeds)
+      status = status, simulator_receipts = simulator_receipts, seed_slice = seeds, runtime = runtime)
     campaign_atomic_rds(state, paths$checkpoint)
     campaign_atomic_csv(attempts, paths$attempts); campaign_atomic_csv(targets, paths$targets); campaign_atomic_csv(checks, paths$checks)
     campaign_atomic_csv(differences, paths$differences); campaign_atomic_csv(pair_status, paths$pair_status); campaign_atomic_csv(status, paths$status)
@@ -242,7 +247,10 @@ aggregate_concordance <- function(args) {
   diffs <- read_all("paired_target_differences.csv"); pairs <- read_all("paired_status.csv"); status <- read_all("nominal_status.csv")
   simulator_receipts <- read_all("simulator_receipts.csv"); glmm_targets <- read_all("glmm_targets.csv")
   glmm_simulator_receipts <- read_all("glmm_simulator_receipts.csv"); glmm_provenance <- read_all("glmm_provenance.csv")
-  frozen <- campaign_load_frozen(root); campaign_check_frozen_hashes(root, frozen)
+  frozen <- campaign_load_frozen(root)
+  runtime <- campaign_check_runtime(root, frozen, c("R", "glmmTMB", "gllvmTMB"))
+  campaign_check_shard_runtimes(shards, runtime)
+  campaign_check_frozen_hashes(root, frozen)
   expected <- frozen$seeds[frozen$seeds$replicate <= 100L, c("dataset", "replicate", "seed")]
   validate_exact_coverage <- function(x, label, require_completed = FALSE) {
     if (nrow(x) != nrow(expected) || anyDuplicated(x[c("dataset", "replicate")])) stop(label, " does not contain exactly one row for every paired nominal replicate.", call. = FALSE)
@@ -257,12 +265,14 @@ aggregate_concordance <- function(args) {
   validate_exact_coverage(simulator_receipts, "gllvmTMB simulator receipts")
   validate_exact_coverage(glmm_simulator_receipts, "glmmTMB simulator receipts")
   validate_exact_coverage(pairs, "paired status")
-  required_provenance <- c("frozen_seed_table_sha256", "accepted_targets_sha256", "simulator_receipts_sha256")
+  required_provenance <- c("frozen_seed_table_sha256", "accepted_targets_sha256", "simulator_receipts_sha256", "runtime_R", "runtime_glmmTMB")
   if (!all(required_provenance %in% names(glmm_provenance)) || nrow(glmm_provenance) != length(shards)) stop("Each paired shard must retain one complete glmmTMB provenance receipt.", call. = FALSE)
   provenance_keys <- unique(do.call(paste, c(glmm_provenance[required_provenance], sep = "\r")))
   if (length(provenance_keys) != 1L || !identical(as.character(glmm_provenance$frozen_seed_table_sha256[[1L]]), campaign_sha256(file.path(campaign_pilot_dir(root), "frozen_dataset_replicate_seeds.csv")))) {
     stop("Paired shards do not agree on the verified glmmTMB source provenance.", call. = FALSE)
   }
+  primary_runtime <- c(R = as.character(glmm_provenance$runtime_R[[1L]]), glmmTMB = as.character(glmm_provenance$runtime_glmmTMB[[1L]]))
+  campaign_validate_runtime(campaign_runtime_contract(root, frozen)[c("R", "glmmTMB")], primary_runtime)
   campaign_validate_unique_attempt_ids(attempts)
   validate_exact_coverage(transform(attempts[c("dataset", "replicate", "seed")], completed = TRUE), "gllvmTMB raw attempt ledger")
   expected_attempt_seed <- frozen$seeds$seed[match(paste(attempts$dataset, attempts$replicate), paste(frozen$seeds$dataset, frozen$seeds$replicate))]

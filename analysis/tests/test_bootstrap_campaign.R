@@ -13,6 +13,42 @@ seed_before_load <- get(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
 frozen <- campaign_load_frozen(root)
 stopifnot(identical(get(".Random.seed", envir = .GlobalEnv, inherits = FALSE), seed_before_load))
 stopifnot(nrow(frozen$seeds) == 4000L, !anyDuplicated(frozen$seeds[c("dataset", "replicate")]))
+
+# A remote campaign must use the frozen pilot's R/glmmTMB runtime and the
+# separately recorded paired-engine version. These pure checks avoid a fit:
+# a mismatch must fail before a shard can generate or refit data.
+runtime_contract <- campaign_runtime_contract(root, frozen)
+runtime_observed <- runtime_contract
+stopifnot(identical(campaign_validate_runtime(runtime_contract, runtime_observed), runtime_observed))
+for (component in names(runtime_contract)) {
+  mismatch <- runtime_observed
+  mismatch[[component]] <- paste0(mismatch[[component]], ".mismatch")
+  stopifnot(inherits(try(campaign_validate_runtime(runtime_contract, mismatch), silent = TRUE), "try-error"))
+}
+duplicate_runtime <- c(R = runtime_contract[["R"]], R = runtime_contract[["R"]], glmmTMB = runtime_contract[["glmmTMB"]])
+stopifnot(inherits(try(campaign_validate_runtime(runtime_contract[c("R", "glmmTMB")], duplicate_runtime), silent = TRUE), "try-error"))
+# The separate paired-engine version record is bound by a retained campaign
+# lock: changing it after the pilot must stop the campaign before a fit.
+gllvm_version_fixture <- tempfile("gllvm-version-record-")
+writeLines(c("R version 4.6.0 (2026-04-24)", "glmmTMB 1.1.14", paste("gllvmTMB", runtime_contract[["gllvmTMB"]])), gllvm_version_fixture)
+gllvm_version_lock <- list(gllvmTMB = runtime_contract[["gllvmTMB"]], software_versions_sha256 = campaign_sha256(gllvm_version_fixture))
+stopifnot(identical(campaign_validate_gllvm_runtime_record(gllvm_version_fixture, gllvm_version_lock), runtime_contract[["gllvmTMB"]]))
+writeLines(c("R version 4.6.0 (2026-04-24)", "glmmTMB 1.1.14", "gllvmTMB incompatible"), gllvm_version_fixture)
+stopifnot(inherits(try(campaign_validate_gllvm_runtime_record(gllvm_version_fixture, gllvm_version_lock), silent = TRUE), "try-error"))
+# Aggregation must independently inspect the runtime receipt retained in each
+# canonical shard checkpoint. Checking only the aggregator's own runtime would
+# miss a shard generated under an incompatible package convention.
+runtime_checkpoint_dir <- tempfile("campaign-runtime-checkpoints-"); dir.create(runtime_checkpoint_dir)
+runtime_checkpoint <- file.path(runtime_checkpoint_dir, "checkpoint.rds")
+campaign_atomic_rds(list(runtime = runtime_contract[c("R", "glmmTMB")]), runtime_checkpoint)
+stopifnot(identical(
+  campaign_check_shard_runtimes(runtime_checkpoint_dir, runtime_contract[c("R", "glmmTMB")]),
+  runtime_contract[c("R", "glmmTMB")]
+))
+campaign_atomic_rds(list(runtime = c(R = runtime_contract[["R"]], glmmTMB = "incompatible")), runtime_checkpoint)
+stopifnot(inherits(try(campaign_check_shard_runtimes(runtime_checkpoint_dir, runtime_contract[c("R", "glmmTMB")]), silent = TRUE), "try-error"))
+unlink(runtime_checkpoint)
+stopifnot(inherits(try(campaign_check_shard_runtimes(runtime_checkpoint_dir, runtime_contract[c("R", "glmmTMB")]), silent = TRUE), "try-error"))
 reconstructed <- campaign_with_preserved_rng(frozen_dataset_seed_table(c("red_knots", "dogs"), 2000L))
 stopifnot(identical(frozen$seeds, reconstructed))
 stopifnot(inherits(try(campaign_set_rng_state(1:3), silent = TRUE), "try-error"))
@@ -39,7 +75,8 @@ utils::write.csv(empty_targets, target_path, row.names = FALSE)
 utils::write.csv(campaign_simulator_receipt(glmm_route_sim, "dogs", 1L, frozen$seeds$seed[frozen$seeds$dataset == "dogs" & frozen$seeds$replicate == 1L]), receipt_path, row.names = FALSE)
 utils::write.csv(data.frame(
   frozen_seed_table_sha256 = campaign_sha256(file.path(campaign_pilot_dir(root), "frozen_dataset_replicate_seeds.csv")),
-  accepted_targets_sha256 = campaign_sha256(target_path), simulator_receipts_sha256 = campaign_sha256(receipt_path)
+  accepted_targets_sha256 = campaign_sha256(target_path), simulator_receipts_sha256 = campaign_sha256(receipt_path),
+  runtime_R = runtime_contract[["R"]], runtime_glmmTMB = runtime_contract[["glmmTMB"]]
 ), provenance_path, row.names = FALSE)
 previous_library_flag <- Sys.getenv("GLLVM_CAMPAIGN_LIBRARY_ONLY", unset = NA_character_)
 Sys.setenv(GLLVM_CAMPAIGN_LIBRARY_ONLY = "1")
@@ -47,6 +84,11 @@ source(file.path(root, "analysis", "26_gllvm_paired_concordance.R"))
 if (is.na(previous_library_flag)) Sys.unsetenv("GLLVM_CAMPAIGN_LIBRARY_ONLY") else Sys.setenv(GLLVM_CAMPAIGN_LIBRARY_ONLY = previous_library_flag)
 paired_sources <- read_paired_glmm_sources(target_path, receipt_path, provenance_path, frozen, "dogs", 1L, 1L)
 stopifnot(nrow(paired_sources$simulator_receipts) == 1L, identical(as.character(paired_sources$simulator_receipts$response_sha256[[1L]]), campaign_response_sha256(glmm_route_sim$data)))
+bad_runtime_provenance <- utils::read.csv(provenance_path, stringsAsFactors = FALSE, check.names = FALSE)
+bad_runtime_provenance$runtime_glmmTMB <- "incompatible"
+bad_runtime_provenance_path <- file.path(fixture_dir, "glmm_provenance_bad_runtime.csv")
+utils::write.csv(bad_runtime_provenance, bad_runtime_provenance_path, row.names = FALSE)
+stopifnot(inherits(try(read_paired_glmm_sources(target_path, receipt_path, bad_runtime_provenance_path, frozen, "dogs", 1L, 1L), silent = TRUE), "try-error"))
 writeLines("tampered", target_path)
 stopifnot(inherits(try(read_paired_glmm_sources(target_path, receipt_path, provenance_path, frozen, "dogs", 1L, 1L), silent = TRUE), "try-error"))
 
@@ -115,7 +157,8 @@ resume_glmm_state <- list(
     hessian_computed = FALSE, pd_hessian = FALSE, matrix_checks_pass = FALSE, accepted = FALSE, failure_reason = "fixture", seed = dog_seed, stringsAsFactors = FALSE),
   targets = campaign_empty_targets(), checks = campaign_empty_matrix_checks(),
   status = data.frame(dataset = "dogs", replicate = 1L, seed = dog_seed, completed = TRUE, accepted = FALSE, selected_attempt_id = "", stringsAsFactors = FALSE),
-  simulator_receipts = campaign_simulator_receipt(glmm_route_sim, "dogs", 1L, dog_seed), seed_slice = dog_seed_slice
+  simulator_receipts = campaign_simulator_receipt(glmm_route_sim, "dogs", 1L, dog_seed), seed_slice = dog_seed_slice,
+  runtime = campaign_check_runtime(root, frozen, c("R", "glmmTMB"))
 )
 campaign_atomic_rds(resume_glmm_state, file.path(resume_glmm_dir, "checkpoint.rds"))
 utils::write.csv(data.frame(stale = "yes"), file.path(resume_glmm_dir, "attempts.csv"), row.names = FALSE)
@@ -126,6 +169,16 @@ stopifnot(any(grepl("GLMM_SHARD_PASS", resume_glmm, fixed = TRUE)), all(file.exi
   c("attempts.csv", "targets.csv", "matrix_checks.csv", "nominal_status.csv", "simulator_receipts.csv", "frozen_seed_slice.csv")))))
 stopifnot(identical(names(utils::read.csv(file.path(resume_glmm_dir, "attempts.csv"), stringsAsFactors = FALSE)), names(resume_glmm_state$attempts)))
 
+# A historical checkpoint without the runtime receipt must be rejected before
+# the shard can resume or refit. The fixture is already complete, so passing
+# this test cannot be explained by a model-fitting failure.
+missing_runtime_glmm_dir <- tempfile("glmm-runtime-missing-"); dir.create(missing_runtime_glmm_dir)
+missing_runtime_glmm_state <- resume_glmm_state; missing_runtime_glmm_state$runtime <- NULL
+campaign_atomic_rds(missing_runtime_glmm_state, file.path(missing_runtime_glmm_dir, "checkpoint.rds"))
+missing_runtime_glmm <- suppressWarnings(system2(rscript, c(shQuote(file.path(root, "analysis", "24_glmm_campaign_shard.R")), "--dataset=dogs", "--start=1", "--end=1",
+  paste0("--output-dir=", shQuote(missing_runtime_glmm_dir)), "--execute", "--resume"), stdout = TRUE, stderr = TRUE))
+stopifnot(!is.null(attr(missing_runtime_glmm, "status")), any(grepl("runtime", missing_runtime_glmm, ignore.case = TRUE)))
+
 resume_source_dir <- tempfile("gllvm-resume-source-"); dir.create(resume_source_dir)
 resume_target_path <- file.path(resume_source_dir, "accepted_targets.csv")
 resume_receipt_path <- file.path(resume_source_dir, "simulator_receipts.csv")
@@ -134,7 +187,8 @@ utils::write.csv(campaign_empty_targets(), resume_target_path, row.names = FALSE
 utils::write.csv(campaign_simulator_receipt(glmm_route_sim, "dogs", 1L, dog_seed), resume_receipt_path, row.names = FALSE)
 utils::write.csv(data.frame(
   frozen_seed_table_sha256 = campaign_sha256(file.path(campaign_pilot_dir(root), "frozen_dataset_replicate_seeds.csv")),
-  accepted_targets_sha256 = campaign_sha256(resume_target_path), simulator_receipts_sha256 = campaign_sha256(resume_receipt_path)
+  accepted_targets_sha256 = campaign_sha256(resume_target_path), simulator_receipts_sha256 = campaign_sha256(resume_receipt_path),
+  runtime_R = runtime_contract[["R"]], runtime_glmmTMB = runtime_contract[["glmmTMB"]]
 ), resume_provenance_path, row.names = FALSE)
 resume_gllvm_dir <- tempfile("gllvm-resume-"); dir.create(resume_gllvm_dir)
 receipt_hash <- campaign_response_sha256(glmm_route_sim$data)
@@ -149,7 +203,8 @@ resume_gllvm_state <- list(
     paired_target_grid_complete = FALSE, glmm_response_sha256 = receipt_hash, gllvm_response_sha256 = receipt_hash,
     response_digest_matches_glmm = TRUE, paired_status = "GLLVM_UNACCEPTED", stringsAsFactors = FALSE),
   status = data.frame(dataset = "dogs", replicate = 1L, seed = dog_seed, completed = TRUE, accepted = FALSE, selected_attempt_id = "", stringsAsFactors = FALSE),
-  simulator_receipts = campaign_simulator_receipt(glmm_route_sim, "dogs", 1L, dog_seed), seed_slice = dog_seed_slice
+  simulator_receipts = campaign_simulator_receipt(glmm_route_sim, "dogs", 1L, dog_seed), seed_slice = dog_seed_slice,
+  runtime = campaign_check_runtime(root, frozen, c("R", "glmmTMB", "gllvmTMB"))
 )
 campaign_atomic_rds(resume_gllvm_state, file.path(resume_gllvm_dir, "checkpoint.rds"))
 utils::write.csv(data.frame(stale = "yes"), file.path(resume_gllvm_dir, "paired_status.csv"), row.names = FALSE)
@@ -161,10 +216,25 @@ stopifnot(any(grepl("GLLVM_SHARD_PASS", resume_gllvm, fixed = TRUE)), all(file.e
     "simulator_receipts.csv", "glmm_targets.csv", "glmm_simulator_receipts.csv", "glmm_provenance.csv", "frozen_seed_slice.csv")))))
 stopifnot(identical(names(utils::read.csv(file.path(resume_gllvm_dir, "paired_status.csv"), stringsAsFactors = FALSE)), names(resume_gllvm_state$pair_status)))
 
+# The paired engine receives the same fail-closed checkpoint guard. This
+# completed fixture has no remaining nominal draw, so a rejection is solely
+# attributable to the missing runtime receipt.
+missing_runtime_gllvm_dir <- tempfile("gllvm-runtime-missing-"); dir.create(missing_runtime_gllvm_dir)
+missing_runtime_gllvm_state <- resume_gllvm_state; missing_runtime_gllvm_state$runtime <- NULL
+campaign_atomic_rds(missing_runtime_gllvm_state, file.path(missing_runtime_gllvm_dir, "checkpoint.rds"))
+missing_runtime_gllvm <- suppressWarnings(system2(rscript, c(shQuote(file.path(root, "analysis", "26_gllvm_paired_concordance.R")), "--mode=shard", "--dataset=dogs", "--start=1", "--end=1",
+  paste0("--output-dir=", shQuote(missing_runtime_gllvm_dir)), paste0("--glmm-targets=", shQuote(resume_target_path)),
+  paste0("--glmm-simulator-receipts=", shQuote(resume_receipt_path)), paste0("--glmm-provenance=", shQuote(resume_provenance_path)), "--execute", "--resume"), stdout = TRUE, stderr = TRUE))
+stopifnot(!is.null(attr(missing_runtime_gllvm, "status")), any(grepl("runtime", missing_runtime_gllvm, ignore.case = TRUE)))
+
 # Concordance aggregation must reject a truncated paired-status ledger before
 # it can emit a misleading PASS token.  This fixture contains no model fits.
 incomplete_input <- tempfile("incomplete-concordance-"); dir.create(incomplete_input); incomplete_shard <- file.path(incomplete_input, "shard"); dir.create(incomplete_shard)
 full_status <- transform(frozen$seeds[frozen$seeds$replicate <= 100L, ], completed = TRUE, accepted = FALSE, selected_attempt_id = "")
+paired_runtime <- campaign_check_runtime(root, frozen, c("R", "glmmTMB", "gllvmTMB"))
+write_paired_runtime_checkpoint <- function(shard, runtime = paired_runtime) {
+  campaign_atomic_rds(list(runtime = runtime), file.path(shard, "checkpoint.rds"))
+}
 minimal_simulator <- transform(full_status[c("dataset", "replicate", "seed")], generated = FALSE, response_sha256 = "")
 minimal_pairs <- transform(full_status[-1L, c("dataset", "replicate", "seed")], gllvm_accepted = FALSE, glmm_target_available = FALSE,
   paired_target_grid_complete = FALSE, glmm_response_sha256 = "", gllvm_response_sha256 = "", response_digest_matches_glmm = FALSE, paired_status = "GLLVM_UNACCEPTED")
@@ -184,6 +254,7 @@ incomplete_ledgers <- list(
   `glmm_provenance.csv` = utils::read.csv(resume_provenance_path, stringsAsFactors = FALSE)
 )
 for (name in names(incomplete_ledgers)) utils::write.csv(incomplete_ledgers[[name]], file.path(incomplete_shard, name), row.names = FALSE)
+write_paired_runtime_checkpoint(incomplete_shard)
 incomplete_out <- file.path(incomplete_input, "out")
 incomplete_aggregate <- suppressWarnings(system2(rscript, c(shQuote(file.path(root, "analysis", "26_gllvm_paired_concordance.R")), "--mode=aggregate",
   paste0("--input-dir=", shQuote(incomplete_input)), paste0("--output-dir=", shQuote(incomplete_out))), stdout = TRUE, stderr = TRUE))
@@ -197,7 +268,18 @@ complete_input <- tempfile("complete-concordance-"); dir.create(complete_input);
 complete_pairs <- transform(full_status[c("dataset", "replicate", "seed")], gllvm_accepted = FALSE, glmm_target_available = FALSE,
   paired_target_grid_complete = FALSE, glmm_response_sha256 = "", gllvm_response_sha256 = "", response_digest_matches_glmm = FALSE, paired_status = "GLLVM_UNACCEPTED")
 complete_ledgers <- incomplete_ledgers; complete_ledgers[["paired_status.csv"]] <- complete_pairs
+
+# The aggregation path itself must reject an otherwise complete ledger when a
+# canonical shard omitted its runtime receipt.
+missing_checkpoint_input <- tempfile("missing-runtime-checkpoint-"); dir.create(missing_checkpoint_input)
+missing_checkpoint_shard <- file.path(missing_checkpoint_input, "shard"); dir.create(missing_checkpoint_shard)
+for (name in names(complete_ledgers)) utils::write.csv(complete_ledgers[[name]], file.path(missing_checkpoint_shard, name), row.names = FALSE)
+missing_checkpoint_aggregate <- suppressWarnings(system2(rscript, c(shQuote(file.path(root, "analysis", "26_gllvm_paired_concordance.R")), "--mode=aggregate",
+  paste0("--input-dir=", shQuote(missing_checkpoint_input)), paste0("--output-dir=", shQuote(file.path(missing_checkpoint_input, "out")))), stdout = TRUE, stderr = TRUE))
+stopifnot(!is.null(attr(missing_checkpoint_aggregate, "status")), any(grepl("checkpoint runtime", missing_checkpoint_aggregate, fixed = TRUE)))
+
 for (name in names(complete_ledgers)) utils::write.csv(complete_ledgers[[name]], file.path(complete_shard, name), row.names = FALSE)
+write_paired_runtime_checkpoint(complete_shard)
 complete_aggregate <- system2(rscript, c(shQuote(file.path(root, "analysis", "26_gllvm_paired_concordance.R")), "--mode=aggregate",
   paste0("--input-dir=", shQuote(complete_input)), paste0("--output-dir=", shQuote(file.path(complete_input, "out")))), stdout = TRUE, stderr = TRUE)
 stopifnot(any(grepl("GLLVM_CONCORDANCE_PASS", complete_aggregate, fixed = TRUE)))
@@ -206,6 +288,7 @@ stopifnot(any(grepl("GLLVM_CONCORDANCE_PASS", complete_aggregate, fixed = TRUE))
 missing_attempt_input <- tempfile("missing-attempt-concordance-"); dir.create(missing_attempt_input); missing_attempt_shard <- file.path(missing_attempt_input, "shard"); dir.create(missing_attempt_shard)
 missing_attempt_ledgers <- complete_ledgers; missing_attempt_ledgers[["attempts.csv"]] <- minimal_attempts[-1L, ]
 for (name in names(missing_attempt_ledgers)) utils::write.csv(missing_attempt_ledgers[[name]], file.path(missing_attempt_shard, name), row.names = FALSE)
+write_paired_runtime_checkpoint(missing_attempt_shard)
 missing_attempt_aggregate <- suppressWarnings(system2(rscript, c(shQuote(file.path(root, "analysis", "26_gllvm_paired_concordance.R")), "--mode=aggregate",
   paste0("--input-dir=", shQuote(missing_attempt_input)), paste0("--output-dir=", shQuote(file.path(missing_attempt_input, "out")))), stdout = TRUE, stderr = TRUE))
 stopifnot(!is.null(attr(missing_attempt_aggregate, "status")), any(grepl("raw attempt ledger", missing_attempt_aggregate, fixed = TRUE)))
@@ -241,6 +324,7 @@ paired_ledgers[["paired_target_differences.csv"]] <- paired_differences; paired_
 paired_ledgers[["nominal_status.csv"]] <- paired_status; paired_ledgers[["simulator_receipts.csv"]] <- paired_simulator
 paired_ledgers[["glmm_targets.csv"]] <- glmm_grid; paired_ledgers[["glmm_simulator_receipts.csv"]] <- paired_simulator
 for (name in names(paired_ledgers)) utils::write.csv(paired_ledgers[[name]], file.path(paired_shard, name), row.names = FALSE)
+write_paired_runtime_checkpoint(paired_shard)
 paired_out <- file.path(paired_input, "out")
 paired_aggregate <- system2(rscript, c(shQuote(file.path(root, "analysis", "26_gllvm_paired_concordance.R")), "--mode=aggregate",
   paste0("--input-dir=", shQuote(paired_input)), paste0("--output-dir=", shQuote(paired_out))), stdout = TRUE, stderr = TRUE)
@@ -253,6 +337,7 @@ dry <- system2("/bin/bash", c(shQuote(script), "--dry-run"), stdout = TRUE, stde
 stopifnot(any(grepl("CAMPAIGN_PARTITION_PASS", dry, fixed = TRUE)), any(grepl("NO_REMOTE_CALL", dry, fixed = TRUE)))
 launcher_lines <- readLines(script, warn = FALSE)
 stopifnot(any(grepl("printf -v remote_command 'bash -s -- %q %q'", launcher_lines, fixed = TRUE)))
+stopifnot(any(grepl("CAMPAIGN_RUNTIME_PASS", launcher_lines, fixed = TRUE)), any(grepl("gllvmTMB", launcher_lines, fixed = TRUE)))
 
 noop_dir <- file.path(tempdir(), "campaign-noop-check")
 noop_glmm <- system2(rscript, c(shQuote(file.path(root, "analysis", "24_glmm_campaign_shard.R")), "--dataset=dogs", "--start=1", "--end=1", paste0("--output-dir=", noop_dir)), stdout = TRUE, stderr = TRUE)

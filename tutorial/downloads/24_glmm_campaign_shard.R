@@ -23,6 +23,7 @@ if ("--dry-run" %in% parsed$flags || !"--execute" %in% parsed$flags) {
 }
 
 frozen <- campaign_load_frozen(root)
+runtime <- campaign_check_runtime(root, frozen, c("R", "glmmTMB"))
 campaign_check_frozen_hashes(root, frozen)
 reference <- campaign_reference(dataset, root)
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
@@ -44,10 +45,13 @@ if (!file.exists(paths$checkpoint) && any(file.exists(receipt_paths))) {
 state <- if (file.exists(paths$checkpoint)) readRDS(paths$checkpoint) else list(
   attempts = data.frame(), targets = campaign_empty_targets(), checks = campaign_empty_matrix_checks(),
   status = data.frame(dataset = character(), replicate = integer(), seed = character(), completed = logical(), accepted = logical(), selected_attempt_id = character(), stringsAsFactors = FALSE),
-  simulator_receipts = campaign_empty_simulator_receipts(), seed_slice = seed_slice
+  simulator_receipts = campaign_empty_simulator_receipts(), seed_slice = seed_slice, runtime = runtime
 )
-if (!all(c("attempts", "targets", "checks", "status", "simulator_receipts", "seed_slice") %in% names(state)) || !identical(state$seed_slice, seed_slice)) {
-  stop("Checkpoint is not an exact continuation of this frozen shard.", call. = FALSE)
+if (!all(c("attempts", "targets", "checks", "status", "simulator_receipts", "seed_slice", "runtime") %in% names(state)) || !identical(state$seed_slice, seed_slice)) {
+  stop("Checkpoint is not an exact continuation of this frozen runtime and shard.", call. = FALSE)
+}
+if (!identical(state$runtime, runtime)) {
+  stop("Checkpoint runtime receipt does not match the current frozen campaign runtime.", call. = FALSE)
 }
 attempts <- state$attempts; targets <- state$targets; checks <- state$checks; status <- state$status; simulator_receipts <- state$simulator_receipts
 if (nrow(status) && (anyDuplicated(status[c("dataset", "replicate")]) || any(status$dataset != dataset) || any(status$replicate < start | status$replicate > end))) {
@@ -56,7 +60,7 @@ if (nrow(status) && (anyDuplicated(status[c("dataset", "replicate")]) || any(sta
 
 persist <- function() {
   state <- list(attempts = attempts, targets = targets, checks = checks, status = status,
-    simulator_receipts = simulator_receipts, seed_slice = seed_slice)
+    simulator_receipts = simulator_receipts, seed_slice = seed_slice, runtime = runtime)
   # The checkpoint is canonical and atomic. CSVs are regenerated cache files,
   # so an interruption between their writes cannot duplicate a replicate.
   campaign_atomic_rds(state, paths$checkpoint)

@@ -4,7 +4,7 @@ Implement the approved local companion tutorial and reproducible empirical workf
 
 ## 2. Implemented
 
-A Quarto website with twelve substantive lessons and a downloads page; matched glmmTMB/gllvmTMB analyses for red knots, dogs and charr; a house-sparrow censoring audit; and tutorial-only single-realisation simulated random slopes. Code, aggregate result tables, non-row-level figures, bootstrap-engineering records, interpretation, and downloadable scripts are connected. The redacted reproducibility bundle preserves the public code and derived artifacts needed to inspect the workflow; raw empirical inputs and empirical row-level residual derivatives are deliberately withheld pending reuse-term verification. The requested Nakagawa et al. response-matrix EcoEvoRxiv preprint is cited in the framework and dog lesson.
+A Quarto website with eleven substantive lessons and a downloads page; matched glmmTMB/gllvmTMB analyses for red knots, dogs and charr; a house-sparrow censoring audit; and tutorial-only single-realisation simulated random slopes. Code, aggregate result tables, non-row-level figures, bootstrap-engineering records, interpretation, and downloadable scripts are connected. The redacted reproducibility bundle preserves the public code and derived artifacts needed to inspect the workflow; raw empirical inputs and empirical row-level residual derivatives are deliberately withheld pending reuse-term verification. The requested Nakagawa et al. response-matrix EcoEvoRxiv preprint is cited in the framework and dog lesson.
 
 ## 3a. Decisions and Rejected Alternatives
 
