@@ -110,22 +110,28 @@ knitr::kable(
 )
 ```
 
+## What conditional bootstrap uncertainty would require
+
+No bootstrap confidence intervals are available in this tutorial. The point summaries above therefore do not have an interval, a significance marker, or a calibrated uncertainty claim. A future retained bootstrap should define the resampling unit before it starts, set and save its seeds, refit the same frozen model for every draw, and keep a ledger containing successful, failed, and non-accepted refits. It should report the interval target (for example a named B correlation, repeatability, or communality) and the denominator of all attempted refits.
+
+Such an interval would be **model-conditional**: it would quantify repeated sampling under the selected response likelihood, row filter, transformations, mean design, trait set, B/W grouping, rank, and refit/acceptance rule. It would not establish that the Gaussian response model is adequate, that a different rank gives the same answer, or that the association is causal. The Downloads page names the future retained artifacts without pretending they exist yet.
+
 ## Inspect the actual marginal residuals
 
 For each retained Gaussian fit, subtract the fitted **fixed-effect mean** and divide by the fitted total trait standard deviation, $\sqrt{\Sigma_{B,jj}+\Sigma_{W,jj}}$. This checks the shape of the model's marginal response distribution. It retains between-individual and within-individual deviations, so the points are dependent repeated observations. These plots are descriptive checks, not tests based on independent residuals.
 
-![Marginal residual quantile plots for every retained response. Red-knot BMR has an extended upper tail; dog chasing has compressed tails; charr exit time departs systematically from a straight reference line.](figures/marginal-qq.png){#fig-marginal-qq fig-alt="Eleven panels compare marginal standardized residual quantiles with normal quantiles. BMR in red knots has a heavy upper tail, chasing in dogs has bounded tails, and charr exit time is asymmetric; several other responses lie closer to the reference lines."}
+![Selected marginal residual quantile plots: red-knot basal metabolic rate, dog chasing, and charr exit time.](figures/marginal-qq-selected-traits.png){#fig-marginal-qq fig-alt="Three labelled quantile plots compare marginal standardized residuals with normal quantiles. Red-knot basal metabolic rate has a heavy upper tail, dog chasing has compressed tails, and charr exit time is asymmetric."}
 
 ::: {.figure-tools}
-[Open full-size figure](figures/marginal-qq.png){target="_blank"}
+[Open selected examples](figures/marginal-qq-selected-traits.png){target="_blank"} · Full grids: [red knots](downloads/marginal-qq-red-knots-full.png){target="_blank"}, [dogs](downloads/marginal-qq-dogs-full.png){target="_blank"}, and [charr](downloads/marginal-qq-charr-full.png){target="_blank"}
 :::
 
-The departures matter even though both packages agree. The BMR upper tail suggests checking influential observations, recorded conditions and a defensible response transformation or likelihood. The dog chasing tails reflect the bounded score; standardisation cannot remove its bounds. Charr exit time shows asymmetry. None of these observations establishes how much the covariance estimates would change under a different model; that requires an explicitly fitted sensitivity analysis. The current estimates therefore remain Gaussian descriptive examples.
+The departures matter even though both packages agree. The basal-metabolic-rate upper tail suggests checking influential observations, recorded conditions and a defensible response transformation or likelihood. The dog chasing tails reflect the bounded score; standardisation cannot remove its bounds. Charr exit time shows asymmetry. None of these observations establishes how much the covariance estimates would change under a different model; that requires an explicitly fitted sensitivity analysis. The current estimates therefore remain Gaussian descriptive examples.
 
-![Marginal standardized residuals against fitted fixed-effect means, separated by dataset and trait. Repeated fitted-value bands reflect the discrete or repeated predictor designs.](figures/marginal-residuals.png){#fig-marginal-residuals fig-alt="Eleven scatterplots show marginal residuals against fixed-effect fitted means for the three datasets. Discrete predictor patterns produce vertical bands; the plots make trait-specific spread and extreme values visible."}
+![Selected marginal residuals against fitted fixed-effect means: red-knot basal metabolic rate, dog chasing, and charr exit time.](figures/marginal-residuals-selected-traits.png){#fig-marginal-residuals fig-alt="Three labelled scatterplots show marginal residuals against fitted fixed-effect means for red-knot basal metabolic rate, dog chasing, and charr exit time. Repeated fitted-value bands make discrete or repeated predictor designs visible."}
 
 ::: {.figure-tools}
-[Open full-size figure](figures/marginal-residuals.png){target="_blank"}
+[Open selected examples](figures/marginal-residuals-selected-traits.png){target="_blank"} · Full grids: [red knots](downloads/marginal-residuals-red-knots-full.png){target="_blank"}, [dogs](downloads/marginal-residuals-dogs-full.png){target="_blank"}, and [charr](downloads/marginal-residuals-charr-full.png){target="_blank"}
 :::
 
 These figures also do not check temporal independence. Within-dog serial correlation, for example, needs a separate analysis of lagged deviations or an explicit temporal covariance model. A reassuring quantile plot cannot answer that question.
@@ -181,5 +187,5 @@ Write the result in this order: (i) the level, (ii) the trait pair or covariance
 Keep the fit-attempt table, acceptance table, covariance table, and the session information together. A failed fit is part of the record: it says where the current representation ceased to be numerically trustworthy.
 
 ::: {.nav-footer}
-Next: [Report and reproduce — save enough information for a reader to audit the claim.](report-reproduce.html)
+Next: [Report and reproduce: save enough information for a reader to audit the claim.](report-reproduce.html)
 :::

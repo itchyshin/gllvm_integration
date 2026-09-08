@@ -1,10 +1,23 @@
+trait_labels <- c(
+  mass = "body mass",
+  gizzard = "gizzard mass",
+  BMR_W = "basal metabolic rate",
+  exploration = "exploration",
+  log1p_Velocity = "velocity (log1p)",
+  Exit.time = "exit time",
+  log_Ang.vel = "angular velocity (log)"
+)
+
 make_preview <- function(input, traits, output, title) {
   dat <- readRDS(input)
   columns <- if (length(traits) == 3L) 3L else 2L
   figure_height <- if (length(traits) == 3L) 3.6 else 5.1
   histogram <- utils::stack(dat[traits])
   names(histogram) <- c("value", "trait")
-  histogram$trait <- factor(histogram$trait, levels = traits)
+  histogram$trait <- factor(
+    unname(trait_labels[as.character(histogram$trait)]),
+    levels = unname(trait_labels[traits])
+  )
   p <- ggplot2::ggplot(histogram, ggplot2::aes(value)) +
     ggplot2::geom_histogram(bins = 30, fill = "#7db5b8", colour = "white") +
     ggplot2::geom_vline(xintercept = 0, linetype = 2, colour = "#a95728",

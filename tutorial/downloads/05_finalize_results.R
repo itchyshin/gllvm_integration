@@ -5,27 +5,18 @@
 
 root <- normalizePath(getwd(), mustWork = TRUE)
 source(file.path(root, "analysis", "fit_provenance.R"))
+source(file.path(root, "analysis", "bootstrap_helpers.R"))
 suppressPackageStartupMessages({ library(glmmTMB); library(gllvmTMB); library(jsonlite) })
 dir.create(file.path(root, "analysis", "results"), recursive = TRUE, showWarnings = FALSE)
 write_csv <- function(x, name) utils::write.csv(x, file.path(root, "analysis", "results", name), row.names = FALSE)
 
-glmm_matrices <- function(fit, tiers = c("individual", "occasion")) {
-  vc <- VarCorr(fit)$cond; ans <- list()
-  for (tier in tiers) {
-    candidates <- names(vc)[sub("\\.[0-9]+$", "", names(vc)) == tier]
-    mats <- lapply(candidates, function(x) as.matrix(vc[[x]]))
-    off <- vapply(mats, function(x) sum(abs(x[row(x) != col(x)])), numeric(1))
-    short <- if (tier == "individual") "B" else "W"
-    ans[[paste0(short, "__shared")]] <- mats[[which.max(off)]]
-    if (length(mats) == 1L && tier == "occasion") {
-      disp <- exp(fixef(fit)$disp)
-      disp <- disp[match(rownames(ans[[paste0(short, "__shared")]]), names(disp))]
-      unique <- diag(disp^2, nrow = length(disp))
-      dimnames(unique) <- dimnames(ans[[paste0(short, "__shared")]])
-      ans[[paste0(short, "__unique")]] <- unique
-    } else ans[[paste0(short, "__unique")]] <- mats[[which.min(off)]]
-    ans[[paste0(short, "__total")]] <- ans[[paste0(short, "__shared")]] + ans[[paste0(short, "__unique")]]
-  }; ans
+glmm_matrices <- function(fit, dataset) {
+  traits <- list(
+    red_knots = c("mass", "gizzard", "BMR_W", "exploration"),
+    dogs = c("score_trainability", "score_chasing", "score_excitability", "score_attachment_attention_seeking"),
+    charr = c("log1p_Velocity", "Exit.time", "log_Ang.vel")
+  )[[dataset]]
+  declared_glmm_matrices(fit, dataset, traits)
 }
 gllvm_matrices <- function(fit) {
   ans <- list(); levels <- c(B = "unit", W = "unit_obs")
@@ -125,7 +116,7 @@ for (dataset in names(main)) for (engine in names(main[[dataset]])) {
     pd_hessian = h$pd, raw_max_gradient = h$gradient,
     boundary_note = h$boundary, selected_attempt = chosen, run_id = receipt$run_id,
     fit_md5 = receipt$fit_md5, stringsAsFactors = FALSE)
-  mats <- if (engine == "glmmTMB") glmm_matrices(fit) else gllvm_matrices(fit)
+  mats <- if (engine == "glmmTMB") glmm_matrices(fit, dataset) else gllvm_matrices(fit)
   for (nm in names(mats)) {
     bits <- strsplit(nm, "__", fixed = TRUE)[[1]]
     cov_rows[[paste(dataset, engine, nm)]] <- matrix_rows(
@@ -158,7 +149,7 @@ for (dataset in unique(covariance$dataset)) {
 
 comparison <- do.call(rbind, lapply(names(main), function(dataset) {
   g <- main[[dataset]]$glmmTMB; x <- main[[dataset]]$gllvmTMB
-  gm <- glmm_matrices(g); xm <- gllvm_matrices(x)
+  gm <- glmm_matrices(g, dataset); xm <- gllvm_matrices(x)
   data.frame(
     dataset = dataset,
     glmmTMB_attempt = attempt_name[[dataset]]$glmmTMB,

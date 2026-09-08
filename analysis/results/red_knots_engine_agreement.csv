@@ -1,0 +1,13 @@
+"dataset","tier","trait_1","trait_2","glmmTMB_correlation","gllvmTMB_correlation","absolute_difference"
+"red_knots","B","gizzard mass","basal metabolic rate",0.411102359939908,0.411097387685621,4.97225428763848e-06
+"red_knots","B","body mass","basal metabolic rate",0.541357898022615,0.54135130004483,6.59797778490567e-06
+"red_knots","B","basal metabolic rate","exploration",-0.0392937718932536,-0.0392896342306705,4.13766258310772e-06
+"red_knots","B","gizzard mass","exploration",-0.055119428734047,-0.0551143021819676,5.12655207944579e-06
+"red_knots","B","body mass","exploration",-0.0725837187702663,-0.0725769611557066,6.7576145597048e-06
+"red_knots","B","body mass","gizzard mass",0.759391034302668,0.759391114768404,8.04657354080973e-08
+"red_knots","W","gizzard mass","basal metabolic rate",0.0560879781092524,0.0560841339156289,3.84419362348815e-06
+"red_knots","W","body mass","basal metabolic rate",0.0765400309841335,0.0765376988527445,2.33213138896293e-06
+"red_knots","W","basal metabolic rate","exploration",0.0643943736944797,0.0643914832701054,2.89042437430498e-06
+"red_knots","W","gizzard mass","exploration",0.0913029339458572,0.091300110805564,2.82314029323438e-06
+"red_knots","W","body mass","exploration",0.124595851530712,0.12459674239725,8.90866538316715e-07
+"red_knots","W","body mass","gizzard mass",0.10852391276161,0.108522121733802,1.79102780731299e-06

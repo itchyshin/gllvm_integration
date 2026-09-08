@@ -4,6 +4,7 @@
 
 root <- normalizePath(getwd(), mustWork = TRUE)
 source(file.path(root, "analysis", "fit_provenance.R"))
+source(file.path(root, "analysis", "bootstrap_helpers.R"))
 source(file.path(root, "analysis", "01_freeze_data.R"))
 dir.create(file.path(root, "analysis", "cache"), recursive = TRUE, showWarnings = FALSE)
 dir.create(file.path(root, "analysis", "results"), recursive = TRUE, showWarnings = FALSE)
@@ -84,22 +85,7 @@ tidy_matrix_set <- function(mats, dataset, engine) {
   }))
 }
 
-glmm_matrices <- function(fit, tiers = c("individual", "occasion")) {
-  vc <- VarCorr(fit)$cond
-  output <- list()
-  for (tier in tiers) {
-    candidates <- names(vc)[sub("\\.[0-9]+$", "", names(vc)) == tier]
-    if (length(candidates) != 2L) stop("Expected rr and diag blocks for ", tier)
-    mats <- lapply(candidates, function(x) as.matrix(vc[[x]]))
-    off <- vapply(mats, function(x) sum(abs(x[row(x) != col(x)])), numeric(1))
-    shared <- mats[[which.max(off)]]
-    unique <- mats[[which.min(off)]]
-    output[[paste0(if (tier == "individual") "B" else "W", "__shared")]] <- shared
-    output[[paste0(if (tier == "individual") "B" else "W", "__unique")]] <- unique
-    output[[paste0(if (tier == "individual") "B" else "W", "__total")]] <- shared + unique
-  }
-  output
-}
+glmm_matrices <- function(fit, dataset, traits) declared_glmm_matrices(fit, dataset, traits)
 
 gllvm_matrices <- function(fit) {
   ans <- list()
@@ -200,7 +186,7 @@ all_covariance <- list(); all_repeatability <- list(); all_diagnostics <- list()
 for (dataset in names(fits)) for (engine in names(fits[[dataset]])) {
   fit <- fits[[dataset]][[engine]]
   if (is.null(fit)) next
-  mats <- if (engine == "glmmTMB") glmm_matrices(fit) else gllvm_matrices(fit)
+  mats <- if (engine == "glmmTMB") glmm_matrices(fit, dataset, if (dataset == "red_knots") c("mass", "gizzard", "BMR_W", "exploration") else c("log1p_Velocity", "Exit.time", "log_Ang.vel")) else gllvm_matrices(fit)
   all_covariance[[paste(dataset, engine)]] <- tidy_matrix_set(mats, dataset, engine)
   all_repeatability[[paste(dataset, engine)]] <- repeatability_rows(mats, dataset, engine)
   all_diagnostics[[paste(dataset, engine)]] <- if (engine == "glmmTMB") diagnostics_glmm(fit, dataset) else diagnostics_gllvm(fit, dataset)
@@ -223,7 +209,7 @@ for (dataset in c("red_knots", "charr")) {
     # Build correlations directly from extracted matrices to avoid row-order assumptions.
     rows <- list()
     for (engine in names(fits[[dataset]])) if (!is.null(fits[[dataset]][[engine]])) {
-      mats <- if (engine == "glmmTMB") glmm_matrices(fits[[dataset]][[engine]]) else gllvm_matrices(fits[[dataset]][[engine]])
+      mats <- if (engine == "glmmTMB") glmm_matrices(fits[[dataset]][[engine]], dataset, if (dataset == "red_knots") c("mass", "gizzard", "BMR_W", "exploration") else c("log1p_Velocity", "Exit.time", "log_Ang.vel")) else gllvm_matrices(fits[[dataset]][[engine]])
       for (tier in c("B", "W")) {
         cmat <- stats::cov2cor(mats[[paste0(tier, "__total")]])
         rows[[paste(engine, tier)]] <- matrix_rows(cmat, dataset, engine, tier, "correlation")
@@ -231,12 +217,10 @@ for (dataset in c("red_knots", "charr")) {
     }
     corr <- do.call(rbind, rows)
     write_csv(corr, paste0(dataset, "_correlation.csv"))
-    p <- ggplot(corr, aes(trait_row, trait_col, fill = estimate)) +
-      geom_tile(color = "white") + geom_text(aes(label = sprintf("%.2f", estimate)), size = 3) +
-      scale_fill_gradient2(limits = c(-1, 1), low = "#2166ac", mid = "white", high = "#b2182b") +
-      coord_equal() + facet_grid(engine ~ tier) + labs(x = NULL, y = NULL, fill = "correlation") + theme_minimal(base_size = 11)
-    ggsave(file.path(root, "analysis", "results", paste0(dataset, "_correlation_heatmap.png")), p, width = 8, height = 6, dpi = 180)
-    ggsave(file.path(root, "analysis", "results", paste0(dataset, "_correlation_heatmap.pdf")), p, width = 8, height = 6)
+    # `07_render_plots.R` is the sole owner of reader-facing figures. It
+    # exports the compact upper-B/lower-W display after all selected fits and
+    # final results have been reconciled, so this fitting step writes tables
+    # only and cannot leave a stale multi-panel graphic behind.
   }
   if (nrow(rep_one)) {
     p <- ggplot(rep_one, aes(trait, repeatability, fill = engine)) + geom_col(position = "dodge") +

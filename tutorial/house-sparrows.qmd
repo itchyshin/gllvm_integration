@@ -84,5 +84,5 @@ This completed audit is intentionally separated from the Gaussian examples becau
 :::
 
 ::: {.nav-footer}
-Next: [Model complexity — decide how much covariance structure the data can support.](complexity.html)
+Next: [Model complexity: decide how much covariance structure the data can support.](complexity.html)
 :::

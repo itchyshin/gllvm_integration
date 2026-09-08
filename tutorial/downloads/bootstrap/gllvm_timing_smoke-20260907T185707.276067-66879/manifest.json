@@ -1,0 +1,7 @@
+{
+  "mode": "five_per_dataset_gllvmTMB_timing_smoke",
+  "attempted": 10,
+  "completed": 10,
+  "failed": 0,
+  "note": "Timing evidence only; no 100-refit concordance campaign executed."
+}

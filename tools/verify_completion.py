@@ -87,11 +87,18 @@ def privacy():
             assert not private_hits(f.read_text(errors='replace')),f'Private manuscript link in {f.relative_to(ROOT)}'
     print('PRIVACY_PASS: MS ignored/untracked; no private manuscript links in tutorial')
 def paper():
-    base=ROOT/'MS/revision';pdf=base/'main.pdf'; tex=base/'main.tex';log=base/'main.log'
+    # The dated revision is the active private manuscript.  Retain the older
+    # fallback so the verifier remains usable on historical checkouts.
+    base=next((candidate for candidate in (
+        ROOT/'MS/revision-2026-09-07', ROOT/'MS/revision'
+    ) if candidate.is_dir()), None)
+    assert base is not None, 'No private manuscript revision directory found'
+    pdf=base/'main.pdf'; tex=base/'main.tex';log=base/'main.log'
     assert pdf.exists() and pdf.stat().st_size>10000,'Missing/empty manuscript PDF'
     t=tex.read_text(); active=t.split(r'\end{document}')[0]
     active='\n'.join(line.split('%')[0] for line in active.splitlines())
     assert not re.search(r'glmmTMB|gllvmTMB|gllvm2lev|\\begin\{lstlisting\}',active,re.I),'Software teaching remains in manuscript'
+    assert r'\boldsymbol{\Psi}_B' in active and r'\boldsymbol{\Psi}_W' in active, 'Required unique-variance notation missing'
     assert re.search(r'future',active,re.I) and re.search(r'simulat',active,re.I),'Future simulation discussion missing'
     assert re.search(r'\\includegraphics(?:\[[^\]]*\])?\{(?:[^}]*\/)?figure(?:\.pdf)?\}',active),'Supplied figure reference missing'
     assert log.exists(),'LaTeX log missing'

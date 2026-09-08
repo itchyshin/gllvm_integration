@@ -1,2 +1,5 @@
 
 - 2026-09-06: preparation only; see `docs/dev-log/preparation.md`. Manuscript and website execution await the planning discussion and approval.
+- 2026-09-06: approved manuscript/tutorial implementation and local verification completed; see `docs/dev-log/jae-completion/COMPLETION.md` for reproducibility evidence and remaining publication boundaries. Local-only manuscript status is recorded inside ignored MS/.
+
+- 2026-09-07: point-only manuscript/tutorial materials pass local checks; conditional-bootstrap preparation and its bounded pilot are independently reviewed, while the full Totoro campaign awaits explicit authorization. See `docs/dev-log/jae-completion/UNCERTAINTY-PREPARATION-2026-09-07.md`.

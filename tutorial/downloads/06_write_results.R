@@ -40,7 +40,7 @@ lines <- c(
   "- communalities.csv: shared variance divided by total variance at each tier.",
   "- acceptance.csv: the numerical gate and selected-attempt provenance.",
   "- engine_comparison.csv: likelihood/objective and B/W covariance agreement checks.",
-  "- *_correlation_heatmap.png and *_repeatability.png: point-summary figures.",
+  "- *_correlation_matrix_B_upper_W_lower.png and *_repeatability.png: point-summary figures.",
   "- fit_attempts.csv, charr_repair_attempts.csv, and dogs_*attempt*.csv: retained optimizer and warning history.", "",
   "## House sparrow descriptive caution", "",
   "No model was fitted to the house-sparrow workbook. The source is Kimball and Lattin (2023), *Behavioural Processes* 210:104913, DOI 10.1016/j.beproc.2023.104913. The audit makes the censoring/nonresponse issue concrete:", "",

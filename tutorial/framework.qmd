@@ -18,7 +18,7 @@ period (year × replicate for red knots) or one annual score record (dogs).
 | $\mathbf y_{ij}$ | the vector of measured traits | that dog's trainability, chasing, excitability, and attachment scores |
 | $\mathbf X_{ij}\mathbf B$ | the part predicted by measured covariates | the expected score after allowing the score-specific linear year trend |
 | $\mathbf b_i$ | the individual's stable deviation from that expectation | a dog that is persistently more chase-prone than expected |
-| $\mathbf w_{ij}$ | the occasion-specific deviation | a particular year when that dog is more chase-prone than its own expected score |
+| $\mathbf s_{ij}$ | the occasion-specific deviation | a particular year when that dog is more chase-prone than its own expected score |
 | $\boldsymbol\Sigma_B$, $\boldsymbol\Sigma_W$ | covariance matrices for stable between-individual (B) and within-individual/occasion (W) variation | the two matrices later displayed as B and W heatmaps |
 | $\boldsymbol\Psi_B$, $\boldsymbol\Psi_W$ | diagonal matrices of trait-specific, or unique, variances at each level | the variance in a dog's chasing score that the shared axes do not represent |
 
@@ -29,13 +29,13 @@ covariance matrix $\boldsymbol\Sigma$. With that translation key, a useful
 Gaussian starting point is
 
 $$
-\mathbf y_{ij} = \mathbf X_{ij}\mathbf B + \mathbf b_i + \mathbf w_{ij},
+\mathbf y_{ij} = \mathbf X_{ij}\mathbf B + \mathbf b_i + \mathbf s_{ij},
 \qquad
 \mathbf b_i \sim N(0,\boldsymbol\Sigma_B),\quad
-\mathbf w_{ij} \sim N(0,\boldsymbol\Sigma_W).
+\mathbf s_{ij} \sim N(0,\boldsymbol\Sigma_W).
 $$ {#eq-two-level}
 
-The fixed part $\mathbf X_{ij}\mathbf B$ handles designed or measured predictors. The between-individual matrix $\boldsymbol\Sigma_B$ says how stable individual deviations co-vary. The within-period matrix $\boldsymbol\Sigma_W$ says how deviations around an individual's expected value co-vary within the recorded period. Here $\mathbf w_{ij}$ is the complete within-period deviation, including short-term state and measurement variation; there is no additional residual covariance term in this specification.
+The fixed part $\mathbf X_{ij}\mathbf B$ handles designed or measured predictors. The between-individual matrix $\boldsymbol\Sigma_B$ says how stable individual deviations co-vary. The within-period matrix $\boldsymbol\Sigma_W$ says how deviations around an individual's expected value co-vary within the recorded period. Here $\mathbf s_{ij}$ is the complete within-period deviation, including short-term state and measurement variation; there is no additional residual covariance term in this specification. Lowercase $s$ means a deviation, whereas uppercase $\boldsymbol\Psi$ below is a variance matrix.
 
 The broader response-matrix perspective is developed in [Nakagawa et al. (2026), *Choosing the Response Matrix: Generalised Linear Latent Variable Models for Multivariate Ecology and Evolution*](https://doi.org/10.32942/x2wm31) (EcoEvoRxiv preprint). Choosing rows as individuals and columns as traits defines the biological association of interest. Repeated records then allow us to ask how that association separates into between-individual and within-individual components.
 
@@ -53,13 +53,19 @@ A correlation calculated after ignoring repeated measures mixes stable differenc
 
 The following deliberately constructed example has five individuals, each measured five times. Individuals with higher average values of trait A also have higher averages of trait B. Within each individual, however, higher-than-usual A accompanies lower-than-usual B. The two questions therefore have different answers.
 
-![Three views of the same constructed dataset. The first shows repeated scores coloured by individual; the second shows the five individual means; the third removes each individual mean. Between-individual association is positive, while within-individual association is negative.](figures/two-level-teaching.png){#fig-two-level-teaching fig-alt="Three scatterplots show repeated scores, individual means and deviations from individual means. Means increase together; centred deviations run downwards. Colours identify five individuals."}
+![Three views of the same constructed dataset. The first shows repeated scores; the second shows the five individual means; the third removes each individual mean. Between-individual association is positive, while within-individual association is negative.](figures/two-level-teaching.png){#fig-two-level-teaching fig-alt="Three labelled scatterplots show the same five constructed individuals. Their means rise together in the middle panel, while their within-individual deviations slope downward in the right panel. The panel titles and point positions, as well as the legend, distinguish the comparison."}
 
 ::: {.figure-tools}
 [Open full-size figure](figures/two-level-teaching.png){target="_blank"} · [Download vector PDF](figures/two-level-teaching.pdf)
 :::
 
 These constructed observations teach the distinction; they are not evidence about animals or model performance. With finite or uneven replication, correlations of sample means and demeaned observations are not substitutes for estimating the two covariance matrices in a repeated-measures model.
+
+::: {.callout-tip}
+## A reader's route through the model
+
+First ask whether the question concerns persistent differences among individuals (B) or deviations within an individual at an occasion (W). Then read the total covariance at that level. Only after that ask whether the selected rank explains much of a trait's variance (communality) or whether B accounts for much of the trait's variation across both levels (repeatability). The empirical chapters follow this order before showing package code.
+:::
 
 <details>
 <summary>All code for this teaching figure</summary>
@@ -91,9 +97,10 @@ panels <- rbind(
 panels$panel <- factor(panels$panel, levels = c("Observed scores",
   "Differences among individuals", "Deviations within individuals"))
 p <- ggplot(panels, aes(x, y, colour = individual)) +
-  geom_point(size = 2.7, alpha = 0.85) +
+  geom_point(aes(shape = individual), size = 2.7, alpha = 0.85) +
   facet_wrap(~ panel, scales = "free", nrow = 1) +
   scale_colour_brewer(palette = "Dark2", name = "Individual") +
+  scale_shape_discrete(name = "Individual") +
   labs(x = "Trait A: score or deviation", y = "Trait B: score or deviation") +
   theme_minimal(base_size = 12) +
   theme(legend.position = "bottom", panel.grid.minor = element_blank(),
@@ -208,6 +215,29 @@ identify the denominator: B plus W for repeatability; B alone for B
 communality; two traits at one level for a correlation.
 :::
 
+## One-realisation teaching simulation outline
+
+The following is a single, deterministic illustration of the B/W decomposition. It is deliberately **not** a performance, sample-size, or coverage study: one simulated realisation cannot show how reliably an estimator works. It uses base R only and is provided so a reader can change the B or W covariance and see which pattern changes.
+
+```r
+# Guidance only. This code did not run during this render; it creates one constructed realisation, not evidence.
+set.seed(20260907)
+n_individual <- 80L
+n_occasions <- 6L
+Sigma_B <- matrix(c(1, 0.7, 0.7, 1), 2)
+Sigma_W <- matrix(c(1, -0.4, -0.4, 1), 2)
+draw_normal <- function(n, Sigma) {
+  matrix(rnorm(n * ncol(Sigma)), n) %*% chol(Sigma)
+}
+b <- draw_normal(n_individual, Sigma_B)
+s <- draw_normal(n_individual * n_occasions, Sigma_W)
+individual <- rep(seq_len(n_individual), each = n_occasions)
+y <- b[individual, , drop = FALSE] + s
+# Compare covariance of individual means with covariance of y minus those means.
+```
+
+The names deliberately match the framework: `b` creates stable among-individual deviations and `s` creates occasion deviations. Changing a covariance changes this one picture, not a performance claim about either package.
+
 ::: {.callout-tip}
 ## Reader checkpoint: use the red-knot figure
 
@@ -231,9 +261,9 @@ For stacked Gaussian data, reduced-rank random-effect terms express a low-rank c
 :::
 
 ::: {.code-guidance}
-**How to use the code.** The paired chapters show the executed public API calls and their output. Other code examples are marked **Guidance—not run in this render**; they show a workflow without claiming an empirical result.
+**How to use the code.** The paired chapters show the executed public API calls and their output. Other code examples say clearly when they are guidance only and did not run in this render; they show a workflow without claiming an empirical result.
 :::
 
 ::: {.nav-footer}
-Next: [Prepare data — make the comparison plan explicit.](preparation.html)
+Next: [Prepare data: make the comparison plan explicit.](preparation.html)
 :::

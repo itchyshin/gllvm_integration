@@ -2,7 +2,7 @@
 
 A practical guide to separating associations between individuals from associations within individuals using generalised linear latent variable models.
 
-The companion tutorial is a Quarto website in `tutorial/`. Its core examples use repeated red-knot and dog observations, with matched `glmmTMB` and `gllvmTMB` workflows. Additional lessons cover Arctic charr, censored house-sparrow latencies, and explicitly simulated random slopes and recovery.
+The companion tutorial is a Quarto website in `tutorial/`. Its core examples use repeated red-knot and dog observations, with matched `glmmTMB` and `gllvmTMB` workflows. Additional lessons cover Arctic charr, censored house-sparrow latencies, and single-realisation simulated random slopes for teaching.
 
 Use R with `glmmTMB`, `gllvmTMB`, `readxl`, `ggplot2`, `jsonlite` and `MASS` installed. The recorded versions are R 4.6.0, glmmTMB 1.1.14 and gllvmTMB 0.7.1; newer builds may differ. Installation guidance (run in R):
 
@@ -19,7 +19,7 @@ From the repository root:
 # Reproduce the empirical analyses and their saved outputs.
 Rscript analysis/run_all.R
 
-# Reproduce the optional simulated reaction-norm lesson.
+# Reproduce the optional single-realisation reaction-norm lesson.
 Rscript analysis/extensions/random-slopes.R --mode=all
 
 # Recreate every additional teaching and diagnostic figure with ggplot2.

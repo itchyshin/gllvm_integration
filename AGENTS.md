@@ -50,4 +50,4 @@ The user requested Astra for this manuscript planning task; use explicit `gpt-6-
 > present) · what is actually fitted → the project's capability-status doc (if present) ·
 > history → `docs/dev-log/phase-snapshot-archive.md`.
 
-- 2026-09-06: approved manuscript/tutorial implementation and local verification completed; see `docs/dev-log/jae-completion/COMPLETION.md` for reproducibility evidence and remaining publication boundaries. Local-only manuscript status is recorded inside ignored MS/.
+- 2026-09-07: private authorial and blind-review manuscript builds, point-only tutorial, and conditional-bootstrap preparation pass local gates. A current Pages deployment awaits public-data permission; the full Totoro campaign awaits explicit authorization. See `docs/dev-log/jae-completion/UNCERTAINTY-PREPARATION-2026-09-07.md` and ignored `MS/revision-2026-09-07/SUBMISSION-READINESS.md`.

@@ -1,0 +1,66 @@
+# Deferred full bootstrap campaign
+
+This is a reviewed, unexecuted framework for the conditional bootstrap. It
+uses the repaired 20-replicate pilot at
+`analysis/results/bootstrap/pilot-20260907T191133.878232-88257` as the frozen
+seed-table and hash record. Each primary shard refuses to fit if the declared
+inputs no longer match that record. If a correction changes a frozen source,
+the pilot must be rerun and its new manifest reviewed before this framework can
+be used.
+
+The fixed design has 2,000 nominal generated data sets for each example. Every
+primary and retry attempt remains in its shard ledger. At most one acceptable
+fit is selected for each nominal data set. Each nominal draw also has a retained
+simulator receipt: its frozen seed, response-vector SHA-256 digest, fresh B/W
+variation and finite-draw covariance diagnostics. The diagnostics are not a
+refit-selection rule. The canonical shard state is an atomically replaced RDS
+checkpoint; CSV ledgers are regenerated from it, so an interrupted receipt
+write cannot create duplicate nominal attempts on resume.
+
+The aggregator independently checks the exact reconstructed seed table and
+1:2,000 non-overlapping coverage, then recomputes eligibility from raw
+convergence, finite-objective, gradient, structural-matrix, target-grid and
+simulator receipts. It writes a fresh, immutable aggregation outcome directory
+and a provenance receipt binding the selected target and simulator ledgers to
+their checksums. It refuses to reuse a directory containing an earlier success
+or withholding outcome.
+
+The conditional 95% percentile intervals are written only when both examples
+have at least 1,500 accepted nominal data sets and when endpoints from the
+prespecified first 1,000 accepted draws agree with all accepted draws. This
+uses a nonempty validation increment even at the 1,500-draw minimum. The predeclared
+tolerance is 0.025 for correlations, correlation contrasts, repeatability and
+communalities; covariance endpoints use five percent of the full-draw IQR,
+with a floor of `1e-8`. A failure writes denominators, endpoint receipts and an
+explicit withholding file, never an interval-success file.
+
+The paired `gllvmTMB` phase regenerates the exact first 100 data sets per
+example using the same frozen seeds. Before any target comparison, it verifies
+that its response-vector digest is identical to the retained `glmmTMB`
+simulator receipt and checks the selected-target provenance checksum and seed
+identity. It retains exactly one raw attempt, simulator receipt and paired
+status row per nominal data set, including failures. Each attempt records its
+raw optimizer code, objective, gradient and whether a Hessian result was
+actually available; an unavailable Hessian remains unknown rather than being
+labelled as passed. It also retains the selected `glmmTMB` target grids,
+simulator receipts and provenance used by the comparison. At aggregation,
+the paired phase independently reconstructs selected-fit eligibility, verifies
+the response digests, validates every target grid and rebuilds the displayed
+differences from the two retained grids. It does not generate a second
+interval.
+
+After explicit user approval, use these commands from the repository root:
+
+```sh
+bash analysis/27_totoro_campaign.sh --dry-run
+bash analysis/27_totoro_campaign.sh --approve-campaign --launch \
+  --remote-root=/absolute/path/to/gllvm_integration \
+  --campaign-id=campaign-YYYYMMDD
+```
+
+The dry run makes no network call. The launch command is the only route to
+Totoro. It uses 24 dog and eight red-knot primary shards, each single-threaded
+with `OPENBLAS_NUM_THREADS=1`, hence 32 workers and a planned 40 GiB ceiling at
+1.25 GiB per worker. After primary aggregation it runs up to 12 paired
+`gllvmTMB` shards. The measured pilot implies roughly 30--40 minutes of wall
+time on this allocation; this remains an estimate, not a completed campaign.

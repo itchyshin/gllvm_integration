@@ -2,11 +2,6 @@
 # Simulated reaction norms for tutorial/random-slopes.qmd.  Run this script;
 # website rendering only reads the files it writes.
 
-args <- commandArgs(trailingOnly = TRUE)
-mode <- sub("^--mode=", "", args[grepl("^--mode=", args)])
-mode <- if (length(mode)) mode[[1]] else "all"
-if (!mode %in% c("baseline", "all")) stop("--mode must be baseline or all")
-
 root <- getwd()
 if (!dir.exists(file.path(root, "tutorial"))) stop("Run from the repository root.")
 out_analysis <- file.path(root, "analysis", "extensions", "outputs")
@@ -174,25 +169,6 @@ plot_covariance <- function(tab, path) {
   save_teaching_plot(p, path)
 }
 
-plot_recovery <- function(ans, path) {
-  ans$design <- interaction(ans$n_ind, ans$n_rep, sep = " / ")
-  shown <- ans[is.finite(ans$correlation), ]
-  shown$fit_status <- ifelse(shown$status == "ok", "Converged", "Numerical warning")
-  p <- ggplot(shown, aes(design, correlation)) +
-    geom_hline(yintercept = -.45, linetype = "dashed", colour = "#D55E00", linewidth = .8) +
-    geom_boxplot(outlier.shape = NA, fill = "#e2eef4", width = .55) +
-    geom_point(aes(colour = fit_status, shape = fit_status), size = 2.2,
-               position = position_jitter(width = .1, height = 0, seed = 27)) +
-    scale_colour_manual(values = c(Converged = "#0072B2", `Numerical warning` = "#CC3311")) +
-    scale_shape_manual(values = c(Converged = 16, `Numerical warning` = 4)) +
-    scale_y_continuous(limits = c(-1, 1)) +
-    labs(x = "Individuals / repeats", y = "Estimated intercept-slope correlation",
-         colour = "Fit status", shape = "Fit status",
-         title = "Small samples can give very different correlations",
-         subtitle = "Twelve seeds per design; dashed line: generating correlation (-0.45)")
-  save_teaching_plot(p, path, width = 8.5)
-}
-
 run_multivariate <- function() {
   x <- make_multivariate(); started <- proc.time()[["elapsed"]]; fit <- fit_multivariate(x$data); elapsed <- proc.time()[["elapsed"]] - started
   health <- gllvmTMB::check_gllvmTMB(fit)
@@ -209,28 +185,9 @@ run_multivariate <- function() {
   elapsed
 }
 
-recovery_one <- function(n_ind, n_rep, seed) {
-  d <- make_univariate(n_ind, n_rep, seed); ans <- tryCatch(fit_univariate(d), error = identity)
-  if (inherits(ans, "error")) return(data.frame(n_ind, n_rep, seed, status = "error", convergence = NA_integer_, pd_hessian = NA, correlation = NA_real_))
-  S <- as.matrix(glmmTMB::VarCorr(ans)$cond$individual)
-  conv <- ans$fit$convergence
-  pd <- isTRUE(ans$sdr$pdHess)
-  data.frame(n_ind, n_rep, seed,
-    status = if (identical(conv, 0L) && pd) "ok" else "warning",
-    convergence = conv, pd_hessian = pd,
-    correlation = attr(S, "correlation")[1, 2])
-}
-
-run_recovery <- function() {
-  grid <- expand.grid(n_ind = c(18L, 54L), n_rep = c(3L, 9L), seed = 1:12, KEEP.OUT.ATTRS = FALSE)
-  ans <- do.call(rbind, Map(recovery_one, grid$n_ind, grid$n_rep, 10100L + grid$seed + 100L * grid$n_ind + 10L * grid$n_rep))
-  utils::write.csv(ans, file.path(out_analysis, "recovery-grid.csv"), row.names = FALSE)
-  plot_recovery(ans, file.path(out_fig, "recovery-grid.png"))
-}
-
 u <- run_univariate()
-if (mode == "all") { mv_seconds <- run_multivariate(); run_recovery() } else mv_seconds <- NA_real_
-meta <- data.frame(component = c("univariate_first_fit", "multivariate_fit"), seconds = c(u$elapsed, mv_seconds), mode = mode)
+mv_seconds <- run_multivariate()
+meta <- data.frame(component = c("univariate_first_fit", "multivariate_fit"), seconds = c(u$elapsed, mv_seconds))
 utils::write.csv(meta, file.path(out_analysis, "runtime.csv"), row.names = FALSE)
 file.copy(list.files(out_analysis, full.names = TRUE), out_download, overwrite = TRUE)
 file.copy(list.files(out_fig, full.names = TRUE), out_download, overwrite = TRUE)

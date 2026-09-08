@@ -1,0 +1,3 @@
+"check","dataset","status","elapsed_seconds","convergence","pd_hessian","max_gradient","failure_reason","warnings"
+"red_knots_log_BMR_W","red_knots","FITTED",2.44142985343933,0,FALSE,0.00117412110123361,"","Model convergence problem; non-positive-definite Hessian matrix. See vignette('troubleshooting')"
+"dogs_trait_specific_quadratic_year_centered","dogs","FITTED",12.7370240688324,0,TRUE,0.000178928315827685,"",""

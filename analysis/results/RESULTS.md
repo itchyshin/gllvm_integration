@@ -122,7 +122,7 @@ Red knots use mass, gizzard mass, BMR, and exploration. The period key is `RNR:y
 - communalities.csv: shared variance divided by total variance at each tier.
 - acceptance.csv: the numerical gate and selected-attempt provenance.
 - engine_comparison.csv: likelihood/objective and B/W covariance agreement checks.
-- *_correlation_heatmap.png and *_repeatability.png: point-summary figures.
+- *_correlation_matrix_B_upper_W_lower.png and *_repeatability.png: point-summary figures.
 - fit_attempts.csv, charr_repair_attempts.csv, and dogs_*attempt*.csv: retained optimizer and warning history.
 
 ## House sparrow descriptive caution

@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "mode": "smoke",
+  "run_directory": "smoke-20260907T181335.308490-4521",
+  "generated_at": "2026-09-08 00:15:34 UTC",
+  "datasets": ["red_knots", "dogs"],
+  "replicates": 5,
+  "attempted_refits": 10,
+  "successful_refits": 10,
+  "failed_refits": 0,
+  "rng": {
+    "kind": "L'Ecuyer-CMRG",
+    "master_seed": 20260907
+  },
+  "generator": "explicit Gaussian draws from frozen B/W total covariance; simulate.glmmTMB not used",
+  "frozen": {
+    "git_head": "8cae0a574347baace56764bd75b9dfaa8b2d47d3",
+    "spec_sha256": [],
+    "red_knot_data_sha256": [],
+    "dogs_data_sha256": [],
+    "rank_between": 1,
+    "rank_within": 1,
+    "controls": {
+      "red_knots": {
+        "optimizer": "nlminb",
+        "iter.max": 1500,
+        "eval.max": 2000
+      },
+      "dogs": {
+        "optimizer": "optim",
+        "method": "BFGS",
+        "maxit": 5000,
+        "reltol": 1e-13
+      }
+    },
+    "targets": ["B/W covariance", "B/W correlation", "repeatability", "c2B", "c2W", "B-W correlation contrast"]
+  },
+  "full_campaign_forecast_seconds": 27745.1779,
+  "full_campaign_executed": false,
+  "note": "No confidence intervals are reported; the full campaign requires its own approval gate."
+}

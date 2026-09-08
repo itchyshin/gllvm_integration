@@ -2,7 +2,7 @@
 
 Deadline 2026-09-06 20:30 MDT; implementation began 18:09. Final checks start 19:45.
 
-Complete existing LaTeX paper in Shinichi voice: numbered summary, ecological rationale, prerequisites, Figure 1 from Desktop, theory, two empirical instructional examples (red knots/charr), pitfalls and future simulation evaluation. No software teaching in manuscript. All manuscript sources/outputs/private reports stay ignored MS/.
+Complete existing LaTeX paper in Shinichi voice: numbered summary, ecological rationale, prerequisites, Figure 1 from Desktop, theory, two empirical instructional examples (red knots/dogs), pitfalls and future simulation evaluation. No software teaching in manuscript. All manuscript sources/outputs/private reports stay ignored MS/.
 
 Build nine chapter Quarto local tutorial: start; theory; preparation; red knots paired glmmTMB/gllvmTMB; charr paired; house sparrow censoring/suitability lesson; model complexity; diagnostics/interpretation; reproducibility/reporting. Shared explanations with package tabs, actual retained outputs, accessible plots. No package development. No simulation campaign.
 
@@ -18,4 +18,4 @@ The user reiterated that the manuscript must preserve its existing structure and
 
 The paper pair is now red knots and dogs, following the user's subsequent suggestion. The dog extract was located in Santi's `GLLVM_overview` repository: 100 dogs with nine annual records. Charr remains an additional companion lesson. Freeze a four-score dog specification before fitting and preserve repeated records.
 
-Tutorials require full copyable code from data to figures, visually informative results and explanations, not chapter outlines or scripts alone. The user additionally authorized a clearly labelled simulated random-slope lesson and a small recovery exercise in the companion. These are not manuscript simulation results and cannot establish universal sample-size recommendations.
+Tutorials require full copyable code from data to figures, visually informative results and explanations, not chapter outlines or scripts alone. The user additionally authorized a clearly labelled simulated random-slope lesson in the companion. It is a single deterministic teaching illustration, not a recovery exercise, and cannot establish universal sample-size recommendations.

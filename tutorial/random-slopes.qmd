@@ -127,33 +127,17 @@ trait-specific component already represents that variation.
 
 This curve is one off-diagonal element of $A(x)\Sigma_B A(x)^\mathsf{T}$. It answers a different question from the trait-specific repeatability curves: how do two traits vary together among individuals at the same temperature?
 
-## A small recovery illustration
-
-The final figure refits the univariate model for 12 seeds in each of four
-design cells: 18 or 54 individuals, each with 3 or 9 repeats.  The dashed line
-is the planted correlation (-0.45).  The wide spread, including some boundary
-estimates, is the lesson: correlation estimates can be fragile when the
-design is small.  It does **not** establish a universal number of individuals
-or repeats, estimator bias, coverage, or calibration.  All 48 fit statuses,
-including any failures, are retained in the download. There are 46 converged fits and two fits with numerical warnings. Both warning estimates occur in the 18-individual, three-repeat cell; they remain in the boxplots and are marked with red crosses.
-
-![Distribution of estimated intercept-slope correlations in the illustrative recovery grid.](figures/extensions/recovery-grid.png){fig-alt="Four boxplots of estimated intercept-slope correlations for design cells with 18 or 54 individuals and 3 or 9 repeats. A dashed orange line marks the planted correlation of minus 0.45; estimates are variable, especially in smaller designs. Red crosses identify two numerical-warning estimates near minus one in the smallest design."}
-
-::: {.figure-tools}
-[Open full-size figure](figures/extensions/recovery-grid.png){target="_blank"} · [Download vector PDF](figures/extensions/recovery-grid.pdf)
-:::
-
 All figures in this lesson use **ggplot2**, with the complete plotting code below. Individual reaction norms use labelled panels, and trait curves use both colour and line type so the message does not depend on colour alone. Each plotting function writes a PNG for the page and a vector PDF for reuse.
 
 ## Reproduce without fitting during site render
 
-Run the downloadable script from the repository root.  It writes all inputs,
-fit-health information, result tables, and plots before the website is
-rendered.  `--mode=baseline` makes and times only the first `glmmTMB` fit;
-`--mode=all` adds the multivariate fit and the small 48-fit illustration.
+Run the downloadable script from the repository root. It writes the two
+single-realisation teaching inputs, fit-health information, result tables, and
+plots before the website is rendered. It does not evaluate design performance or make
+a sample-size, repeat-count, coverage, or calibration claim.
 
 ```sh
-Rscript analysis/extensions/random-slopes.R --mode=all
+Rscript analysis/extensions/random-slopes.R
 ```
 
 [Download the complete script](downloads/extensions/random-slopes.R),
@@ -162,8 +146,7 @@ Rscript analysis/extensions/random-slopes.R --mode=all
 [first-fit diagnostics](downloads/extensions/univariate-fit-health.csv),
 [multivariate input](downloads/extensions/multivariate-input.csv),
 [multivariate fit health](downloads/extensions/multivariate-fit-health.csv),
-[temperature-specific summaries](downloads/extensions/multivariate-curves.csv),
-and [the recovery-grid results](downloads/extensions/recovery-grid.csv).
+and [temperature-specific summaries](downloads/extensions/multivariate-curves.csv).
 
 ## Complete code
 
@@ -179,9 +162,10 @@ rendering the site never refits a model.
 ::: {.callout-warning}
 ## Limits of this lesson
 
-The example is Gaussian and simulated.  It needs repeated within-individual
+The examples are Gaussian and simulated. They need repeated within-individual
 coverage of temperature; lines inferred from different individuals observed at
 different narrow temperature ranges do not identify the same reaction norm.
-Temperature associations are not causal effects.  The small finite Monte Carlo
-grid is visual intuition only, not evidence for performance or a design rule.
+Temperature associations are not causal effects. These single realisations
+explain a model and its extracted quantities; they do not establish
+performance, interval calibration, a sample size, or a design rule.
 :::

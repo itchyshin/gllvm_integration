@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - codex/jae-manuscript-tutorial
     paths:
       - "analysis/**"
       - "tutorial/**"
@@ -23,6 +22,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

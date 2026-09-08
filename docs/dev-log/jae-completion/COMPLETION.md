@@ -4,7 +4,7 @@ Implement the approved local companion tutorial and reproducible empirical workf
 
 ## 2. Implemented
 
-A Quarto website with eleven substantive lessons and a downloads page; matched glmmTMB/gllvmTMB analyses for red knots, dogs and charr; a house-sparrow censoring audit; tutorial-only simulated random slopes and a small recovery illustration. Code, actual outputs, interpretation, diagnostic figures, source inputs and downloadable scripts are connected. A complete reproducibility ZIP preserves the folder structure and every helper script. The requested Nakagawa et al. response-matrix EcoEvoRxiv preprint is cited in the framework and dog lesson.
+A Quarto website with twelve substantive lessons and a downloads page; matched glmmTMB/gllvmTMB analyses for red knots, dogs and charr; a house-sparrow censoring audit; and tutorial-only single-realisation simulated random slopes. Code, actual outputs, interpretation, diagnostic figures, source inputs and downloadable scripts are connected. A complete reproducibility ZIP preserves the folder structure and every helper script. The requested Nakagawa et al. response-matrix EcoEvoRxiv preprint is cited in the framework and dog lesson.
 
 ## 3a. Decisions and Rejected Alternatives
 
@@ -18,7 +18,7 @@ See FILES.txt for the complete public file inventory. Main groups are analysis/,
 
 - Fresh-directory `Rscript analysis/run_all.R`: PASS in approximately 283 seconds, with no cached fits copied. Six selected fits accepted; all displayed three-decimal summaries reproduced. Red knots and dogs reproduced identically; charr's seeded multistart rerun differed slightly below displayed precision. See reproduction.json.
 - Literal reader-code checks: red knots, dogs and charr PASS, including fresh paired fits and covariance extraction. See the three reader-check receipts.
-- `Rscript analysis/extensions/random-slopes.R --mode=all`: executed; 48 small-grid fits retain 46 accepted and two warnings. Independent covariance/repeatability reconstruction passed.
+- `Rscript analysis/extensions/random-slopes.R`: executed as two deterministic teaching fits, one univariate and one multivariate. Their displayed covariance and pointwise-repeatability calculations are reproducible, but they make no recovery, sample-size, coverage or calibration claim.
 - Descriptive marginal residual and quantile figures generated from accepted empirical fits; departures are interpreted explicitly and are not presented as validation of Gaussian adequacy.
 - `quarto render tutorial`: PASS, fourteen rendered content files including twelve top-level pages.
 - `python3 tools/verify_completion.py --check all`: checks privacy, PDF references, tutorial resources, six selected fits, covariance reconstruction/positive semidefiniteness, repeatability, communality and cross-engine agreement.
@@ -43,7 +43,7 @@ Resolved: missing dog warm start; incomplete raw-data/extraction teaching; stale
 
 ## 8. Consistency Audit
 
-Current acceptance and covariance outputs agree across all three paired examples. The final framework audit added the missing explicit repeatability definition and its contrast with communality; the chasing illustration matches accepted outputs and passed independent scientific review. Tutorial source, rendered pages, figure inputs and downloads were checked together. Software teaching is confined to the companion; no private manuscript source or project link enters the website. The complete reconstruction remains separate from rendering. No public deployment or external message was sent.
+Current acceptance and covariance outputs agree across all three paired examples. The final framework audit added the missing explicit repeatability definition and its contrast with communality; the chasing illustration matches accepted outputs and passed independent scientific review. Tutorial source, rendered pages, figure inputs and downloads were checked together. Software teaching is confined to the companion; no private manuscript source or project link enters the website. The complete reconstruction remains separate from rendering. A prior GitHub Pages deployment serves commit `8cae0a5`; the newer local revision has not been deployed, pending confirmation of the public-data boundary.
 
 ## 9. What Did Not Go Smoothly
 
@@ -52,6 +52,11 @@ Initial dog/charr parameterisations found poor or nonstationary optima. An equiv
 ## 10. Known Residuals
 
 These are conditional descriptive Gaussian examples, without empirical confidence intervals, rank uncertainty or a dedicated performance study. Marginal residual plots reveal departures and do not validate temporal independence. Charr's composite biological identity needs source-owner confirmation before publication. Installed package versions are recorded, but the installed builds did not retain source commit metadata. Publication, data-use permissions and permanent hosting remain separate. Private manuscript submission decisions are documented only inside MS/.
+
+Conditional-bootstrap preparation, including the verified 20-replicate pilot,
+is recorded separately in `UNCERTAINTY-PREPARATION-2026-09-07.md`. The full
+campaign remains unlaunched and neither manuscript nor tutorial makes an
+interval claim.
 
 ## 11. Team Learning
 

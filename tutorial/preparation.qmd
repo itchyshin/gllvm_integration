@@ -105,5 +105,5 @@ The [downloads page](downloads.html) contains the preparation scripts used for t
 :::
 
 ::: {.nav-footer}
-Next: [Red knots — apply the plan to a paired analysis.](red-knots.html)
+Next: [Red knots: apply the plan to a paired analysis.](red-knots.html)
 :::

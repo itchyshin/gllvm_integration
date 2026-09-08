@@ -56,7 +56,7 @@ We begin by asking what an association would mean biologically. We then explain 
 ::: {.callout-important}
 ## Evidence boundary
 
-Empirical numerical results and figures come from saved analysis outputs. The site does not fit models while rendering. Examples marked **Guidance—not run in this render** show a workflow without claiming that this site produced its result.
+Empirical numerical results and figures come from saved analysis outputs. The site does not fit models while rendering. Examples marked **Guidance only, not run in this render** show a workflow without claiming that this site produced its result.
 :::
 
 ## Lessons
@@ -64,20 +64,20 @@ Empirical numerical results and figures come from saved analysis outputs. The si
 There are eleven teaching chapters, using four real datasets. Red knots, dogs
 and charr demonstrate paired fits; house sparrows demonstrate when the proposed
 Gaussian workflow is unsuitable. The final chapter alone contains the fitted
-simulations and recovery exercise.
+single-realisation teaching illustrations.
 
-1. **Start** — this page: choose a learning path and state the question.
-2. [**Framework**](framework.html) — translate repeated traits into covariance components.
-3. [**Prepare data**](preparation.html) — set the analysis dataset and comparison plan.
-4. [**Red knots**](red-knots.html) — a paired Gaussian lesson.
-5. [**Dogs**](dogs.html) — a paired Gaussian lesson with score-specific linear year trends.
-6. [**Diagnostics and uncertainty**](diagnostics.html) — decide what a fit can support.
-7. [**Arctic charr**](charr.html) — a companion analysis with matched estimates and an explicitly documented composite identity.
-8. [**House sparrows**](house-sparrows.html) — censoring, an upper bound of 3600, and suitability before Gaussian convenience.
-9. [**Model complexity**](complexity.html) — choose ranks without confusing fit with insight.
-10. [**Report and reproduce**](report-reproduce.html) — preserve a result someone else can audit.
-11. [**Final lesson: simulated random slopes and recovery**](random-slopes.html) — a univariate reaction norm, a multivariate extension, and a small recovery illustration.
+1. **Start**, this page: choose a learning path and state the question.
+2. [**Framework**](framework.html): translate repeated traits into covariance components.
+3. [**Prepare data**](preparation.html): set the analysis dataset and comparison plan.
+4. [**Red knots**](red-knots.html): a paired Gaussian lesson.
+5. [**Dogs**](dogs.html): a paired Gaussian lesson with score-specific linear year trends.
+6. [**Diagnostics and uncertainty**](diagnostics.html): decide what a fit can support.
+7. [**Arctic charr**](charr.html): a companion analysis with matched estimates and an explicitly documented composite identity.
+8. [**House sparrows**](house-sparrows.html): censoring, an upper bound of 3600, and suitability before Gaussian convenience.
+9. [**Model complexity**](complexity.html): choose ranks without confusing fit with insight.
+10. [**Report and reproduce**](report-reproduce.html): preserve a result someone else can audit.
+11. [**Final lesson: simulated random slopes**](random-slopes.html): a univariate reaction norm and a multivariate illustration of changing covariance.
 
 ::: {.nav-footer}
-Next: [Framework — what exactly covaries?](framework.html)
+Next: [Framework: what exactly covaries?](framework.html)
 :::

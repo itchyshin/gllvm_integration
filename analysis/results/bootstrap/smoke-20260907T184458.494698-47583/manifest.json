@@ -1,0 +1,80 @@
+{
+  "schema_version": 3,
+  "mode": "smoke",
+  "run_directory": "smoke-20260907T184458.494698-47583",
+  "generated_at": "2026-09-08 00:46:53 UTC",
+  "datasets": ["red_knots", "dogs"],
+  "replicates": 5,
+  "attempted_refits": 14,
+  "completed_refits": 14,
+  "failed_refits": 0,
+  "accepted_refits": 10,
+  "rng": {
+    "kind": "L'Ecuyer-CMRG",
+    "master_seed": 20260907,
+    "seed_table": "frozen_dataset_replicate_seeds.csv",
+    "seed_table_replicates_per_dataset": 2000
+  },
+  "generator": "explicit Gaussian draws from frozen B/W total covariance; simulate.glmmTMB not used",
+  "frozen": {
+    "git_head": "8cae0a574347baace56764bd75b9dfaa8b2d47d3",
+    "spec_sha256": "8b478d09ea8059b1ab6f8487b59e00fd2293a17918cbe2ef6684cd268c2e6e38",
+    "red_knot_data_sha256": "7f05fd50f7034c166ed96c2af8e95084f555fdb63c956e5d54198b3a4ea95d54",
+    "dogs_data_sha256": "6990e9aa38751a0e19836bfdc3192579685de51d56fcda1dac3c2b8fe3fbecac",
+    "files_sha256": {
+      "SPEC.md": "8b478d09ea8059b1ab6f8487b59e00fd2293a17918cbe2ef6684cd268c2e6e38",
+      "21_bootstrap_uncertainty.R": "32435f3325297c1813369648f4753c3eb92379a734f5a81406687ca42395620a",
+      "bootstrap_helpers.R": "af15e94cb9653e78c960c8058fa930d4b45f653ee22fc1e6204f7a2a0abf7c0e",
+      "red_knots_glmmTMB_ml.rds": "a621372661c8b4d28fb21edca43cee1176ad20c86d38614bf7c0699576132cf2",
+      "dogs_glmmTMB_W_dispersion_BFGS.rds": "b148df46a5a698ad66ce8bd88b94a8de98503f7319139ea5610301b40b422781"
+    },
+    "rank_between": 1,
+    "rank_within": 1,
+    "controls": {
+      "red_knots": {
+        "optimizer": "nlminb",
+        "iter.max": 1500,
+        "eval.max": 2000
+      },
+      "dogs": {
+        "optimizer": "optim",
+        "method": "BFGS",
+        "maxit": 5000,
+        "reltol": 1e-13
+      }
+    },
+    "targets": ["B/W covariance", "B/W correlation", "repeatability", "c2B", "c2W", "B-W correlation contrast"]
+  },
+  "software": {
+    "R": "R version 4.6.0 (2026-04-24)",
+    "glmmTMB": "1.1.14"
+  },
+  "design": {
+    "traits": {
+      "red_knots": ["mass", "gizzard", "BMR_W", "exploration"],
+      "dogs": ["score_trainability", "score_chasing", "score_excitability", "score_attachment_attention_seeking"]
+    },
+    "fixed_effects": {
+      "red_knots": "0 + trait + trait:year + trait:diet",
+      "dogs": "0 + trait + trait:year_in_study"
+    },
+    "covariance": "rank-one rr() plus declared diagonal; dogs W diagonal is trait-specific dispersion exactly once"
+  },
+  "assumptions": ["conditional on the frozen observation schedule", "conditional temporal independence across occasions", "B/W covariance is constant across retained occasions and conditions"],
+  "endpoint_eligibility": {
+    "attempted_denominator": "all raw primary and retained retry calls",
+    "accepted_denominator": "at most one accepted call per nominal dataset-replicate; only accepted calls enter targets.csv",
+    "interval_boundary": "bootstrap intervals, if later computed, do not demonstrate nominal coverage; repeated simulation is required for coverage evidence"
+  },
+  "memory_observation": {
+    "status": "BLOCKED",
+    "mechanism": "macOS ps -o rss= -p PID",
+    "value": {},
+    "limitation": "The managed sandbox rejected /bin/ps with Operation not permitted; no reliable per-process RSS observation is available in this run."
+  },
+  "acceptance_rule": "accepted requires convergence code 0, finite objective and gradient, gradient <= 0.01, structural matrix checks, and target range checks. Hessian status is recorded but is not an acceptance gate; non-PD Hessians are never described as passed.",
+  "retry_strategy": "For red-knot primary fits that fail acceptance, retain primary and retry once with BFGS initialized from the primary parameter list.",
+  "full_campaign_forecast_seconds": 38412.8727,
+  "full_campaign_executed": false,
+  "note": "No confidence intervals are reported; the full campaign requires its own approval gate."
+}

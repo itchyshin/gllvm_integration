@@ -10,6 +10,8 @@ This paired Gaussian example uses the supplied [Behaviour Data Commons dog extra
 
 The scores are treated as Gaussian teaching responses after standardisation. This is a stated model choice for these supplied scores, not a claim that every questionnaire score or every bounded ordinal measure should receive a Gaussian likelihood.
 
+Before reading code, fix the question in place. B asks whether dogs with persistently higher adjusted scores on one trait also tend to have persistently higher scores on another. W asks whether a dog's annual departures from its own expected scores move together. Repeatability asks how a single score's fitted variance divides between B and W; communality asks how much of one level's variance belongs to the prescribed shared rank-one component. Neither quantity is a behavioural mechanism.
+
 This lesson extends the dog teaching example associated with [Nakagawa et al. (2026), *Choosing the Response Matrix: Generalised Linear Latent Variable Models for Multivariate Ecology and Evolution*](https://doi.org/10.32942/x2wm31) (EcoEvoRxiv preprint) and its [companion tutorial](https://santiago-0rtega.github.io/GLLVM_overview/). Here we retain annual records to estimate both covariance levels. The original data attribution remains the Behaviour Data Commons citation above; the response-matrix paper provides the methodological context.
 
 ## Prepare one shared long data set
@@ -48,6 +50,8 @@ the within-occasion diagonal in trait-specific Gaussian dispersion; the
 within `rr()` term supplies its shared rank-one part. This matches the
 `gllvmTMB` `unique = TRUE` target without an observation-level diagonal
 random-effect numerical problem.
+
+The rank of one is a prescribed compact representation for this four-score teaching example. It is not evidence that dogs have exactly one behavioural-syndrome axis, and the retained point results do not compare ranks.
 
 ::: {.panel-tabset}
 ### glmmTMB
@@ -157,13 +161,17 @@ Both selected fits pass the site’s optimizer, Hessian, and gradient gate. Thei
 
 Repeatability point estimates are 0.32 for trainability, 0.73 for chasing, 0.57 for excitability, and 0.63 for attachment/attention-seeking. At B, the rank-one shared component represents very little trainability variance (0.004), more excitability variance (0.530), and moderate attachment/attention-seeking variance (0.363). Read those as properties of this specified rank-one representation.
 
-![Dog score correlation summaries at the between-dog and within-dog levels, for each matched engine.](downloads/dogs_correlation_heatmap.png){#fig-dogs-correlations fig-alt="Four correlation heatmaps compare glmmTMB and gllvmTMB estimates at between-dog and within-dog levels for trainability, chasing, excitability, and attachment attention seeking."}
+In the correlation heatmap, the largest B association is between excitability and attachment/attention-seeking (about 0.44), whereas their W association is about 0.13. Trainability and chasing are close to unassociated at B (about 0.02). These contrasts identify entries in the fitted point matrix, not supported biological effects or interval-backed differences between levels.
+
+![Dog-score correlations from the primary glmmTMB fit. The upper triangle is between-dog (B) correlation and the lower triangle is within-dog annual-record (W) correlation.](downloads/dogs_correlation_matrix_B_upper_W_lower.png){#fig-dogs-correlations fig-alt="One labelled square correlation matrix for trainability, chasing, excitability, and attachment and attention seeking. Upper-triangle cells show between-dog B correlations and lower-triangle cells show within-dog annual-record W correlations. Numeric labels supplement the colour scale."}
 
 ::: {.figure-tools}
-[Open full-size figure](downloads/dogs_correlation_heatmap.png){target="_blank"} · [Download vector PDF](downloads/dogs_correlation_heatmap.pdf)
+[Open full-size figure](downloads/dogs_correlation_matrix_B_upper_W_lower.png){target="_blank"} · [Download vector PDF](downloads/dogs_correlation_matrix_B_upper_W_lower.pdf)
 :::
 
-![Point repeatability for the four dog scores from the accepted matched fit.](downloads/dogs_repeatability.png){#fig-dogs-repeatability fig-alt="A bar chart shows point repeatability estimates of about 0.32 for trainability, 0.73 for chasing, 0.57 for excitability, and 0.63 for attachment attention seeking."}
+This compact display uses `glmmTMB` as the primary presentation. The matched `gllvmTMB` values are retained in the [engine-agreement table](downloads/dogs_engine_agreement.csv); numerical agreement does not make these point estimates interval estimates.
+
+![Point repeatability for the four dog scores from the accepted matched fit. Bar position and the printed page text, not colour alone, identify the score and engine.](downloads/dogs_repeatability.png){#fig-dogs-repeatability fig-alt="A labelled bar chart shows point repeatability estimates of about 0.32 for trainability, 0.73 for chasing, 0.57 for excitability, and 0.63 for attachment and attention seeking."}
 
 ::: {.figure-tools}
 [Open full-size figure](downloads/dogs_repeatability.png){target="_blank"} · [Download vector PDF](downloads/dogs_repeatability.pdf)
@@ -175,7 +183,7 @@ Repeatability point estimates are 0.32 for trainability, 0.73 for chasing, 0.57 
 After `Rscript analysis/run_all.R` has written the retained CSV tables, this script reconstructs every matrix and renders the figures for all three empirical lessons. It also writes their downloadable correlation tables.
 
 ```r
-{{< include ../analysis/07_render_plots.R >}}
+{{< include downloads/07_render_plots.R >}}
 ```
 
 </details>
@@ -183,6 +191,8 @@ After `Rscript analysis/run_all.R` has written the retained CSV tables, this scr
 ## Diagnostics and limits
 
 The data contain 25 exact zero chasing scores, 14 exact zero excitability scores, and two exact zero attachment/attention-seeking scores. Standardisation does not erase that measurement fact. Inspect score definitions, residual behaviour, and an alternative response model before transporting these point summaries to a stronger behavioural or clinical claim.
+
+No confidence intervals are currently reported for these B/W correlations, repeatabilities, or communalities. A bootstrap interval would need to define its resampling unit, refit the identical model, retain both successful and failed refits, and state its conditioning choices. Even then, its interval would be conditional on the Gaussian approximation, the supplied dogs, the four selected scores, the linear year adjustment, and the prescribed rank; it would not validate a broader behavioural interpretation.
 
 This model adjusts only score-specific linear year trends. It is not a random-slope model: it does not estimate whether dogs differ in their individual year trajectories. The advanced [random-slopes extension](random-slopes.html) explains the distinct design and covariance target required for that question.
 
@@ -198,5 +208,5 @@ quarto render tutorial
 [Download frozen data preparation](downloads/10_freeze_dogs.R), [the initial paired fit](downloads/11_fit_dogs_paired.R), [the selected glmmTMB refinement](downloads/17_dogs_glmm_dispersion_bfgs.R), [the gllvmTMB refinement](downloads/12_repair_dogs.R), and the [dog covariance](downloads/dogs_covariance.csv), [correlation](downloads/dogs_correlation.csv), [repeatability](downloads/dogs_repeatability.csv), and [communality](downloads/dogs_communalities.csv) tables.
 
 ::: {.nav-footer}
-Next: [Diagnostics and uncertainty — decide what these point summaries can support.](diagnostics.html)
+Next: [Diagnostics and uncertainty: decide what these point summaries can support.](diagnostics.html)
 :::

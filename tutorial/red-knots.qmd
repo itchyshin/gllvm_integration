@@ -12,9 +12,9 @@ are used only to check the reproduced point summaries.
 
 ## The matched question
 
-Both implementations use 387 complete records from 58 ring-numbered birds, with `mass`, `gizzard`, `BMR_W`, and `exploration` centred and scaled trait by trait. The fixed design is trait-specific adjustment for year and diet. Individual is `RNR`; occasion is the saved `RNR:year:replicate` key. Both implementations target the same covariance structure; their interfaces, optimization, and numerical details can still differ. The comparison is a cross-check of an analysis design, not a contest between packages.
+Both implementations use 387 complete records from 58 ring-numbered birds, with body mass, gizzard mass, basal metabolic rate (BMR), and exploration centred and scaled trait by trait. The fixed design is trait-specific adjustment for year and diet. Individual is `RNR`; occasion is the saved `RNR:year:replicate` key. Both implementations target the same covariance structure; their interfaces, optimization, and numerical details can still differ. The comparison is a cross-check of an analysis design, not a contest between packages.
 
-![Prepared red-knot response distributions. Each panel is one selected response after complete-case filtering, centring, and scaling; the dashed line marks zero.](figures/red-knot-input-preview.png){#fig-red-knot-input fig-alt="Four histograms for prepared mass, gizzard, BMR_W, and exploration values. Each is centred at zero and uses the same vertical dashed zero reference line."}
+![Prepared red-knot response distributions. Each panel is one selected response after complete-case filtering, centring, and scaling; the dashed line marks zero.](figures/red-knot-input-preview.png){#fig-red-knot-input fig-alt="Four labelled histograms show prepared body mass, gizzard mass, basal metabolic rate, and exploration. Each distribution is centred at zero; the dashed reference line gives the zero value in every panel."}
 
 ::: {.figure-tools}
 [Open full-size figure](figures/red-knot-input-preview.png){target="_blank"} · [Download vector PDF](figures/red-knot-input-preview.pdf)
@@ -69,6 +69,8 @@ stack_traits <- function(data, traits) {
 knot_long <- stack_traits(knot_wide, traits)
 stopifnot(nrow(knot_long) == 387L * length(traits))
 ```
+
+The code uses short column names because they are the source-file names. In the figures and interpretation below, `mass`, `gizzard`, and `BMR_W` mean body mass, gizzard mass, and basal metabolic rate. Keep the trait order fixed whenever matrices or intervals are compared.
 
 ::: {.callout-collapse collapse="true"}
 ## Code that draws the input-preview figure
@@ -141,7 +143,7 @@ fit_gllvm <- gllvmTMB::gllvmTMB(
 
 ## Read the output in level order
 
-Start with the between-bird covariance or correlation matrix. Its signs and magnitudes describe adjusted among-bird trait associations after the specified fixed effects. Then inspect the within-bird matrix. A similar pattern at both levels can be worth investigating as consistency across scales, but needs uncertainty evidence; a different pattern says the biological story changes with the scale of variation.
+Start with the between-bird covariance or correlation matrix. Its signs and magnitudes describe adjusted among-bird trait associations after the specified fixed effects. Then inspect the within-bird matrix. A similar pattern at both levels can be worth investigating as consistency across scales, but needs uncertainty evidence; a different pattern says the biological story changes with the scale of variation. Then inspect repeatability for one trait and communality for that same trait at the same level. These summaries answer different questions and should not be merged into one behavioural-syndrome score.
 
 ::: {.callout-warning}
 ## Do not overread a loading
@@ -151,13 +153,15 @@ Latent-axis signs can reverse without changing the fitted covariance. Interpret 
 
 ## What the output shows
 
-Both engines fitted the selected rank-one-plus-diagonal ML specification. Their reconstructed point summaries agree to the displayed precision. At the among-bird level, the estimated correlations were 0.76 for mass–gizzard, 0.54 for mass–BMR, and 0.41 for gizzard–BMR; exploration was close to uncorrelated with those three traits (−0.07 to −0.04). At the within-occasion level, all pairwise correlations were small (0.06 to 0.12). Here W is covariance among responses assigned to the same bird–year–replicate period; it does not imply that all traits were measured simultaneously. This scale contrast is the lesson: stable differences among birds can be structured even where short-term deviations are only weakly associated.
+Both engines fitted the selected rank-one-plus-diagonal ML specification. Their reconstructed point summaries agree to the displayed precision. At the among-bird level, the estimated correlations were 0.76 for body mass–gizzard mass, 0.54 for body mass–BMR, and 0.41 for gizzard mass–BMR; exploration was close to uncorrelated with those three traits (−0.07 to −0.04). At the within-occasion level, all pairwise correlations were small (0.06 to 0.12). Here W is covariance among responses assigned to the same bird–year–replicate period; it does not imply that all traits were measured simultaneously. This scale contrast is the lesson: stable differences among birds can be structured even where short-term deviations are only weakly associated.
 
-![Red-knot correlation summaries. Each engine has an among-bird (B) and within-occasion (W) matrix for mass, gizzard, BMR_W, and exploration.](downloads/red_knots_correlation_heatmap.png){#fig-red-knot-correlations fig-alt="Four square correlation heatmaps arranged by engine and level. In both engines, mass, gizzard, and BMR_W have positive among-bird correlations; exploration is close to uncorrelated with the other traits. All within-occasion correlations are small."}
+![Red-knot correlations from the primary glmmTMB fit. The upper triangle is among-bird (B) correlation and the lower triangle is within-occasion (W) correlation.](downloads/red_knots_correlation_matrix_B_upper_W_lower.png){#fig-red-knot-correlations fig-alt="One labelled square correlation matrix for body mass, gizzard mass, basal metabolic rate, and exploration. Upper-triangle cells show among-bird B correlations and lower-triangle cells show within-occasion W correlations. Body mass, gizzard mass, and basal metabolic rate are positively associated at B; exploration is near zero with the other traits. Numeric labels supplement the colour scale."}
 
 ::: {.figure-tools}
-[Open full-size figure](downloads/red_knots_correlation_heatmap.png){target="_blank"} · [Download vector PDF](downloads/red_knots_correlation_heatmap.pdf)
+[Open full-size figure](downloads/red_knots_correlation_matrix_B_upper_W_lower.png){target="_blank"} · [Download vector PDF](downloads/red_knots_correlation_matrix_B_upper_W_lower.pdf)
 :::
+
+This compact display uses `glmmTMB` as the primary presentation. The matched `gllvmTMB` values are available in the [engine-agreement table](downloads/red_knots_engine_agreement.csv); that agreement checks the matched point calculation and does not add interval evidence.
 
 ::: {.callout-collapse collapse="true"}
 ## Code that draws the correlation heatmaps
@@ -166,15 +170,15 @@ The reusable plotting script reads the exported covariance table, normalizes
 engine-specific trait labels for display, and writes the PNG and PDF above.
 
 ```r
-{{< include ../analysis/07_render_plots.R >}}
+{{< include downloads/07_render_plots.R >}}
 ```
 :::
 
-The repeatabilities are 0.71 for mass, 0.15 for gizzard, 0.16 for BMR_W, and 0.41 for exploration. These are point estimates; no confidence intervals were computed for this demonstration.
+The repeatabilities are 0.71 for body mass, 0.15 for gizzard mass, 0.16 for BMR, and 0.41 for exploration. These are point estimates; no confidence intervals were computed for this demonstration. A future bootstrap interval would remain conditional on the Gaussian response model, frozen rows, trait set, fixed-effect design, rank-one-plus-diagonal B/W structure, and retained-refit rule.
 
-The corresponding among-bird communalities are approximately 1.00 for mass, 0.58 for gizzard, 0.29 for BMR_W, and 0.005 for exploration; within-period communalities are 0.15, 0.08, 0.04, and 0.10. The value near one for mass is also where the near-zero unique-variance warning matters most. Treat these as a description of this rank-one representation, not a trait property that would persist under another rank or trait set.
+The corresponding among-bird communalities are approximately 1.00 for body mass, 0.58 for gizzard mass, 0.29 for BMR, and 0.005 for exploration; within-period communalities are 0.15, 0.08, 0.04, and 0.10. The value near one for body mass is also where the near-zero unique-variance warning matters most. Treat these as a description of this rank-one representation, not a trait property that would persist under another rank or trait set.
 
-![Red-knot point repeatability and among-bird communality from the accepted gllvmTMB fit. Mass has high repeatability and an almost entirely shared among-bird component; exploration has moderate repeatability but almost no rank-one among-bird shared component.](figures/red-knot-repeatability-communality.png){#fig-red-knot-variance-shares fig-alt="Grouped bars compare point repeatability with among-bird communality for mass, gizzard, BMR_W, and exploration. Mass has values about 0.71 and 1.00; gizzard 0.15 and 0.58; BMR_W 0.16 and 0.29; exploration 0.41 and near zero."}
+![Red-knot point repeatability and among-bird communality from the accepted gllvmTMB fit. Body mass has high repeatability and an almost entirely shared among-bird component; exploration has moderate repeatability but almost no rank-one among-bird shared component.](figures/red-knot-repeatability-communality.png){#fig-red-knot-variance-shares fig-alt="Grouped bars compare point repeatability with among-bird communality for body mass, gizzard mass, basal metabolic rate, and exploration. Body mass has values about 0.71 and 1.00; gizzard mass 0.15 and 0.58; basal metabolic rate 0.16 and 0.29; exploration 0.41 and near zero."}
 
 ::: {.figure-tools}
 [Open full-size figure](figures/red-knot-repeatability-communality.png){target="_blank"} · [Download vector PDF](figures/red-knot-repeatability-communality.pdf)
@@ -188,21 +192,83 @@ The figure is produced directly from the saved point-summary tables, not from ra
 
 ## Extract the quantities rather than reading raw loadings
 
-Both extractors reconstruct the response-scale covariance blocks. The helper
-below returns **total**, **shared**, and **unique** B and W matrices for each
-engine, then derives correlations, repeatability, and communality without
-comparing sign-indeterminate loadings.
+Both extractors reconstruct the response-scale covariance blocks. In the
+red-knot formula, each level declares one `rr()` block and one `diag()` block.
+We identify those components from the block metadata returned by `VarCorr()`,
+rather than guessing from the size of their off-diagonal entries. That matters
+because a real shared covariance can be small: an estimate changing slightly
+should not silently exchange the shared and trait-specific components.
+
+For level \(l\) (B or W), the declared `rr()` block is the shared component
+\(\Lambda_l\Lambda_l^\mathsf{T}\), the declared `diag()` block is the unique
+component \(\boldsymbol{\Psi}_l\), and their sum is
+\(\Sigma_l\). The code fixes the trait order, requires exactly one block of
+each declared type, and checks the resulting matrices before deriving
+correlations, repeatability, and communality. The dogs lesson uses a separate
+extractor because its declared W-level diagonal comes from a trait-specific
+dispersion model rather than an explicit `diag()` term.
 
 ```r
-glmm_covariances <- function(fit) {
-  blocks <- VarCorr(fit)$cond
+glmm_covariances <- function(fit, traits, tolerance = 1e-8) {
+  blocks <- glmmTMB::VarCorr(fit)$cond
+
+  block_type <- function(block) {
+    code <- attr(block, "blockCode")
+    type <- if (is.null(code)) NA_character_ else names(code)[1L]
+    if (is.na(type) || !type %in% c("rr", "diag")) {
+      stop("Expected rr() or diag() covariance metadata.", call. = FALSE)
+    }
+    type
+  }
+
+  put_in_trait_order <- function(block) {
+    x <- as.matrix(block)
+    labels <- sub("^trait", "", rownames(x))
+    if (is.null(labels) || !setequal(labels, traits)) {
+      stop("Covariance-block labels do not match the declared traits.", call. = FALSE)
+    }
+    x <- x[match(traits, labels), match(traits, labels), drop = FALSE]
+    dimnames(x) <- list(traits, traits)
+    x
+  }
+
+  validate_level <- function(x, level) {
+    is_psd <- function(m) {
+      all(is.finite(m)) &&
+        max(abs(m - t(m))) <= tolerance &&
+        min(eigen((m + t(m)) / 2, symmetric = TRUE, only.values = TRUE)$values) >= -tolerance
+    }
+    if (!all(vapply(x, is_psd, logical(1)))) {
+      stop("Non-finite, asymmetric, or non-PSD ", level, " covariance component.", call. = FALSE)
+    }
+    if (max(abs(x$total - x$shared - x$unique)) > tolerance) {
+      stop("Total covariance does not reconstruct as shared plus unique.", call. = FALSE)
+    }
+    if (max(abs(x$unique - diag(diag(x$unique)))) > tolerance) {
+      stop("The declared diag() component is not diagonal.", call. = FALSE)
+    }
+    shared_rank <- sum(eigen((x$shared + t(x$shared)) / 2,
+      symmetric = TRUE, only.values = TRUE)$values > tolerance)
+    if (shared_rank > 1L) {
+      stop("The declared rank-one shared component has rank greater than one.", call. = FALSE)
+    }
+    x
+  }
+
   one_level <- function(level) {
-    candidates <- names(blocks)[sub("\\.[0-9]+$", "", names(blocks)) == level]
-    matrices <- lapply(candidates, function(name) as.matrix(blocks[[name]]))
-    off_diagonal <- vapply(matrices, function(x) sum(abs(x[row(x) != col(x)])), numeric(1))
-    shared <- matrices[[which.max(off_diagonal)]]
-    unique <- matrices[[which.min(off_diagonal)]]
-    list(total = shared + unique, shared = shared, unique = unique)
+    block_names <- names(blocks)[sub("\\.[0-9]+$", "", names(blocks)) == level]
+    if (!length(block_names)) {
+      stop("Missing declared covariance blocks for ", level, ".", call. = FALSE)
+    }
+    types <- vapply(blocks[block_names], block_type, character(1))
+    rr_name <- block_names[types == "rr"]
+    diag_name <- block_names[types == "diag"]
+    if (length(rr_name) != 1L || length(diag_name) != 1L) {
+      stop("Expected one rr() and one diag() block for ", level, ".", call. = FALSE)
+    }
+    shared <- put_in_trait_order(blocks[[rr_name]])
+    unique <- put_in_trait_order(blocks[[diag_name]])
+    validate_level(list(total = shared + unique, shared = shared, unique = unique), level)
   }
   list(B = one_level("individual"), W = one_level("occasion"))
 }
@@ -235,7 +301,7 @@ summarise_covariances <- function(covariances) {
   )
 }
 
-cov_glmm <- glmm_covariances(fit_glmm)
+cov_glmm <- glmm_covariances(fit_glmm, traits)
 cov_gllvm <- gllvm_covariances(fit_gllvm)
 summary_glmm <- summarise_covariances(cov_glmm)
 summary_gllvm <- summarise_covariances(cov_gllvm)
@@ -256,5 +322,5 @@ cov_gllvm$W$total; cov_gllvm$W$shared; cov_gllvm$W$unique
 [Download the red-knot covariance, correlation, repeatability, and figure files.](downloads.html)
 
 ::: {.nav-footer}
-Next: [Dogs — carry the paired covariance plan into a nine-year record.](dogs.html)
+Next: [Dogs: carry the paired covariance plan into a nine-year record.](dogs.html)
 :::

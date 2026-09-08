@@ -43,7 +43,7 @@ website:
           - href: report-reproduce.qmd
             text: Report and reproduce
           - href: random-slopes.qmd
-            text: Final lesson — simulations
+            text: "Final lesson: simulations"
     right:
       - icon: download
         href: downloads.html

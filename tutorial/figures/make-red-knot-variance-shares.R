@@ -10,7 +10,16 @@ plot_data <- rbind(
   data.frame(trait = c$trait, quantity = "Repeatability", proportion = r$repeatability),
   data.frame(trait = c$trait, quantity = "B communality", proportion = c$communality)
 )
-plot_data$trait <- factor(plot_data$trait, levels = c$trait)
+trait_labels <- c(
+  mass = "body mass",
+  gizzard = "gizzard mass",
+  BMR_W = "basal metabolic rate",
+  exploration = "exploration"
+)
+plot_data$trait <- factor(
+  unname(trait_labels[plot_data$trait]),
+  levels = unname(trait_labels[c$trait])
+)
 plot_data$quantity <- factor(plot_data$quantity,
                              levels = c("Repeatability", "B communality"))
 p <- ggplot2::ggplot(plot_data, ggplot2::aes(trait, proportion, fill = quantity)) +

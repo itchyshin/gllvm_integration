@@ -1,0 +1,5 @@
+"check","dataset","trait","n_lag_pairs","lag1_correlation"
+"dogs_lag1_fixed_effect_residual","dogs","score_trainability",800,0.541573922738517
+"dogs_lag1_fixed_effect_residual","dogs","score_chasing",800,0.8094193099029
+"dogs_lag1_fixed_effect_residual","dogs","score_excitability",800,0.691402368150777
+"dogs_lag1_fixed_effect_residual","dogs","score_attachment_attention_seeking",800,0.683034274095323

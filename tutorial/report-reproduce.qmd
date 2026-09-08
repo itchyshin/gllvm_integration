@@ -18,13 +18,14 @@ Reproducibility begins with an auditable statement of what was analysed. A rende
 | Covariance design | Grouping identifiers, ranks, residual and unique-variance convention. |
 | Fitting and selection | Package versions, ML/REML, candidate grid, health rules, and selection rule. |
 | Uncertainty | Target, method, interval level, and any unavailable interval evidence. |
+| Bootstrap ledger, if used | Resampling unit, seeds, attempted and accepted refits, failed-refit reasons, and the rule used to exclude no fit. |
 | Limits | Distributional assumptions, data-suitability boundaries, and conclusions not supported. |
 
 ## Worked reporting example: repeated dog scores
 
 **Methods.** We analysed 900 complete records from 100 dogs, each measured at nine annual occasions (years 0--8), for trainability, chasing, excitability, and attachment/attention-seeking scores. We centred and scaled each supplied bounded composite score without a nonlinear transformation. We fitted Gaussian models by maximum likelihood with a separate intercept and linear year trend for each trait. At both the between-dog (B) and within-occasion (W) levels, we prescribed a rank-one shared component plus trait-specific diagonal variance. The two implementations targeted the same B and W covariance matrices; for `gllvmTMB`, we excluded its separate tiny Gaussian epsilon residual from that comparison. We accepted a fit only when the optimiser converged, the Hessian was positive definite, and the maximum absolute gradient was at most 0.01. These analyses report point estimates; they did not calculate confidence intervals.
 
-**Results.** Both retained implementations passed the numerical checks (maximum gradients 0.0016 for `glmmTMB` and 0.0054 for `gllvmTMB`) and agreed closely: the largest absolute difference between their covariance entries was $3.6\times10^{-6}$ for B and $1.6\times10^{-6}$ for W. In the `glmmTMB` fit, chasing repeatability was 0.728, meaning that 72.8% of its fitted variance was assigned to between-dog differences under this model. The prescribed shared rank-one component represented 0.105 of the fitted B variance for chasing. That communality is conditional on the four selected scores, their standardisation, the linear year adjustment, and the prescribed rank; it is not the proportion of total phenotypic variance explained by a discovered syndrome. Without interval estimates, these values remain descriptive point estimates for the supplied 100 dogs.
+**Results.** Both retained implementations passed the numerical checks (maximum gradients 0.0016 for `glmmTMB` and 0.0054 for `gllvmTMB`) and agreed closely: the largest absolute difference between their covariance entries was $3.6\times10^{-6}$ for B and $1.6\times10^{-6}$ for W. In the `glmmTMB` fit, chasing repeatability was 0.728, meaning that 72.8% of its fitted variance was assigned to between-dog differences under this model. The prescribed shared rank-one component represented 0.105 of the fitted B variance for chasing. That communality is conditional on the four selected scores, their standardisation, the linear year adjustment, and the prescribed rank; it is not the proportion of total phenotypic variance explained by a discovered syndrome. Without interval estimates, these values remain descriptive point estimates for the supplied 100 dogs. A later bootstrap interval would be conditional on this same model and refit rule, rather than a general confidence statement about dog behaviour.
 
 ::: {.callout-note}
 ## Report unsuccessful attempts too
@@ -41,6 +42,12 @@ Replace every bracketed field; delete any sentence that does not apply.
 > **Results.** The retained fit **[passed / did not pass]** the stated numerical checks: **[give the relevant diagnostic values]**. At the **[B/W]** level, **[traits]** had a fitted **[covariance/correlation]** of **[estimate and interval, if available]**. Repeatability for **[trait]** was **[estimate and interval, if available]**, and the shared component represented **[communality]** of its fitted **[B/W]** variance. These estimates are conditional on **[trait set, transformation, mean model, covariance rank, and selection rule]**. They describe **[sample and setting]** and do not by themselves identify a causal process or establish performance in a wider population.
 
 If no valid interval was calculated, write “interval not estimated” or “point estimate only.” Do not use a standard error for a different parameter, a cross-engine difference, or a clean-looking residual plot as a confidence interval for the quantity of interest.
+
+## When retained bootstrap outputs arrive
+
+Add an interval only after the retained bootstrap record supplies all of the following: the target name and scale; resampling unit; seed list; frozen data and model identifiers; one row per attempted refit; acceptance status and failure reason; and the interval calculation from the accepted refits. Link that ledger beside the point-summary table and report the attempted, fitted, accepted, and failed denominators.
+
+Do not silently discard non-converged draws, swap the covariance rank after seeing them, or call the result a model-free confidence interval. A bootstrap describes variation under the declared resampling and model procedure. Model checking and sensitivity analysis remain separate questions.
 
 ## Claims these outputs do not support
 
@@ -80,7 +87,7 @@ A clean-directory reconstruction on the recorded environment completed in approx
 The tutorial-only extension has its own complete entry point:
 
 ```sh
-Rscript analysis/extensions/random-slopes.R --mode=all
+Rscript analysis/extensions/random-slopes.R
 ```
 
 ## What each output is for
@@ -96,7 +103,7 @@ Rscript analysis/extensions/random-slopes.R --mode=all
 
 ## Provenance and access
 
-The site is reproducible within this repository because its source data are stored at the paths named in [Prepare data](preparation.html). The red-knot source is documented by `data/bird/RedKnotData_ReadMe_20260306.txt`; the charr source is documented by `data/fish/README.md`; the house-sparrow workbook is supplementary material for Kimball and Lattin (2023). If you receive different source files, do not assume the cached objects or figures still apply—rerun preparation and re-check every row and key decision.
+The site is reproducible within this repository because its source data are stored at the paths named in [Prepare data](preparation.html). The red-knot source is documented by `data/bird/RedKnotData_ReadMe_20260306.txt`; the charr source is documented by `data/fish/README.md`; the house-sparrow workbook is supplementary material for Kimball and Lattin (2023). If you receive different source files, do not assume the cached objects or figures still apply; rerun preparation and re-check every row and key decision.
 
 ::: {.callout-important}
 ## Re-run, do not silently refresh
@@ -113,5 +120,5 @@ The website render reads saved artifacts; it does not refit models. To reproduce
 5. No manuscript-only source or private project link has entered the public teaching surface.
 
 ::: {.nav-footer}
-Return to [Start](index.html), revisit [Diagnostics](diagnostics.html), or continue to the final lesson: [Simulated random slopes and a small recovery illustration.](random-slopes.html)
+Return to [Start](index.html), revisit [Diagnostics](diagnostics.html), or continue to the final lesson: [Simulated random slopes and changing covariance.](random-slopes.html)
 :::

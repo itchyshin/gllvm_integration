@@ -109,25 +109,93 @@ fit_gllvm <- gllvmTMB::gllvmTMB(
 
 ## Reconstruct covariance, correlation, repeatability, and communality
 
-The code below continues from the two fitted objects above and defines every covariance block before using it. The `glmmTMB` W diagonal comes from trait-specific Gaussian dispersion, while `gllvmTMB` returns the corresponding unique block directly.
+The code below continues from the two fitted objects above and defines every covariance block before using it. It uses the covariance-term metadata returned by `VarCorr()`, rather than deciding which block is shared from the numerical size of its off-diagonal entries. In this declared Charr model, B has one rank-one `rr()` block and one `diag()` block. W has one rank-one `rr()` block and **no** `diag()` random-effect block: its trait-specific Gaussian dispersion is the W unique variance and must enter exactly once. The checks stop if a changed formula no longer has that structure.
 
 ```r
-vc <- VarCorr(fit_glmm)$cond
-group_matrices <- function(group) {
-  ids <- names(vc)[sub("\\.[0-9]+$", "", names(vc)) == group]
-  lapply(ids, function(id) as.matrix(vc[[id]]))
+traits <- levels(charr_long$trait)
+vc <- glmmTMB::VarCorr(fit_glmm)$cond
+
+block_type <- function(block) {
+  label <- names(attr(block, "blockCode"))[1L]
+  if (length(label) != 1L || is.na(label) || !label %in% c("rr", "diag")) {
+    stop("Expected rr() or diag() covariance metadata from glmmTMB.", call. = FALSE)
+  }
+  label
 }
-off_diagonal_size <- function(x) sum(abs(x[row(x) != col(x)]))
-B_parts <- group_matrices("individual")
-Sigma_B_shared_glmm <- B_parts[[which.max(vapply(B_parts, off_diagonal_size, numeric(1)))]]
-Sigma_B_unique_glmm <- B_parts[[which.min(vapply(B_parts, off_diagonal_size, numeric(1)))]]
+
+put_in_trait_order <- function(block, traits) {
+  x <- as.matrix(block)
+  labels <- sub("^trait", "", rownames(x))
+  if (is.null(labels) || length(labels) != length(traits) ||
+      anyDuplicated(labels) || !setequal(labels, traits)) {
+    stop("Covariance-block labels do not match the declared Charr traits.", call. = FALSE)
+  }
+  x <- x[match(traits, labels), match(traits, labels), drop = FALSE]
+  dimnames(x) <- list(traits, traits)
+  x
+}
+
+declared_blocks <- function(level, expected_types) {
+  ids <- names(vc)[sub("\\.[0-9]+$", "", names(vc)) == level]
+  if (!length(ids)) stop("Missing declared covariance level: ", level, call. = FALSE)
+  types <- vapply(vc[ids], block_type, character(1))
+  if (!identical(sort(unname(types)), sort(expected_types))) {
+    stop("The fitted ", level, " blocks no longer match the declared Charr model.", call. = FALSE)
+  }
+  out <- lapply(ids, function(id) put_in_trait_order(vc[[id]], traits))
+  names(out) <- types
+  out
+}
+
+check_psd <- function(x, label, tolerance = 1e-8) {
+  if (!all(is.finite(x)) || max(abs(x - t(x))) > tolerance) {
+    stop(label, " is non-finite or asymmetric.", call. = FALSE)
+  }
+  if (min(eigen((x + t(x)) / 2, symmetric = TRUE, only.values = TRUE)$values) < -tolerance) {
+    stop(label, " is not positive semidefinite.", call. = FALSE)
+  }
+}
+
+check_rank_one <- function(x, label, tolerance = 1e-8) {
+  rank <- sum(eigen((x + t(x)) / 2, symmetric = TRUE, only.values = TRUE)$values > tolerance)
+  if (rank > 1L) stop(label, " is not rank one as declared.", call. = FALSE)
+}
+
+B_blocks <- declared_blocks("individual", c("rr", "diag"))
+W_blocks <- declared_blocks("occasion", "rr")
+Sigma_B_shared_glmm <- B_blocks[["rr"]]
+Sigma_B_unique_glmm <- B_blocks[["diag"]]
+Sigma_W_shared_glmm <- W_blocks[["rr"]]
+
+# With dispformula = ~ 0 + trait, these are log residual SDs, not variances.
+log_sd <- glmmTMB::fixef(fit_glmm)$disp
+dispersion_traits <- sub("^trait", "", names(log_sd))
+if (length(log_sd) != length(traits) || anyDuplicated(dispersion_traits) ||
+    !setequal(dispersion_traits, traits)) {
+  stop("The dispersion model must provide one coefficient for every Charr trait.", call. = FALSE)
+}
+sd_W <- unname(exp(log_sd[match(traits, dispersion_traits)]))
+Sigma_W_unique_glmm <- diag(sd_W^2, nrow = length(traits))
+dimnames(Sigma_W_unique_glmm) <- list(traits, traits)
+
 Sigma_B_glmm <- Sigma_B_shared_glmm + Sigma_B_unique_glmm
-Sigma_W_shared_glmm <- group_matrices("occasion")[[1]]
-dispersion <- exp(fixef(fit_glmm)$disp)
-dispersion <- dispersion[match(rownames(Sigma_W_shared_glmm), names(dispersion))]
-Sigma_W_unique_glmm <- diag(dispersion^2, nrow = length(dispersion))
-dimnames(Sigma_W_unique_glmm) <- dimnames(Sigma_W_shared_glmm)
 Sigma_W_glmm <- Sigma_W_shared_glmm + Sigma_W_unique_glmm
+components <- list(B_shared = Sigma_B_shared_glmm, B_unique = Sigma_B_unique_glmm,
+                   B_total = Sigma_B_glmm, W_shared = Sigma_W_shared_glmm,
+                   W_unique = Sigma_W_unique_glmm, W_total = Sigma_W_glmm)
+for (label in names(components)) {
+  check_psd(components[[label]], label)
+}
+check_rank_one(Sigma_B_shared_glmm, "B shared covariance")
+check_rank_one(Sigma_W_shared_glmm, "W shared covariance")
+if (max(abs(Sigma_B_unique_glmm[row(Sigma_B_unique_glmm) != col(Sigma_B_unique_glmm)])) > 1e-8 ||
+    max(abs(Sigma_W_unique_glmm[row(Sigma_W_unique_glmm) != col(Sigma_W_unique_glmm)])) > 1e-8) {
+  stop("A declared unique covariance block is not diagonal.", call. = FALSE)
+}
+if (max(abs(Sigma_B_glmm - Sigma_B_shared_glmm - Sigma_B_unique_glmm)) > 1e-8 ||
+    max(abs(Sigma_W_glmm - Sigma_W_shared_glmm - Sigma_W_unique_glmm)) > 1e-8) {
+  stop("A total covariance block did not reconstruct as shared plus unique.", call. = FALSE)
+}
 
 Sigma_B_gllvm <- gllvmTMB::extract_Sigma(fit_gllvm, level = "unit", part = "total",
   link_residual = "none")$Sigma
@@ -164,15 +232,17 @@ This is now an accepted matched point-summary example with a provenance boundary
 
 The specification excludes `Dtot` because its raw correlation with `Velocity` is 0.962, and records rather than removes the 502 exact zero `Center.duration` values and 49 exact 1200-second `Shelter.duration` values. The retained three-response Gaussian example is conditional on those documented exclusions and transformations.
 
-At B, the matched correlation summaries are −0.735 for velocity–exit time, −0.825 for velocity–angular velocity, and +0.681 for exit time–angular velocity. The corresponding point repeatabilities are 0.257, 0.302, and 0.289. These are conditional point summaries; no interval estimates were calculated.
+At B, the matched correlation summaries are −0.735 for velocity–exit time, −0.825 for velocity–angular velocity, and +0.681 for exit time–angular velocity. The strongest contrast across levels is velocity–angular velocity: about −0.82 at B and −0.67 at W. Velocity–exit time is the smallest-magnitude W association (about −0.21), so it is much closer to zero than the other charr associations but still not an interval-backed null result. The corresponding point repeatabilities are 0.257, 0.302, and 0.289. These are conditional point summaries; no interval estimates were calculated.
 
-![Accepted charr correlation summaries at the between-individual and within-occasion levels for each matched engine.](downloads/charr_correlation_heatmap.png){#fig-charr-correlation fig-alt="Four heatmaps compare glmmTMB and gllvmTMB correlations at between-individual and within-occasion levels for log1p velocity, exit time, and log angular velocity."}
+![Accepted charr correlations from the primary glmmTMB fit. The upper triangle is between-individual (B) correlation and the lower triangle is within-occasion (W) correlation.](downloads/charr_correlation_matrix_B_upper_W_lower.png){#fig-charr-correlation fig-alt="One labelled square correlation matrix for log-transformed velocity, exit time, and log-transformed angular velocity. Upper-triangle cells show between-individual B correlations and lower-triangle cells show within-occasion W correlations. Numeric labels supplement the colour scale."}
 
 ::: {.figure-tools}
-[Open full-size figure](downloads/charr_correlation_heatmap.png){target="_blank"} · [Download vector PDF](downloads/charr_correlation_heatmap.pdf)
+[Open full-size figure](downloads/charr_correlation_matrix_B_upper_W_lower.png){target="_blank"} · [Download vector PDF](downloads/charr_correlation_matrix_B_upper_W_lower.pdf)
 :::
 
-![Accepted charr point repeatability estimates for the three selected responses from each matched engine.](downloads/charr_repeatability.png){#fig-charr-repeatability fig-alt="A grouped bar chart shows point repeatability of about 0.26 for log1p velocity, 0.30 for exit time, and 0.29 for log angular velocity in both engines."}
+This compact display uses `glmmTMB` as the primary presentation. The matched `gllvmTMB` values are retained in the [engine-agreement table](downloads/charr_engine_agreement.csv); the table records point-estimate agreement only.
+
+![Accepted charr point repeatability estimates for the three selected responses from each matched engine.](downloads/charr_repeatability.png){#fig-charr-repeatability fig-alt="A grouped bar chart shows point repeatability of about 0.26 for log-transformed velocity, 0.30 for exit time, and 0.29 for log-transformed angular velocity in both engines."}
 
 ::: {.figure-tools}
 [Open full-size figure](downloads/charr_repeatability.png){target="_blank"} · [Download vector PDF](downloads/charr_repeatability.pdf)
@@ -190,12 +260,12 @@ At B, the matched correlation summaries are −0.735 for velocity–exit time, �
 <summary>Complete code that makes the correlation and repeatability figures</summary>
 
 ```r
-{{< include ../analysis/07_render_plots.R >}}
+{{< include downloads/07_render_plots.R >}}
 ```
 </details>
 
 [Download the accepted covariance, correlation, repeatability, communality, selected-script, and diagnostic artifacts.](downloads.html)
 
 ::: {.nav-footer}
-Next: [House sparrows — when the response process changes the model before the covariance does.](house-sparrows.html)
+Next: [House sparrows: when the response process changes the model before the covariance does.](house-sparrows.html)
 :::
