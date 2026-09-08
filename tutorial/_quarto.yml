@@ -43,10 +43,10 @@ website:
             text: Red knots
           - href: dogs.qmd
             text: Dogs
-          - href: uncertainty.qmd
-            text: Uncertainty
           - href: diagnostics.qmd
             text: Diagnostics
+          - href: uncertainty.qmd
+            text: Uncertainty
       - text: Extensions
         menu:
           - href: charr.qmd
@@ -58,7 +58,7 @@ website:
           - href: report-reproduce.qmd
             text: Report and reproduce
           - href: random-slopes.qmd
-            text: "Final lesson: simulations"
+            text: "Final lesson: random slopes"
     right:
       - href: downloads.html
         text: Downloads
@@ -72,8 +72,8 @@ website:
       - use-your-data.qmd
       - red-knots.qmd
       - dogs.qmd
-      - uncertainty.qmd
       - diagnostics.qmd
+      - uncertainty.qmd
       - charr.qmd
       - house-sparrows.qmd
       - complexity.qmd

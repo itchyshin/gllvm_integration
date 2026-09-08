@@ -61,7 +61,7 @@ Empirical numerical results and figures come from saved analysis outputs. The si
 
 ## Lessons
 
-There are eleven teaching chapters, using four real datasets. Red knots, dogs
+There are twelve teaching chapters, using four real datasets. Red knots, dogs
 and charr demonstrate paired fits; house sparrows demonstrate when the proposed
 Gaussian workflow is unsuitable. The final chapter alone contains the fitted
 single-realisation teaching illustrations.

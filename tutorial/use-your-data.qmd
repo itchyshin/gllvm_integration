@@ -153,7 +153,7 @@ if (sum(is.finite(contrast)) < 0.8 * length(contrast)) {
 stats::quantile(contrast, c(0.025, 0.50, 0.975), na.rm = TRUE)
 ```
 
-This is a **model-conditional** interval. It remains conditional on your retained rows, transformations, response family, mean model, rank, covariance convention, and refit outcomes. The empirical paper uses `glmmTMB` as its primary bootstrap, but its complete runner is deliberately campaign-specific because it records a frozen specification and every failure. For your own data, use the package-supported route above first, retain its full output, and see [Uncertainty](uncertainty.html) before comparing engines or making a B-minus-W claim.
+This is a **model-conditional** interval. It remains conditional on your retained rows, transformations, response family, mean model, rank, covariance convention, and refit outcomes. The empirical paper uses `glmmTMB` as its primary bootstrap, but its complete runner is deliberately campaign-specific because it records a frozen specification and every failure. For your own data, use the package-supported route above first, retain its full output, and see [Uncertainty](uncertainty.html) before comparing engines or making a B-minus-W claim. Treat 999 refits as a first practical run: before presenting a final interval, assess whether its endpoints are stable when you add retained refits and report the attempted, usable, and failed counts.
 
 ::: {.callout-warning}
 ## Do not choose an effective sample size by copying an example
