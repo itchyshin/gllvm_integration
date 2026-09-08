@@ -47,17 +47,23 @@ rownames(dog_long) <- NULL
 
 At each level, we model one shared axis plus trait-specific variation. In the
 manuscript's notation,
-\(\boldsymbol{\Sigma}_B=\boldsymbol{\Lambda}_B\boldsymbol{\Lambda}_B^\mathsf{T}
-+\boldsymbol{\Psi}_B\) and
-\(\boldsymbol{\Sigma}_W=\boldsymbol{\Lambda}_W\boldsymbol{\Lambda}_W^\mathsf{T}
-+\boldsymbol{\Psi}_W\).
+
+$$
+\boldsymbol{\Sigma}_B=\boldsymbol{\Lambda}_B\boldsymbol{\Lambda}_B^\mathsf{T}+\boldsymbol{\Psi}_B,
+\qquad
+\boldsymbol{\Sigma}_W=\boldsymbol{\Lambda}_W\boldsymbol{\Lambda}_W^\mathsf{T}+\boldsymbol{\Psi}_W.
+$$
 The diagonals of \(\boldsymbol{\Psi}_B\) and \(\boldsymbol{\Psi}_W\) contain the unique variances: the amount
 of variation in each score that the respective shared axis does not represent.
-These are variances, not fractions of total variance. The `glmmTMB` call puts
-the within-occasion diagonal in trait-specific Gaussian dispersion; the
-within `rr()` term supplies its shared rank-one part. This matches the
-`gllvmTMB` `unique = TRUE` target without an observation-level diagonal
-random-effect numerical problem.
+These are variances, not fractions of total variance. Ordinary `gllvmTMB`
+`latent()` defaults to `unique = TRUE`; the explicit argument makes its
+shared-plus-diagonal target visible to readers. In `glmmTMB`, `rr()` supplies
+only the shared rank-one part, and `diag()` supplies the unique part. For this
+dog model, the within-occasion diagonal is instead in trait-specific Gaussian
+dispersion, which matches the `gllvmTMB` `unique = TRUE` target without an
+observation-level diagonal random-effect numerical problem. The [Framework
+translation](framework.html#one-covariance-target-two-ways-to-write-it) shows
+why omitting either part changes the model.
 
 The rank of one is a prescribed compact representation for this four-score teaching example. It is not evidence that dogs have exactly one behavioural-syndrome axis, and the retained point results do not compare ranks.
 
@@ -200,7 +206,7 @@ After `Rscript analysis/run_all.R` has written the retained CSV tables, this scr
 
 The data contain 25 exact zero chasing scores, 14 exact zero excitability scores, and two exact zero attachment/attention-seeking scores. Standardisation does not erase that measurement fact. Inspect score definitions, residual behaviour, and an alternative response model before transporting these point summaries to a stronger behavioural or clinical claim.
 
-No confidence intervals are currently reported for these B/W correlations, repeatabilities, or communalities. A bootstrap interval would need to define its resampling unit, refit the identical model, retain both successful and failed refits, and state its conditioning choices. Even then, its interval would be conditional on the Gaussian approximation, the supplied dogs, the four selected scores, the linear year adjustment, and the prescribed rank; it would not validate a broader behavioural interpretation.
+The retained parametric bootstrap provides conditional 95% percentile intervals for these B/W correlations, their paired B-minus-W contrasts, repeatabilities, and communalities. For example, repeatability is 0.32 (0.23--0.39) for trainability, 0.73 (0.66--0.78) for chasing, 0.57 (0.48--0.64) for excitability, and 0.63 (0.54--0.69) for attachment/attention-seeking. The [correlation ledger](downloads/bootstrap/intervals/dogs_correlation_intervals.csv) and [trait-summary ledger](downloads/bootstrap/intervals/dogs_trait_intervals.csv) give all estimates and bounds. Every attempted refit and the retained draw denominators are recorded in the [campaign note](downloads/bootstrap/BOOTSTRAP-CAMPAIGN.html). These intervals are conditional on the Gaussian approximation, the supplied dogs, the four selected scores, the linear year adjustment, the prescribed rank, and the retained-refit rule; they do not validate a broader behavioural interpretation.
 
 This model adjusts only score-specific linear year trends. It is not a random-slope model: it does not estimate whether dogs differ in their individual year trajectories. The advanced [random-slopes extension](random-slopes.html) explains the distinct design and covariance target required for that question.
 

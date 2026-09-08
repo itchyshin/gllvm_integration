@@ -185,6 +185,45 @@ having a different amount of shared variation across years within a dog. The
 rank is the number of shared axes. A rank is a modelling choice, not a
 discovered number of biological mechanisms.
 
+## One covariance target, two ways to write it
+
+Readers need to distinguish the scientific target from the package syntax.
+For an ordinary Gaussian two-level model with rank one, the target at each
+level is the same:
+
+$$
+\boldsymbol{\Sigma}=\boldsymbol{\Lambda}\boldsymbol{\Lambda}^{\mathsf T}
++\boldsymbol{\Psi}.
+$$
+
+`gllvmTMB` writes that target in one `latent()` term. Its ordinary default is
+`unique = TRUE`; the tutorials state that argument explicitly so that readers
+can see that the trait-specific diagonal $\boldsymbol{\Psi}$ is part of the
+model:
+
+```r
+latent(0 + trait | individual, d = 1, unique = TRUE)
+```
+
+`glmmTMB` separates the same two pieces. `rr()` supplies the shared
+$\boldsymbol{\Lambda}\boldsymbol{\Lambda}^{\mathsf T}$ term and `diag()`
+supplies $\boldsymbol{\Psi}$, so both lines are needed:
+
+```r
+rr(0 + trait | individual, d = 1) +
+  diag(0 + trait | individual)
+```
+
+Writing `rr()` alone removes the trait-specific component; it is therefore a
+different covariance model. Conversely, `latent(..., unique = FALSE)` requests
+the corresponding loadings-only subset in `gllvmTMB`. The dog example has one
+purposeful implementation detail: its within-occasion $\boldsymbol{\Psi}_W$
+is supplied by trait-specific Gaussian dispersion rather than a `diag()`
+random-effect term. The two implementations can be compared only after their
+traits, rows, mean model, grouping keys, rank, distribution, and residual
+convention have been aligned. Compare reconstructed $\boldsymbol{\Sigma}_B$
+and $\boldsymbol{\Sigma}_W$, not loading signs.
+
 For trait $t$, **communality** at one level is the fraction of its total variance represented by the shared part. The subscript `tt` selects trait $t$'s diagonal variance from a matrix:
 
 $$
@@ -290,7 +329,7 @@ For stacked Gaussian data, reduced-rank random-effect terms express a low-rank c
 
 ### gllvmTMB
 
-`gllvmTMB::gllvmTMB()` uses an explicit `unit` for the between-unit level and `unit_obs` for the within-unit level. Its public `latent()` term decomposes a covariance source into a shared low-rank part and a trait-specific companion. This makes the level being modelled visible in the formula.
+`gllvmTMB::gllvmTMB()` uses an explicit `unit` for the between-unit level and `unit_obs` for the within-unit level. Its ordinary `latent()` term defaults to `unique = TRUE`, which decomposes a covariance source into a shared low-rank part and a trait-specific companion. The paired lessons write that default explicitly and compare the reconstructed matrices with the `glmmTMB` `rr() + diag()` construction, rather than comparing loading signs.
 :::
 
 ::: {.code-guidance}
