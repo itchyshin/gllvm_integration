@@ -1,2 +1,2 @@
 "candidate","status","seconds","convergence","pd_hessian","gradient","objective","note"
-"glmmTMB_from_gllvm_theta","FITTED",2.9551990032196,1,TRUE,0.0404456950157189,3919.80856846289,"Model convergence problem; false convergence (8). See vignette('troubleshooting'), help('diagnose')"
+"glmmTMB_from_gllvm_theta","FITTED",2.96598100662231,1,TRUE,0.0404456950157189,3919.80856846289,"Model convergence problem; false convergence (8). See vignette('troubleshooting'), help('diagnose')"

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-09-06 20:06:33 MDT",
+  "generated_at": "2026-09-07 22:55:23 MDT",
   "specification": "analysis/SPEC.md",
   "estimation": {
     "method": "ML",
@@ -16,10 +16,10 @@
       "optimizer_converged": true,
       "pd_hessian": true,
       "raw_max_gradient": 0.003,
-      "boundary_note": "near-zero covariance variance",
+      "boundary_note": "near-zero unique variance",
       "selected_attempt": "glmmTMB_ml",
-      "run_id": "20260906T200152.290915-94041",
-      "fit_md5": "a8f112be0b57586f7b44d8de98ed12db",
+      "run_id": "20260907T222753.521558-5508",
+      "fit_md5": "ba1473d0f4e2d243bca303f29ace535e",
       "_row": "red_knots glmmTMB"
     },
     {
@@ -32,8 +32,8 @@
       "raw_max_gradient": 0.0008,
       "boundary_note": "near_zero_sd_B",
       "selected_attempt": "gllvmTMB_ml",
-      "run_id": "20260906T200152.290915-94041",
-      "fit_md5": "d4fb0713e141f2d5c265807cad731578",
+      "run_id": "20260907T222753.521558-5508",
+      "fit_md5": "4a898905b092229fe90f78d8e51422d1",
       "_row": "red_knots gllvmTMB"
     },
     {
@@ -46,8 +46,8 @@
       "raw_max_gradient": 0.0016,
       "boundary_note": "none",
       "selected_attempt": "glmmTMB_W_dispersion_BFGS",
-      "run_id": "20260906T200152.290915-94041",
-      "fit_md5": "57085e081b830793f7bc34f7dee172cd",
+      "run_id": "20260907T222753.521558-5508",
+      "fit_md5": "9a15233394adc17cce40aed758a5f42d",
       "_row": "dogs glmmTMB"
     },
     {
@@ -60,8 +60,8 @@
       "raw_max_gradient": 0.0054,
       "boundary_note": "none",
       "selected_attempt": "gllvmTMB_BFGS",
-      "run_id": "20260906T200152.290915-94041",
-      "fit_md5": "d675b807555df7a06e86dc805ca24d18",
+      "run_id": "20260907T222753.521558-5508",
+      "fit_md5": "415b30c53a5b7fad46b7065aa2719a4d",
       "_row": "dogs gllvmTMB"
     },
     {
@@ -74,8 +74,8 @@
       "raw_max_gradient": 0.0037,
       "boundary_note": "none",
       "selected_attempt": "glmmTMB_W_dispersion",
-      "run_id": "20260906T200152.290915-94041",
-      "fit_md5": "7e884db6d2f37caa9773da9bd3b4d115",
+      "run_id": "20260907T222753.521558-5508",
+      "fit_md5": "ebcbe2d34665c651b132627ffa37428c",
       "_row": "charr glmmTMB"
     },
     {
@@ -88,8 +88,8 @@
       "raw_max_gradient": 0.0038,
       "boundary_note": "none",
       "selected_attempt": "gllvmTMB_nlminb_multistart3",
-      "run_id": "20260906T200152.290915-94041",
-      "fit_md5": "eb610a59d1d862edc6ae08cf0eb05241",
+      "run_id": "20260907T222753.521558-5508",
+      "fit_md5": "bc3d8532e3b9814f438961a480db5433",
       "_row": "charr gllvmTMB"
     }
   ],

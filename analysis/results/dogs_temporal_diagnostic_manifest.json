@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "record_type": "descriptive_temporal_residual_screen",
+  "dataset": "dogs",
+  "selected_fit": {
+    "engine": "glmmTMB",
+    "selected_attempt": "glmmTMB_W_dispersion_BFGS",
+    "run_id": "20260907T222753.521558-5508",
+    "fit_md5": "9a15233394adc17cce40aed758a5f42d"
+  },
+  "response_grid": {
+    "traits": ["score_trainability", "score_chasing", "score_excitability", "score_attachment_attention_seeking"],
+    "years": [0, 1, 2, 3, 4, 5, 6, 7, 8],
+    "records_per_trait_year": 100
+  },
+  "residual_definition": "observed score minus fitted fixed-effect mean minus the fitted between-dog effect; the within-dog component is not subtracted",
+  "display": "annual mean residual with plus/minus one observed residual standard deviation; bars are not confidence intervals; y-scales differ by score",
+  "interpretation_limit": "descriptive screen only; it does not test temporal independence, estimate an AR1 parameter, or validate the Gaussian model"
+}

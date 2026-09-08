@@ -20,7 +20,7 @@ See FILES.txt for a local-source inventory, not a public release manifest. It in
 - Literal reader-code checks: red knots, dogs and charr PASS, including fresh paired fits and covariance extraction. See the three reader-check receipts.
 - `Rscript analysis/extensions/random-slopes.R`: executed as two deterministic teaching fits, one univariate and one multivariate. Their displayed covariance and pointwise-repeatability calculations are reproducible, but they make no recovery, sample-size, coverage or calibration claim.
 - Local-only descriptive marginal residual and quantile derivatives were generated from accepted empirical fits; departures are interpreted explicitly and are not presented as validation of Gaussian adequacy. These row-level derivatives and their empirical point plots are withheld from the public Pages artifact and reproducibility bundle.
-- `quarto render tutorial`: PASS, fourteen rendered content files including twelve top-level pages.
+- `quarto render tutorial`: PASS, with twelve substantive rendered HTML pages and its linked download documents.
 - `python3 tools/verify_completion.py --check all`: checks privacy, PDF references, tutorial resources, six selected fits, covariance reconstruction/positive semidefiniteness, repeatability, communality and cross-engine agreement.
 - Independent Astra scientific review: no remaining blocker for local checked-draft delivery after historical diagnostic labels were corrected. Private numerical-transfer checks pass separately.
 - The public and private after-task reports pass the structural validator with all six acceptance gates satisfied. The shared closeout wrapper resolves the brain vault as its root; this task uses the project-root structural/ledger check instead.
@@ -35,6 +35,7 @@ See FILES.txt for a local-source inventory, not a public release manifest. It in
 - The retained pre-redaction ggplot/PDF export record documents the visual work, but its figure set is not a claim about the current redacted release. Current public output is limited to the policy-allowed non-row-level figures and derived summaries.
 
 - Final teaching additions: four executed R table-check chunks, a current automatic health table, twelve covariance-block checks, a worked dog reporting example and an adaptable methods/results template. Independent Astra review and Quarto compilation pass; simulations remain the final lesson.
+- The dog temporal screen aggregates B-conditional, W-unsubtracted residuals by year and records descriptive lag-one values. Its current-fit provenance, four-score annual grid, finite outputs and non-interval interpretation are tested; it does not claim temporal independence or prescribe an AR1 model.
 
 ## 6. Tests of the Tests
 

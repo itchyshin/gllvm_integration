@@ -10,7 +10,7 @@ completed remote campaign.
 ## 2. Frozen target
 
 The retained pilot at
-`analysis/results/bootstrap/pilot-20260907T191133.878232-88257/` fixes the
+`analysis/results/bootstrap/pilot-20260907T224453.047000-20884/` fixes the
 rows, trait order, Gaussian mean models, rank-one-plus-diagonal B/W covariance
 structure, seeds, point-fit hashes and target definitions. The campaign targets
 total B/W covariance and correlation, repeatability, B/W communality, and
@@ -38,7 +38,7 @@ command is:
 
 ```sh
 Rscript analysis/21_bootstrap_uncertainty.R --verify \
-  --run-dir=analysis/results/bootstrap/pilot-20260907T191133.878232-88257
+  --run-dir=analysis/results/bootstrap/pilot-20260907T224453.047000-20884
 ```
 
 ## 4. Campaign safeguards
@@ -84,8 +84,8 @@ rather than numerical block heuristics.
 
 ## 7. Runtime and memory estimate
 
-The corrected pilot forecasts 38,670 serial seconds for the primary campaign
-(about 10 hours 44 minutes). The planned partition is 24 dog and eight
+The current source-locked pilot forecasts 37,981 serial seconds for the primary campaign
+(about 10 hours 33 minutes). The planned partition is 24 dog and eight
 red-knot single-threaded workers, followed by up to 12 paired `gllvmTMB`
 workers. The observed one-process smoke footprint was about 0.62 GiB; 1.25 GiB
 per worker is deliberately planning headroom, making the proposed primary

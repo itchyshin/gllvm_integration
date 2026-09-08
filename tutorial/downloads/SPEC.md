@@ -24,9 +24,11 @@ adjusted covariance model, not a random-slope or reaction-norm model.
 
 The two engines use the identical long rows, standardisation, Gaussian
 likelihood, rank (`d_B = d_W = 1`), and fixed-effect design.  `glmmTMB` uses
-an `rr(0 + trait | group, d = 1)` term plus its matching
-`diag(0 + trait | group)` term at each level, with `dispformula = ~ 0`.
-`gllvmTMB` uses `latent(0 + trait | group, d = 1, unique = TRUE)` at each
+an `rr(0 + trait | group, d = 1)` term plus a declared diagonal source at
+each level. Red knots use a matching `diag(0 + trait | group)` term at both
+levels with `dispformula = ~ 0`; dogs and charr use that `diag()` term at B
+and trait-specific Gaussian dispersion (`dispformula = ~ 0 + trait`) for the
+W diagonal. `gllvmTMB` uses `latent(0 + trait | group, d = 1, unique = TRUE)` at each
 level.  Both start with ML; no REML result is substituted for the planned ML
 comparison.
 

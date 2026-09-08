@@ -1,8 +1,8 @@
 # Deferred full bootstrap campaign
 
 This is a reviewed, unexecuted framework for the conditional bootstrap. It
-uses the repaired 20-replicate pilot at
-`analysis/results/bootstrap/pilot-20260907T191133.878232-88257` as the frozen
+uses the current source-locked 20-replicate pilot at
+`analysis/results/bootstrap/pilot-20260907T224453.047000-20884` as the frozen
 seed-table and hash record. Each primary shard refuses to fit if the declared
 inputs no longer match that record. If a correction changes a frozen source,
 the pilot must be rerun and its new manifest reviewed before this framework can

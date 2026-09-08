@@ -14,20 +14,20 @@ A fit is accepted only when its optimizer reports convergence, its Hessian is po
       dogs gllvmTMB     TRUE             NA                TRUE       TRUE
      charr  glmmTMB     TRUE              0                TRUE       TRUE
      charr gllvmTMB     TRUE             NA                TRUE       TRUE
- raw_max_gradient                 boundary_note            selected_attempt
-     0.0029530364 near-zero covariance variance                  glmmTMB_ml
-     0.0008221625                near_zero_sd_B                 gllvmTMB_ml
-     0.0016045096                          none   glmmTMB_W_dispersion_BFGS
-     0.0053994563                          none               gllvmTMB_BFGS
-     0.0037096672                          none        glmmTMB_W_dispersion
-     0.0037604098                          none gllvmTMB_nlminb_multistart3
-                       run_id                          fit_md5
- 20260906T200152.290915-94041 a8f112be0b57586f7b44d8de98ed12db
- 20260906T200152.290915-94041 d4fb0713e141f2d5c265807cad731578
- 20260906T200152.290915-94041 57085e081b830793f7bc34f7dee172cd
- 20260906T200152.290915-94041 d675b807555df7a06e86dc805ca24d18
- 20260906T200152.290915-94041 7e884db6d2f37caa9773da9bd3b4d115
- 20260906T200152.290915-94041 eb610a59d1d862edc6ae08cf0eb05241
+ raw_max_gradient             boundary_note            selected_attempt
+     0.0029530364 near-zero unique variance                  glmmTMB_ml
+     0.0008221625            near_zero_sd_B                 gllvmTMB_ml
+     0.0016045096                      none   glmmTMB_W_dispersion_BFGS
+     0.0053994563                      none               gllvmTMB_BFGS
+     0.0037096672                      none        glmmTMB_W_dispersion
+     0.0037604098                      none gllvmTMB_nlminb_multistart3
+                      run_id                          fit_md5
+ 20260907T222753.521558-5508 ba1473d0f4e2d243bca303f29ace535e
+ 20260907T222753.521558-5508 4a898905b092229fe90f78d8e51422d1
+ 20260907T222753.521558-5508 9a15233394adc17cce40aed758a5f42d
+ 20260907T222753.521558-5508 415b30c53a5b7fad46b7065aa2719a4d
+ 20260907T222753.521558-5508 ebcbe2d34665c651b132627ffa37428c
+ 20260907T222753.521558-5508 bc3d8532e3b9814f438961a480db5433
 ```
 
 ```text

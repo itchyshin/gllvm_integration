@@ -40,17 +40,24 @@ matrix_rows <- function(m, dataset, engine, selected_attempt, run_id, fit_md5, t
   x[, c("dataset", "engine", "selected_attempt", "run_id", "fit_md5",
         "tier", "part", "trait_row", "trait_col", "estimate")]
 }
-health_glmm <- function(fit) {
+health_glmm <- function(fit, dataset) {
   grad <- tryCatch(max(abs(fit$obj$gr(fit$fit$par))), error = function(e) NA_real_)
-  vc <- VarCorr(fit)$cond; vars <- unlist(lapply(vc, function(z) diag(as.matrix(z))))
+  mats <- tryCatch(glmm_matrices(fit, dataset), error = function(e) e)
+  structural_ok <- !inherits(mats, "error") && isTRUE(matrix_validation(mats)$ok)
+  unique_min <- if (structural_ok) {
+    min(c(diag(mats$B__unique), diag(mats$W__unique)))
+  } else NA_real_
   list(code = fit$fit$convergence, converged = isTRUE(fit$fit$convergence == 0), pd = isTRUE(fit$sdr$pdHess), gradient = grad,
-       boundary = if (min(vars) < 1e-6) "near-zero covariance variance" else "none")
+       structural_ok = structural_ok, structural_error = if (inherits(mats, "error")) conditionMessage(mats) else "",
+       boundary = if (!structural_ok) "structural covariance extraction failed" else if (unique_min < 1e-6) "near-zero unique variance" else "none")
 }
 health_gllvm <- function(fit) {
   h <- fit$fit_health
   list(code = NA_integer_, converged = isTRUE(h$converged), pd = isTRUE(h$pd_hessian), gradient = h$max_gradient,
+       structural_ok = TRUE, structural_error = "",
        boundary = if (length(h$boundary_flags) && !is.na(h$boundary_flags) && h$boundary_flags != "none") h$boundary_flags else "none")
 }
+accepted_health <- function(h) isTRUE(h$converged) && isTRUE(h$pd) && is.finite(h$gradient) && h$gradient <= 0.01 && isTRUE(h$structural_ok)
 read_fit <- function(dataset, candidate) read_current_candidate(candidate_reference(root, dataset, candidate))
 
 # Each original cache rds contains list(data, formula, fit); repair rds contains a fit.
@@ -75,8 +82,8 @@ repair_paths <- list(
 for (engine in names(repair_paths)) for (candidate in repair_paths[[engine]]) {
   candidate_fit <- read_fit("charr", candidate)
   if (is.null(candidate_fit)) next
-  h <- if (engine == "glmmTMB") health_glmm(candidate_fit) else health_gllvm(candidate_fit)
-  if (h$converged && h$pd && is.finite(h$gradient) && h$gradient <= 0.01) {
+  h <- if (engine == "glmmTMB") health_glmm(candidate_fit, "charr") else health_gllvm(candidate_fit)
+  if (accepted_health(h)) {
     main$charr[[engine]] <- candidate_fit; attempt_name$charr[[engine]] <- candidate; break
   }
 }
@@ -96,8 +103,8 @@ for (dataset in names(main)) for (engine in names(main[[dataset]])) {
   selected_receipts[[paste(dataset, engine)]] <- receipt
   if (is.null(fit)) stop("Required selected fit is missing or lacks a current successful receipt: ",
                          dataset, "/", engine, " (", selected, ")", call. = FALSE)
-  h <- if (engine == "glmmTMB") health_glmm(fit) else health_gllvm(fit)
-  if (!(h$converged && h$pd && is.finite(h$gradient) && h$gradient <= 0.01))
+  h <- if (engine == "glmmTMB") health_glmm(fit, dataset) else health_gllvm(fit)
+  if (!accepted_health(h))
     stop("Required selected fit is numerically unhealthy: ", dataset, "/", engine,
          " (", selected, ")", call. = FALSE)
 }
@@ -106,8 +113,8 @@ acc <- list(); cov_rows <- list(); rep_rows <- list(); comm_rows <- list(); diag
 for (dataset in names(main)) for (engine in names(main[[dataset]])) {
   fit <- main[[dataset]][[engine]]
   if (is.null(fit)) next
-  h <- if (engine == "glmmTMB") health_glmm(fit) else health_gllvm(fit)
-  accepted <- h$converged && h$pd && is.finite(h$gradient) && h$gradient <= 0.01
+  h <- if (engine == "glmmTMB") health_glmm(fit, dataset) else health_gllvm(fit)
+  accepted <- accepted_health(h)
   chosen <- attempt_name[[dataset]][[engine]]
   receipt <- selected_receipts[[paste(dataset, engine)]]
   acc[[paste(dataset, engine)]] <- data.frame(

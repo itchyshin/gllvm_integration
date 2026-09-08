@@ -1,2 +1,2 @@
 "candidate","status","seconds","convergence","pd_hessian","gradient","objective","note"
-"glmmTMB_W_dispersion_BFGS","FITTED",0.722292900085449,0,TRUE,0.00160450955005379,3919.80857612634,""
+"glmmTMB_W_dispersion_BFGS","FITTED",0.70452094078064,0,TRUE,0.00160450955005379,3919.80857612634,""

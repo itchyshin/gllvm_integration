@@ -53,3 +53,8 @@ so would truncate the intended Gaussian bootstrap distribution. Sensitivity
 scope is limited to stored B/W covariance, correlation, and repeatability
 comparisons; it does not provide sensitivity confidence intervals or a
 temporal-dependence conclusion.
+
+In `attempts.csv`, `boundary_status` concerns only the minimum **total** B or W
+trait variance. The component-level `near_zero_unique_component` field in
+`matrix_checks.csv` records a different issue: a small unique variance. Read
+both fields before describing a refit as away from all covariance boundaries.

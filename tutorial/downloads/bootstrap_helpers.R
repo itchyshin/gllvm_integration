@@ -28,8 +28,16 @@ normalise_trait_matrix <- function(x, traits) {
   x
 }
 
-# dataset is intentional: dogs has an rr() W term plus trait-specific Gaussian
-# dispersion, which is the declared W diagonal.  It must enter exactly once.
+# The source of the declared W diagonal is part of the frozen specification,
+# not something inferred from an estimated covariance.  Red knots use an
+# explicit diag() W block; the dogs and charr formulations use trait-specific
+# Gaussian dispersion, which must enter exactly once.
+declared_w_unique_source <- function(dataset) {
+  source <- c(red_knots = "diag", dogs = "dispersion", charr = "dispersion")[[dataset]]
+  if (is.null(source)) stop("No declared W unique-variance source for dataset: ", dataset, call. = FALSE)
+  source
+}
+
 declared_glmm_matrices <- function(fit, dataset, traits) {
   if (!inherits(fit, "glmmTMB")) stop("Expected a glmmTMB fit.", call. = FALSE)
   vc <- glmmTMB::VarCorr(fit)$cond
@@ -43,11 +51,16 @@ declared_glmm_matrices <- function(fit, dataset, traits) {
     short <- if (identical(tier, "individual")) "B" else "W"
     if (length(rr_names) != 1L) stop("Expected exactly one declared rr() block for ", tier, call. = FALSE)
     shared <- normalise_trait_matrix(vc[[rr_names]], traits)
-    if (identical(dataset, "dogs") && identical(tier, "occasion")) {
-      if (length(diag_names) != 0L) stop("Dogs W target must use dispersion once, without diag() W block.", call. = FALSE)
+    use_dispersion_w <- identical(tier, "occasion") && identical(declared_w_unique_source(dataset), "dispersion")
+    if (use_dispersion_w) {
+      if (length(diag_names) != 0L) {
+        stop(dataset, " W target must use dispersion once, without a diag() W block.", call. = FALSE)
+      }
       log_sd <- glmmTMB::fixef(fit)$disp
       wanted <- paste0("trait", traits)
-      if (!setequal(names(log_sd), wanted)) stop("Dogs dispersion coefficients do not identify all frozen traits.", call. = FALSE)
+      if (length(log_sd) != length(traits) || anyDuplicated(names(log_sd)) || !setequal(names(log_sd), wanted)) {
+        stop(dataset, " dispersion coefficients do not identify every frozen trait exactly once.", call. = FALSE)
+      }
       unique <- diag(exp(log_sd[match(wanted, names(log_sd))])^2, nrow = length(traits))
       dimnames(unique) <- list(traits, traits)
     } else {

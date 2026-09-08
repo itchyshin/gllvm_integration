@@ -3,7 +3,7 @@
 from pathlib import Path
 from html.parser import HTMLParser
 from urllib.parse import urlsplit, unquote
-import argparse, csv, itertools, math, re, subprocess, sys
+import argparse, csv, itertools, json, math, re, subprocess, sys
 ROOT = Path(__file__).resolve().parents[1]
 FORBIDDEN = [r'overleaf\.com/project/', r'GLLVMs_for_studying_behavioural_syndromes\.zip', r'(?:href|src)=[\"\'][^\"\']*(?:/MS/|\.\./MS/)']
 class Links(HTMLParser):
@@ -73,6 +73,23 @@ def analysis():
         for tier in ('B','W'):
             a=mats[dataset,'glmmTMB',tier,'total'];b=mats[dataset,'gllvmTMB',tier,'total']
             assert a.keys()==b.keys() and max(abs(a[k]-b[k]) for k in a)<1e-5,'Selected engines disagree'
+    dog_acceptance=[r for r in acceptance if r['dataset']=='dogs' and r['engine']=='glmmTMB']
+    assert len(dog_acceptance)==1,'Dog temporal screen needs one selected fit receipt'
+    annual=rows('dogs_temporal_residual_by_year.csv')
+    lag_one=rows('dogs_temporal_residual_lag1.csv')
+    assert len(annual)==36 and {r['trait'] for r in annual}=={
+        'score_trainability','score_chasing','score_excitability','score_attachment_attention_seeking'
+    },'Dog temporal annual grid is incomplete'
+    assert {int(float(r['year_in_study'])) for r in annual}==set(range(9)),'Dog temporal years are incomplete'
+    for r in annual:
+        assert int(float(r['n_records']))==100,'Dog temporal annual count is wrong'
+        assert all(math.isfinite(float(r[key])) for key in ('mean_residual','sd_residual','minimum_residual','maximum_residual')),'Dog temporal annual summary is nonfinite'
+    assert len(lag_one)==4 and all(int(float(r['n_lag_pairs']))==800 for r in lag_one),'Dog lag-one grid is incomplete'
+    assert all(math.isfinite(float(r['lag1_correlation'])) and abs(float(r['lag1_correlation']))<=1 for r in lag_one),'Dog lag-one summary is invalid'
+    with (ROOT/'analysis/results/dogs_temporal_diagnostic_manifest.json').open() as f:
+        temporal_manifest=json.load(f)
+    assert temporal_manifest['record_type']=='descriptive_temporal_residual_screen','Dog temporal diagnostic has the wrong record type'
+    assert temporal_manifest['selected_fit']['run_id']==dog_acceptance[0]['run_id'] and temporal_manifest['selected_fit']['fit_md5']==dog_acceptance[0]['fit_md5'],'Dog temporal diagnostic provenance does not match the selected fit'
     print('ANALYSIS_PASS: six accepted fits; covariance, repeatability, communality and engine agreement independently checked')
 def privacy():
     tracked=subprocess.check_output(['git','ls-files','--','MS'],cwd=ROOT,text=True).strip()

@@ -1,10 +1,10 @@
 "dataset","engine","selected_attempt","tier","trait","communality"
-"charr","glmmTMB","glmmTMB_W_dispersion","B","traitlog1p_Velocity",0.890388374164928
-"charr","glmmTMB","glmmTMB_W_dispersion","B","traitExit.time",0.606477228650444
-"charr","glmmTMB","glmmTMB_W_dispersion","B","traitlog_Ang.vel",0.764008311761021
-"charr","glmmTMB","glmmTMB_W_dispersion","W","traitlog1p_Velocity",0.619240355313352
-"charr","glmmTMB","glmmTMB_W_dispersion","W","traitExit.time",0.0691206209708728
-"charr","glmmTMB","glmmTMB_W_dispersion","W","traitlog_Ang.vel",0.729940653975075
+"charr","glmmTMB","glmmTMB_W_dispersion","B","log1p_Velocity",0.890388374164928
+"charr","glmmTMB","glmmTMB_W_dispersion","B","Exit.time",0.606477228650444
+"charr","glmmTMB","glmmTMB_W_dispersion","B","log_Ang.vel",0.764008311761021
+"charr","glmmTMB","glmmTMB_W_dispersion","W","log1p_Velocity",0.619240355313352
+"charr","glmmTMB","glmmTMB_W_dispersion","W","Exit.time",0.0691206209708728
+"charr","glmmTMB","glmmTMB_W_dispersion","W","log_Ang.vel",0.729940653975075
 "charr","gllvmTMB","gllvmTMB_nlminb_multistart3","B","log1p_Velocity",0.890416198142293
 "charr","gllvmTMB","gllvmTMB_nlminb_multistart3","B","Exit.time",0.606455104111656
 "charr","gllvmTMB","gllvmTMB_nlminb_multistart3","B","log_Ang.vel",0.764002066515403

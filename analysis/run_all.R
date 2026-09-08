@@ -38,6 +38,7 @@ scripts <- c(
   "19_charr_glmm_dispersion.R",
   "20_charr_glmm_dispersion_bfgs.R",
   "05_finalize_results.R",
+  "28_dogs_temporal_diagnostic.R",
   "07_render_plots.R",
   "06_write_results.R",
   "18_write_manifest.R"

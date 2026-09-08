@@ -2,7 +2,7 @@
 
 This inventory records the local source and retained-output paths used for the behavioural-syndrome companion release. It intentionally includes raw empirical inputs and row-level derivative artifacts that remain in the local checkout. Their names below do **not** mean that they are present in the public GitHub Pages artifact or `tutorial/downloads/reproduction.zip`.
 
-The deployed redacted Pages/bundle release includes code, aggregate summaries, non-row-level figures, and bootstrap-engineering records. It deliberately excludes raw empirical inputs and empirical row-level derivatives; `python3 tools/test_public_bundle_policy.py` is the authoritative artifact-level check. `MS/`, ignored caches, and `tutorial/_site` are excluded from this local inventory. Commit `ea8b286` deployed successfully in GitHub Actions run 34183253853; live checks returned HTTP 200 for the homepage and data-availability page, and HTTP 404 for the formerly public `downloads/data/dogs.csv` path. Repository source-tree visibility is a separate access-control boundary; the GitHub repository was observed private immediately before deployment.
+The deployed redacted Pages/bundle release includes code, aggregate summaries, non-row-level figures, and bootstrap-engineering records. It deliberately excludes raw empirical inputs and empirical row-level derivatives; `python3 tools/test_public_bundle_policy.py` is the authoritative artifact-level check. `MS/`, ignored caches, and `tutorial/_site` are excluded from this local inventory. Commit `c005dce` deployed successfully in GitHub Actions run 34185777808; live checks returned HTTP 200 for the homepage and data-availability page, and HTTP 404 for the formerly public `downloads/data/dogs.csv` path. Repository source-tree visibility is a separate access-control boundary; the GitHub repository was observed private immediately before deployment.
 
 
 .github/workflows/deploy-tutorial.yml
@@ -36,6 +36,7 @@ analysis/24_glmm_campaign_shard.R
 analysis/25_aggregate_glmm_campaign.R
 analysis/26_gllvm_paired_concordance.R
 analysis/27_totoro_campaign.sh
+analysis/28_dogs_temporal_diagnostic.R
 analysis/BOOTSTRAP-CAMPAIGN.md
 analysis/BOOTSTRAP.md
 analysis/SPEC.md
@@ -91,6 +92,16 @@ analysis/results/bootstrap/pilot-20260907T191133.878232-88257/reference_matrix_c
 analysis/results/bootstrap/pilot-20260907T191133.878232-88257/sensitivity_matrix_comparison.csv
 analysis/results/bootstrap/pilot-20260907T191133.878232-88257/sensitivity_refits.csv
 analysis/results/bootstrap/pilot-20260907T191133.878232-88257/targets.csv
+analysis/results/bootstrap/pilot-20260907T224453.047000-20884/attempts.csv
+analysis/results/bootstrap/pilot-20260907T224453.047000-20884/dogs_residual_temporal_check.csv
+analysis/results/bootstrap/pilot-20260907T224453.047000-20884/frozen_dataset_replicate_seeds.csv
+analysis/results/bootstrap/pilot-20260907T224453.047000-20884/full_campaign_forecast.csv
+analysis/results/bootstrap/pilot-20260907T224453.047000-20884/manifest.json
+analysis/results/bootstrap/pilot-20260907T224453.047000-20884/matrix_checks.csv
+analysis/results/bootstrap/pilot-20260907T224453.047000-20884/reference_matrix_checks.csv
+analysis/results/bootstrap/pilot-20260907T224453.047000-20884/sensitivity_matrix_comparison.csv
+analysis/results/bootstrap/pilot-20260907T224453.047000-20884/sensitivity_refits.csv
+analysis/results/bootstrap/pilot-20260907T224453.047000-20884/targets.csv
 analysis/results/bootstrap/smoke-20260907T181335.308490-4521/attempts.csv
 analysis/results/bootstrap/smoke-20260907T181335.308490-4521/dogs_residual_temporal_check.csv
 analysis/results/bootstrap/smoke-20260907T181335.308490-4521/full_campaign_forecast.csv
@@ -170,6 +181,16 @@ analysis/results/bootstrap/smoke-20260907T190932.666304-85479/reference_matrix_c
 analysis/results/bootstrap/smoke-20260907T190932.666304-85479/sensitivity_matrix_comparison.csv
 analysis/results/bootstrap/smoke-20260907T190932.666304-85479/sensitivity_refits.csv
 analysis/results/bootstrap/smoke-20260907T190932.666304-85479/targets.csv
+analysis/results/bootstrap/smoke-20260907T224230.357876-19147/attempts.csv
+analysis/results/bootstrap/smoke-20260907T224230.357876-19147/dogs_residual_temporal_check.csv
+analysis/results/bootstrap/smoke-20260907T224230.357876-19147/frozen_dataset_replicate_seeds.csv
+analysis/results/bootstrap/smoke-20260907T224230.357876-19147/full_campaign_forecast.csv
+analysis/results/bootstrap/smoke-20260907T224230.357876-19147/manifest.json
+analysis/results/bootstrap/smoke-20260907T224230.357876-19147/matrix_checks.csv
+analysis/results/bootstrap/smoke-20260907T224230.357876-19147/reference_matrix_checks.csv
+analysis/results/bootstrap/smoke-20260907T224230.357876-19147/sensitivity_matrix_comparison.csv
+analysis/results/bootstrap/smoke-20260907T224230.357876-19147/sensitivity_refits.csv
+analysis/results/bootstrap/smoke-20260907T224230.357876-19147/targets.csv
 analysis/results/charr_communalities.csv
 analysis/results/charr_correlation.csv
 analysis/results/charr_correlation_heatmap.pdf
@@ -210,6 +231,11 @@ analysis/results/dogs_repair_attempts.csv
 analysis/results/dogs_repeatability.csv
 analysis/results/dogs_repeatability.pdf
 analysis/results/dogs_repeatability.png
+analysis/results/dogs_temporal_diagnostic_manifest.json
+analysis/results/dogs_temporal_residual_by_year.csv
+analysis/results/dogs_temporal_residual_by_year.pdf
+analysis/results/dogs_temporal_residual_by_year.png
+analysis/results/dogs_temporal_residual_lag1.csv
 analysis/results/engine_comparison.csv
 analysis/results/fit_attempts.csv
 analysis/results/house_sparrow_descriptive_audit.csv
@@ -233,6 +259,7 @@ analysis/results/summary.json
 analysis/run_all.R
 analysis/tests/test_bootstrap_campaign.R
 analysis/tests/test_bootstrap_helpers.R
+analysis/tests/test_dogs_temporal_diagnostic.R
 analysis/tests/test_fit_provenance.R
 docs/dev-log/jae-completion/COMPLETION-AUDIT.md
 docs/dev-log/jae-completion/COMPLETION.md
@@ -320,6 +347,16 @@ tutorial/downloads/bootstrap/pilot-20260907T191133.878232-88257/reference_matrix
 tutorial/downloads/bootstrap/pilot-20260907T191133.878232-88257/sensitivity_matrix_comparison.csv
 tutorial/downloads/bootstrap/pilot-20260907T191133.878232-88257/sensitivity_refits.csv
 tutorial/downloads/bootstrap/pilot-20260907T191133.878232-88257/targets.csv
+tutorial/downloads/bootstrap/pilot-20260907T224453.047000-20884/attempts.csv
+tutorial/downloads/bootstrap/pilot-20260907T224453.047000-20884/dogs_residual_temporal_check.csv
+tutorial/downloads/bootstrap/pilot-20260907T224453.047000-20884/frozen_dataset_replicate_seeds.csv
+tutorial/downloads/bootstrap/pilot-20260907T224453.047000-20884/full_campaign_forecast.csv
+tutorial/downloads/bootstrap/pilot-20260907T224453.047000-20884/manifest.json
+tutorial/downloads/bootstrap/pilot-20260907T224453.047000-20884/matrix_checks.csv
+tutorial/downloads/bootstrap/pilot-20260907T224453.047000-20884/reference_matrix_checks.csv
+tutorial/downloads/bootstrap/pilot-20260907T224453.047000-20884/sensitivity_matrix_comparison.csv
+tutorial/downloads/bootstrap/pilot-20260907T224453.047000-20884/sensitivity_refits.csv
+tutorial/downloads/bootstrap/pilot-20260907T224453.047000-20884/targets.csv
 tutorial/downloads/bootstrap/test_bootstrap_campaign.R
 tutorial/downloads/bootstrap/test_bootstrap_helpers.R
 tutorial/downloads/bootstrap/tests/test_bootstrap_campaign.R
