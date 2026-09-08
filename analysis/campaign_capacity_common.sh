@@ -468,7 +468,7 @@ campaign_wait_workers_and_guard() {
     else
       status=$?
     fi
-    [[ "$finished_pid" =~ ^[1-9][0-9]*$ ]] || {
+    [[ "${finished_pid:-}" =~ ^[1-9][0-9]*$ ]] || {
       printf '%s\n' 'CAMPAIGN_WITHHELD: child reaping did not identify a completed PID.' >&2
       [[ "$phase" != "primary" || -z "${rss_guard_pid:-}" ]] || campaign_rss_guard_terminate_workers "${worker_identities[@]:-}"
       return 75
@@ -482,7 +482,31 @@ campaign_wait_workers_and_guard() {
       primary_rss_guard_status="$status"
       rss_guard_pid=""
       rss_guard_identity=""
-      (( status == 0 )) || campaign_rss_guard_terminate_workers "${worker_identities[@]:-}"
+      if (( status != 0 )); then
+        # Once a guard failure has stopped the matching workers, do not ask
+        # wait -n to wait for a just-terminated PID: Bash may already have
+        # observed that child. Reap the remaining declared worker children
+        # directly and retain every exit status.
+        campaign_rss_guard_terminate_workers "${worker_identities[@]:-}"
+        for item in "${pending_pids[@]}"; do
+          worker_index=-1
+          for ((i=0; i<${#worker_pids[@]}; ++i)); do
+            if [[ "${worker_pids[$i]}" == "$item" ]]; then
+              worker_index=$i
+              break
+            fi
+          done
+          (( worker_index >= 0 )) || {
+            printf '%s\n' 'CAMPAIGN_WITHHELD: a declared worker PID was not recoverable for reaping.' >&2
+            return 75
+          }
+          status=0
+          wait "$item" || status=$?
+          printf '%s\t%s\t%s\t%s\n' "$phase" "${worker_labels[$worker_index]}" "$item" "$status" >> "$base/worker_exit_status.tsv"
+          (( status == 0 )) || any_failed=1
+        done
+        pending_pids=()
+      fi
       continue
     fi
     worker_index=-1
@@ -501,7 +525,8 @@ campaign_wait_workers_and_guard() {
     (( status == 0 )) || any_failed=1
   done
   worker_pids=(); worker_labels=(); worker_identities=()
-  (( primary_rss_guard_status == 0 && any_failed == 0 ))
+  (( primary_rss_guard_status == 0 )) || return "$primary_rss_guard_status"
+  (( any_failed == 0 ))
 }
 
 # The loop runs in its own background process while the parent reaps workers.
