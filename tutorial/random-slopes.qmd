@@ -77,7 +77,7 @@ variance 0.312, and intercept--slope covariance -0.063.  Because the
 covariance is negative, estimated among-individual variance and repeatability
 are lower at some temperatures than others.
 
-![Fitted pointwise repeatability across the simulated temperature interval.](figures/extensions/univariate-repeatability.png){fig-alt="A blue repeatability curve changes smoothly over temperature, with a dashed vertical reference line at zero."}
+![Fitted pointwise repeatability across the simulated temperature interval.](figures/extensions/univariate-repeatability.png){fig-alt="Line chart of pointwise repeatability against temperature relative to the reference, from -1.5 to 1.5. A blue curve declines from about 0.70 at the cold end to a minimum near 0.45 slightly above the reference, then rises to about 0.54. A grey dashed vertical line marks the reference temperature at zero."}
 
 ::: {.figure-tools}
 [Open full-size figure](figures/extensions/univariate-repeatability.png){target="_blank"} · [Download vector PDF](figures/extensions/univariate-repeatability.pdf)
@@ -106,7 +106,7 @@ data. The diagonal unique-variance block assumes zero trait-specific intercept�
 boundary checks.  Its two-second runtime is a local teaching fit, not a
 benchmark.
 
-![Fitted pointwise repeatability for simulated boldness, exploration, and activity.](figures/extensions/multivariate-repeatability.png){fig-alt="Three coloured curves show that pointwise repeatability for boldness, exploration, and activity differs and changes over the temperature range."}
+![Fitted pointwise repeatability for simulated boldness, exploration, and activity.](figures/extensions/multivariate-repeatability.png){fig-alt="Line chart of pointwise repeatability against temperature relative to the reference. Solid green activity and dotted blue boldness both increase, from about 0.52 and 0.59 to about 0.87. Dashed orange exploration decreases, from about 0.89 to 0.57. A grey dashed vertical line marks the reference temperature at zero; all three curves are near 0.8 there."}
 
 ::: {.figure-tools}
 [Open full-size figure](figures/extensions/multivariate-repeatability.png){target="_blank"} · [Download vector PDF](figures/extensions/multivariate-repeatability.pdf)
