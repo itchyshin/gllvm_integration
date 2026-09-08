@@ -111,10 +111,11 @@ frequentist coverage or general performance.
 rendered Pages artifact retain code, aggregate point summaries, non-row-level
 figures, pilot receipts and the unexecuted campaign framework. They deliberately
 withhold raw empirical inputs and empirical row-level derivatives, as verified
-by `python3 tools/test_public_bundle_policy.py`. The redacted tutorial release
-at `ea8b286` was pushed and deployed successfully in GitHub Actions run
-34183253853. Live checks returned HTTP 200 for the homepage and data-availability
-page, and HTTP 404 for the formerly public `downloads/data/dogs.csv` path.
+by `python3 tools/test_public_bundle_policy.py`. The current redacted tutorial
+release at `22eaed2` was pushed and deployed successfully in GitHub Actions run
+34189727498. Live checks returned HTTP 200 for the homepage, Downloads page,
+diagnostics page and current pilot manifest, and HTTP 404 for the formerly public
+`downloads/data/dogs.csv` path.
 Repository source-tree visibility is a separate access-control boundary; the
 GitHub repository was observed private immediately before deployment. No
 campaign, Overleaf synchronization or manuscript submission occurred.

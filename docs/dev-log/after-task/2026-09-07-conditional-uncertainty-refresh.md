@@ -72,9 +72,11 @@ the y-scale note overflowed the figure subtitle; splitting it over two lines
 and increasing figure height resolved the export-scale layout problem.
 
 ## 10. Known Residuals
-The updated tutorial revision is locally rendered and checked. Its public
-deployment remains to be verified after the commit is pushed. The manuscript
-is a checked private draft, not a submission-ready package: its publication
+The updated tutorial revision is locally rendered, checked and deployed. Public
+commit `22eaed2` completed GitHub Actions run 34189727498 successfully; the
+homepage, Downloads page, diagnostics page and current pilot manifest returned
+HTTP 200, while the removed raw-data path returned HTTP 404. The manuscript is
+a checked private draft, not a submission-ready package: its publication
 metadata, permissions, author declarations, and final author-led prose remain
 outside this slice.
 
@@ -96,5 +98,4 @@ downloads, and public redaction; and private-manuscript exclusion.
 This does NOT cover a completed 2,000-replicate campaign, percentile intervals,
 frequentist coverage, rank-selection uncertainty, non-Gaussian equivalence,
 temporal-independence inference, raw-data redistribution permission, Overleaf
-synchronization, journal submission, or a live GitHub Pages deployment of this
-new commit.
+synchronization or journal submission.
