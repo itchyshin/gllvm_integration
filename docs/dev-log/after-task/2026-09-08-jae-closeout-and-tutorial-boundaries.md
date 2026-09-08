@@ -17,11 +17,18 @@ touching the active direct-to-main lane.
 - Added a checked XeLaTeX and PDF-1.6 `xdvipdfmx` route for named, anonymous,
   supporting-information and title-page PDFs. The local blind archive now
   contains the anonymous XeLaTeX-built PDFs.
+- Rechecked the live JAE guidance, corrected the private readiness record's
+  obsolete journal link and word-count rule, and added the required final
+  ``Synthesis and applications'' label to both numbered Summaries. The updated
+  named and anonymous convenience PDFs now match the verified XeLaTeX outputs.
 - Clarified the public tutorial's reproducibility boundaries: recorded package
   versions are not a locked environment; installing `gllvmTMB` today retrieves
   its current development build rather than the historical 0.7.1 source state;
   and the downloadable bundle requires separately obtained authorised empirical
   inputs.
+- Made the core empirical lessons explicit that their preparation and fit code
+  is recorded rather than run while the site renders, and made the reporting
+  page's output table legible at narrow mobile widths.
 
 ## 3a. Decisions and Rejected Alternatives
 
@@ -39,8 +46,9 @@ touching the active direct-to-main lane.
 
 - Private ignored manuscript sources, readiness notes and local blind-review
   archive were updated locally only; none were staged.
-- `README.md`, `tutorial/index.qmd`, `tutorial/report-reproduce.qmd`, and
-  `tutorial/downloads.qmd` were updated and rendered.
+- `README.md`, `tutorial/index.qmd`, `tutorial/report-reproduce.qmd`,
+  `tutorial/red-knots.qmd`, `tutorial/dogs.qmd`, `tutorial/charr.qmd`,
+  `tutorial/downloads.qmd`, and `tutorial/styles.css` were updated and rendered.
 - This report records the public-facing closeout.
 
 ## 5. Checks Run
@@ -53,11 +61,12 @@ touching the active direct-to-main lane.
 - Rebuilt the anonymous local review archive and verified its anonymous main
   (24 pages) and supplement (7 pages) with `pdfinfo`.
 - Raster-inspected the XeLaTeX authorial title, Introduction, notation table
-  and Figure 1 pages, plus the blind title page, for clipped text, overlap and
-  notation drift.
+  and Figure 1 pages, the updated Summary and Conclusions pages, plus the blind
+  title page, for clipped text, overlap and notation drift.
 - Ran `python3 tools/build_companion_bundle.py`, `quarto render tutorial`,
-  `python3 tools/test_public_bundle_policy.py`, and
-  `python3 tools/verify_completion.py --check site` / `--check privacy`.
+  `python3 tools/test_public_bundle_policy.py`,
+  `python3 tools/verify_completion.py --check all`, and the bootstrap framework
+  regression checks.
 
 ## 6. Tests of the Tests
 
@@ -65,6 +74,8 @@ touching the active direct-to-main lane.
   so its pass tests more than the rendered HTML alone.
 - The rendered HTML was searched for each reader-facing version and source
   boundary, confirming that the source edits reached the site.
+- An independent visual review checked the updated output table at 390 px and
+  confirmed the empirical-code status labels in every affected core lesson.
 - PDF metadata and page counts were inspected independently of LaTeX exit
   status.
 
@@ -74,7 +85,9 @@ touching the active direct-to-main lane.
 |---|---|---|
 | Correlation equation | Resolved | Both private variants now define the correlation from the covariance matrix. |
 | XeLaTeX route | Resolved locally | PDF-1.6 outputs were built with `xdvipdfmx`. |
+| Current JAE format record | Resolved locally | The Summary label and current guideline link/word-count rule are recorded; article type remains author/editor-confirmed. |
 | Tutorial wording | Resolved locally | Rendered index and downloads pages contain the new language. |
+| Tutorial mobile/status clarity | Resolved locally | The narrow report table wraps and empirical-code labels distinguish retained analysis from site rendering. |
 | Full uncertainty intervals | Deferred by gate | Pilot passes; the approval-gated campaign remains unlaunched. |
 | Current GitHub Pages deployment | Pending merge/deploy | Pages deploys from `main`; this branch must not merge across the active direct-main lane. |
 
@@ -97,11 +110,13 @@ would have down-versioned the supplied PDF-1.6 figure; configuring
 
 ## 10. Known Residuals
 
-- The final inclusive JAE word count still needs author-led trimming or a
-  justified exception if it remains above the journal's approximate guidance.
+- The intended JAE article type still needs author/editor confirmation. For a
+  Research Article, the final inclusive count must include title-page, abstract,
+  tables and figure legends but exclude references and Supporting Information.
 - Exact data accession/version, permissions, author contributions,
-  corresponding-author designation and ethics/permit wording remain deliberately
-  unfilled until source-owner confirmation.
+  corresponding-author designation, ethics/permit wording, and a truthful
+  author-approved AI-use disclosure remain deliberately unfilled until
+  source-owner confirmation.
 - A real clean-clone rerun with authorised empirical inputs and a pinned
   development-build source SHA is not yet retained.
 - The tutorial source is checked on this branch, but the `main` deployment
@@ -113,7 +128,9 @@ Independent manuscript, uncertainty and tutorial audits caught one
 mathematical tautology, a stale private campaign note, misleadingly broad
 bundle wording, and a stale build-record statement. A final Astra review
 confirmed the repaired equation, XeLaTeX route and rendered wording; a second
-Astra review then checked the plain-language source-version clarification.
+Astra review then checked the plain-language source-version clarification. An
+independent visual audit caught and confirmed the mobile table and code-status
+repairs.
 
 ## 12. Cross-Product Coverage
 
