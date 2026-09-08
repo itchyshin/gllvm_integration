@@ -98,14 +98,13 @@ frequentist coverage or general performance.
 rendered Pages artifact retain code, aggregate point summaries, non-row-level
 figures, pilot receipts and the unexecuted campaign framework. They deliberately
 withhold raw empirical inputs and empirical row-level derivatives, as verified
-by `python3 tools/test_public_bundle_policy.py`. The candidate has passed that
-local policy but has not been pushed or deployed. The existing GitHub Pages
-site at `8cae0a5` predates the redaction and remains exposed pending replacement
-by the checked redacted deployment. Repository source-tree visibility is a
-separate access-control boundary; the GitHub repository was verified private
-during this release review and must be rechecked before any release decision.
-No campaign-related GitHub push, Pages deployment, Overleaf synchronization or
-submission occurred.
+by `python3 tools/test_public_bundle_policy.py`. The redacted tutorial release
+at `ea8b286` was pushed and deployed successfully in GitHub Actions run
+34183253853. Live checks returned HTTP 200 for the homepage and data-availability
+page, and HTTP 404 for the formerly public `downloads/data/dogs.csv` path.
+Repository source-tree visibility is a separate access-control boundary; the
+GitHub repository was observed private immediately before deployment. No
+campaign, Overleaf synchronization or manuscript submission occurred.
 
 ## 11. Next action
 
