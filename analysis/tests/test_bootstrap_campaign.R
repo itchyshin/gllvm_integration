@@ -254,8 +254,9 @@ stopifnot(any(grepl("CAMPAIGN_PARTITION_PASS", dry, fixed = TRUE)), any(grepl("N
 launcher_lines <- readLines(script, warn = FALSE)
 stopifnot(any(grepl("printf -v remote_command 'bash -s -- %q %q'", launcher_lines, fixed = TRUE)))
 
-noop_glmm <- system2(rscript, c(shQuote(file.path(root, "analysis", "24_glmm_campaign_shard.R")), "--dataset=dogs", "--start=1", "--end=1", "--output-dir=/private/tmp/campaign-noop-check"), stdout = TRUE, stderr = TRUE)
-noop_gllvm <- system2(rscript, c(shQuote(file.path(root, "analysis", "26_gllvm_paired_concordance.R")), "--mode=shard", "--dataset=dogs", "--start=1", "--end=1", "--output-dir=/private/tmp/campaign-noop-check", "--glmm-targets=/private/tmp/no-targets-needed.csv", "--glmm-simulator-receipts=/private/tmp/no-receipts-needed.csv", "--glmm-provenance=/private/tmp/no-provenance-needed.csv"), stdout = TRUE, stderr = TRUE)
+noop_dir <- file.path(tempdir(), "campaign-noop-check")
+noop_glmm <- system2(rscript, c(shQuote(file.path(root, "analysis", "24_glmm_campaign_shard.R")), "--dataset=dogs", "--start=1", "--end=1", paste0("--output-dir=", noop_dir)), stdout = TRUE, stderr = TRUE)
+noop_gllvm <- system2(rscript, c(shQuote(file.path(root, "analysis", "26_gllvm_paired_concordance.R")), "--mode=shard", "--dataset=dogs", "--start=1", "--end=1", paste0("--output-dir=", noop_dir), paste0("--glmm-targets=", file.path(tempdir(), "no-targets-needed.csv")), paste0("--glmm-simulator-receipts=", file.path(tempdir(), "no-receipts-needed.csv")), paste0("--glmm-provenance=", file.path(tempdir(), "no-provenance-needed.csv"))), stdout = TRUE, stderr = TRUE)
 stopifnot(any(grepl("GLMM_SHARD_NOOP", noop_glmm, fixed = TRUE)), any(grepl("GLLVM_SHARD_NOOP", noop_gllvm, fixed = TRUE)))
 
 tmp <- tempfile("campaign-dry-run-"); dir.create(tmp); dir.create(file.path(tmp, "shard"))

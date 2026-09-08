@@ -8,6 +8,7 @@ on:
       - "analysis/**"
       - "tutorial/**"
       - "tools/build_companion_bundle.py"
+      - "tools/test_public_bundle_policy.py"
       - ".github/workflows/deploy-tutorial.yml"
   workflow_dispatch:
 
@@ -47,6 +48,9 @@ jobs:
 
       - name: Render the tutorial
         run: quarto render tutorial
+
+      - name: Verify the public bundle and rendered site
+        run: python3 tools/test_public_bundle_policy.py
 
       - uses: actions/configure-pages@v5
 

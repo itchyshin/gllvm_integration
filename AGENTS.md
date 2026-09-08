@@ -50,4 +50,4 @@ The user requested Astra for this manuscript planning task; use explicit `gpt-6-
 > present) · what is actually fitted → the project's capability-status doc (if present) ·
 > history → `docs/dev-log/phase-snapshot-archive.md`.
 
-- 2026-09-07: private authorial and blind-review manuscript builds, point-only tutorial, and conditional-bootstrap preparation pass local gates. A current Pages deployment awaits public-data permission; the full Totoro campaign awaits explicit authorization. See `docs/dev-log/jae-completion/UNCERTAINTY-PREPARATION-2026-09-07.md` and ignored `MS/revision-2026-09-07/SUBMISSION-READINESS.md`.
+- 2026-09-07: private manuscript builds, point-only tutorial, and conditional-bootstrap preparation pass local gates. A redacted Pages candidate excludes raw empirical inputs and row-level derivatives, passes independent public-output review, and is ready to replace the older public artifact; the full Totoro campaign still awaits explicit authorization. See `docs/dev-log/jae-completion/COMPLETION.md`, `UNCERTAINTY-PREPARATION-2026-09-07.md`, and ignored `MS/revision-2026-09-07/SUBMISSION-READINESS.md`.

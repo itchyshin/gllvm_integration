@@ -6,7 +6,7 @@ title: "Dogs: repeated behavioural scores across years"
 **Question.** After allowing each score to change linearly with years in study, which behavioural differences are stable among dogs and which co-vary only within a dog's annual records?
 :::
 
-This paired Gaussian example uses the supplied [Behaviour Data Commons dog extract](https://doi.org/10.62291/UBOQ4994): 100 dogs, each assessed annually for nine years (900 complete dog-year records). The four retained C-BARQ scores are trainability, chasing, excitability, and attachment/attention-seeking. The input checksum and frozen row accounting are recorded in [Downloads](downloads.html).
+This paired Gaussian example uses a local dog extract associated with the [Behaviour Data Commons record](https://doi.org/10.62291/UBOQ4994): 100 dogs, each assessed annually for nine years (900 complete dog-year records). The four retained C-BARQ scores are trainability, chasing, excitability, and attachment/attention-seeking. The raw CSV is withheld from the public site and reproducibility bundle while its redistribution terms are verified. Obtain an authorised copy and place it at `analysis/data/dogs.csv` before running this workflow; see [data availability](downloads.html#empirical-inputs-obtain-your-own-authorised-copy). The input checksum and frozen row accounting are recorded in [Downloads](downloads.html).
 
 The scores are treated as Gaussian teaching responses after standardisation. This is a stated model choice for these supplied scores, not a claim that every questionnaire score or every bounded ordinal measure should receive a Gaussian likelihood.
 

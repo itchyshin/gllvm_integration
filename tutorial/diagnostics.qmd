@@ -116,25 +116,13 @@ No bootstrap confidence intervals are available in this tutorial. The point summ
 
 Such an interval would be **model-conditional**: it would quantify repeated sampling under the selected response likelihood, row filter, transformations, mean design, trait set, B/W grouping, rank, and refit/acceptance rule. It would not establish that the Gaussian response model is adequate, that a different rank gives the same answer, or that the association is causal. The Downloads page names the future retained artifacts without pretending they exist yet.
 
-## Inspect the actual marginal residuals
+## Inspect marginal residuals in an authorised local run
 
 For each retained Gaussian fit, subtract the fitted **fixed-effect mean** and divide by the fitted total trait standard deviation, $\sqrt{\Sigma_{B,jj}+\Sigma_{W,jj}}$. This checks the shape of the model's marginal response distribution. It retains between-individual and within-individual deviations, so the points are dependent repeated observations. These plots are descriptive checks, not tests based on independent residuals.
 
-![Selected marginal residual quantile plots: red-knot basal metabolic rate, dog chasing, and charr exit time.](figures/marginal-qq-selected-traits.png){#fig-marginal-qq fig-alt="Three labelled quantile plots compare marginal standardized residuals with normal quantiles. Red-knot basal metabolic rate has a heavy upper tail, dog chasing has compressed tails, and charr exit time is asymmetric."}
+The plotting code is public, but the row-level residual table and point-based residual and quantile plots are withheld from this site and its reproducibility bundle while the empirical input terms are verified. After obtaining authorised inputs, run the code locally and inspect the residual shape by trait, fitted mean, response boundary, and time. Compare any departure with the recorded response process before proposing a transformation or likelihood; a visually regular plot does not validate the Gaussian model.
 
-::: {.figure-tools}
-[Open selected examples](figures/marginal-qq-selected-traits.png){target="_blank"} · Full grids: [red knots](downloads/marginal-qq-red-knots-full.png){target="_blank"}, [dogs](downloads/marginal-qq-dogs-full.png){target="_blank"}, and [charr](downloads/marginal-qq-charr-full.png){target="_blank"}
-:::
-
-The departures matter even though both packages agree. The basal-metabolic-rate upper tail suggests checking influential observations, recorded conditions and a defensible response transformation or likelihood. The dog chasing tails reflect the bounded score; standardisation cannot remove its bounds. Charr exit time shows asymmetry. None of these observations establishes how much the covariance estimates would change under a different model; that requires an explicitly fitted sensitivity analysis. The current estimates therefore remain Gaussian descriptive examples.
-
-![Selected marginal residuals against fitted fixed-effect means: red-knot basal metabolic rate, dog chasing, and charr exit time.](figures/marginal-residuals-selected-traits.png){#fig-marginal-residuals fig-alt="Three labelled scatterplots show marginal residuals against fitted fixed-effect means for red-knot basal metabolic rate, dog chasing, and charr exit time. Repeated fitted-value bands make discrete or repeated predictor designs visible."}
-
-::: {.figure-tools}
-[Open selected examples](figures/marginal-residuals-selected-traits.png){target="_blank"} · Full grids: [red knots](downloads/marginal-residuals-red-knots-full.png){target="_blank"}, [dogs](downloads/marginal-residuals-dogs-full.png){target="_blank"}, and [charr](downloads/marginal-residuals-charr-full.png){target="_blank"}
-:::
-
-These figures also do not check temporal independence. Within-dog serial correlation, for example, needs a separate analysis of lagged deviations or an explicit temporal covariance model. A reassuring quantile plot cannot answer that question.
+These checks also do not establish temporal independence. Within-dog serial correlation, for example, needs a separate analysis of lagged deviations or an explicit temporal covariance model. A reassuring quantile plot cannot answer that question.
 
 ## Turn a diagnostic into the next model-checking action
 
@@ -147,7 +135,7 @@ Use the diagnostic to choose the next question, rather than treating the plot as
 5. Add uncertainty only when the interval procedure is justified for the fitted target. The exported tables here are point summaries; they do not certify confidence-interval coverage or convert an association into causal evidence.
 
 <details>
-<summary>Complete executed code for both diagnostic figures</summary>
+<summary>Complete code for local diagnostic figures</summary>
 
 Run the complete empirical workflow first to create the selected fit objects and covariance table. The saved fit frame supplies the original model rows, while `re.form = NA` removes all fitted random effects from the prediction.
 

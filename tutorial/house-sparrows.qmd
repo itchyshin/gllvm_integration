@@ -6,7 +6,7 @@ title: "House sparrows: censoring and suitability before convenience"
 **Question.** When an observed score has a known upper limit, is it reasonable to treat it as an unconstrained Gaussian response?
 :::
 
-The house-sparrow lesson is deliberately different. It concerns the 23 wild-caught birds in Kimball and Lattin (2023), *Exploration of a novel environment is not correlated with object neophobia in wild-caught house sparrows (Passer domesticus)*, *Behavioural Processes* 210:104913, DOI [10.1016/j.beproc.2023.104913](https://doi.org/10.1016/j.beproc.2023.104913). The study used one-hour observations: three novel and two control object days, plus two novel spatial trials. The supplied workbook has a 115-row, 8-column object sheet and a 46-row, 10-column spatial sheet. `Approach_Time`, `Feed_Time`, and `Entrance_Latency` each contain terminal values of 3600 seconds. The first task is therefore to describe how data arise, not to force the dataset through the Gaussian workflow used for red knots and charr.
+The house-sparrow lesson is deliberately different. It concerns the 23 wild-caught birds in Kimball and Lattin (2023), *Exploration of a novel environment is not correlated with object neophobia in wild-caught house sparrows (Passer domesticus)*, *Behavioural Processes* 210:104913, DOI [10.1016/j.beproc.2023.104913](https://doi.org/10.1016/j.beproc.2023.104913). The study used one-hour observations: three novel and two control object days, plus two novel spatial trials. The local workbook has a 115-row, 8-column object sheet and a 46-row, 10-column spatial sheet. It is withheld from the public site and reproducibility bundle while the supplementary-material reuse terms are verified; use an authorised copy at `data/Prospective Datasets/House Sparrows 2023/1-s2.0-S0376635723000955-mmc1.xlsx` to run the audit. [Data-availability instructions are on the downloads page.](downloads.html#empirical-inputs-obtain-your-own-authorised-copy) `Approach_Time`, `Feed_Time`, and `Entrance_Latency` each contain terminal values of 3600 seconds. The first task is therefore to describe how data arise, not to force the dataset through the Gaussian workflow used for red knots and charr.
 
 ## Censoring changes what an observation means
 
@@ -40,11 +40,7 @@ c(n_object = nrow(object), n_spatial = nrow(spatial),
 
 The `Status = 0` records co-occur with the 33 3600-second feeding-time records in this workbook. That strengthens the need to establish the event coding, but the code above is an audit, not a fitted survival analysis.
 
-![Histograms of the three named house-sparrow latency outcomes. Each has a dashed vertical line at the 3600-second session limit. The approach, feeding, and entrance panels state that 25, 33, and 18 records respectively equal the limit.](figures/house-sparrow-latencies.png){#fig-house-sparrow-latencies fig-alt="Three histograms of recorded latency in seconds. A dashed orange line at 3600 seconds appears at the right edge of each panel, with a visibly large count of records exactly at the limit: 25 approach, 33 feeding, and 18 entrance."}
-
-::: {.figure-tools}
-[Open full-size figure](figures/house-sparrow-latencies.png){target="_blank"} · [Download vector PDF](figures/house-sparrow-latencies.pdf)
-:::
+The histogram code is available below for an authorised local rerun. Its empirical response-distribution figures are withheld from the public site and bundle with the workbook; the published counts and suitability guidance are retained here.
 
 <details>
 <summary>Complete code for the latency figure</summary>

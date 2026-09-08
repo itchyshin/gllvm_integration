@@ -94,11 +94,18 @@ frequentist coverage or general performance.
 
 ## 10. Privacy and publication
 
-`MS/` remains ignored and untracked. The public bundle contains scripts,
-inputs, point-summary outputs, pilot receipts and the unexecuted campaign
-framework, but no manuscript source, PDF, fitted-object cache, interval result
-or remote credential. No campaign-related GitHub push, Pages deployment,
-Overleaf synchronization or submission occurred.
+`MS/` remains ignored and untracked. The checked redacted public bundle and
+rendered Pages artifact retain code, aggregate point summaries, non-row-level
+figures, pilot receipts and the unexecuted campaign framework. They deliberately
+withhold raw empirical inputs and empirical row-level derivatives, as verified
+by `python3 tools/test_public_bundle_policy.py`. The candidate has passed that
+local policy but has not been pushed or deployed. The existing GitHub Pages
+site at `8cae0a5` predates the redaction and remains exposed pending replacement
+by the checked redacted deployment. Repository source-tree visibility is a
+separate access-control boundary; the GitHub repository was verified private
+during this release review and must be rechecked before any release decision.
+No campaign-related GitHub push, Pages deployment, Overleaf synchronization or
+submission occurred.
 
 ## 11. Next action
 

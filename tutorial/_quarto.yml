@@ -3,13 +3,22 @@ project:
   output-dir: _site
   resources:
     - downloads/*.csv
-    - downloads/*.pdf
-    - downloads/*.R
     - downloads/*.json
+    - downloads/*.pdf
+    - downloads/*.png
+    - downloads/*.R
+    - downloads/*.sh
     - downloads/*.txt
     - downloads/*.zip
+    - downloads/bootstrap/**
     - downloads/extensions/**
-    - downloads/data/**
+    - "!downloads/data/**"
+    - "!downloads/marginal_residuals.csv"
+    - "!downloads/marginal-qq*"
+    - "!downloads/marginal-residuals*"
+    - "!downloads/red-knot-input-preview*"
+    - "!downloads/charr-input-preview*"
+    - "!downloads/house-sparrow-latencies*"
 
 website:
   title: "Behavioural syndromes"
