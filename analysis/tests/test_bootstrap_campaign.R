@@ -160,6 +160,11 @@ differences <- data.frame(
 )
 expanded <- campaign_expand_concordance_summary(differences)
 stopifnot(identical(sort(names(expanded)), sort(c("dataset", "metric", "tier", "n", "median_abs", "max_abs"))), sum(expanded$n) == nrow(differences))
+stopifnot(
+  campaign_equal_numeric_abs(c(0, 1), c(5e-16, 1 + 5e-13)),
+  !campaign_equal_numeric_abs(c(0), c(2e-12)),
+  !campaign_equal_numeric_abs(c(0), c(NA_real_))
+)
 
 # The atomically written RDS is canonical; stale CSVs without it are rejected
 # by shard runners, while a complete checkpoint can be read exactly on resume.

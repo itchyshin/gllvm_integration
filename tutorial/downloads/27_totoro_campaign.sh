@@ -28,6 +28,7 @@ fi
 readonly SCRIPT_ROOT="$script_root"
 readonly TOTORO_HOST="${CAMPAIGN_TOTORO_HOST:-totoro}"
 readonly TOTORO_SOCKET="${CAMPAIGN_TOTORO_SOCKET:-}"
+readonly TOTORO_R_LIBS="${CAMPAIGN_TOTORO_R_LIBS:-}"
 readonly TOTORO_CORE_CAP=150
 readonly PRIMARY_WORKERS=32
 readonly PAIRED_WORKERS=12
@@ -168,6 +169,10 @@ if (( capacity_check )) && [[ -n "$campaign_id" ]]; then
   printf '%s\n' 'A read-only capacity check does not accept --campaign-id.' >&2
   exit 2
 fi
+if [[ -n "$TOTORO_R_LIBS" && ( "$TOTORO_R_LIBS" != /* || "$TOTORO_R_LIBS" == *"'"* || "$TOTORO_R_LIBS" == *$'\n'* ) ]]; then
+  printf '%s\n' 'Refusing remote action: CAMPAIGN_TOTORO_R_LIBS must be a quote-free absolute path.' >&2
+  exit 2
+fi
 
 # Validate the local reviewed executor files before attaching to Totoro. The
 # remote block repeats this check before it creates an output directory or
@@ -178,15 +183,16 @@ check_reusable_socket
 
 mode="capacity"
 if (( launch )); then mode="launch"; fi
-printf -v remote_command 'bash -s -- %q %q %q' "$remote_root" "$campaign_id" "$mode"
+printf -v remote_command 'bash -s -- %q %q %q %q' "$remote_root" "$campaign_id" "$mode" "$TOTORO_R_LIBS"
 ssh "${SSH_REUSE[@]}" "$TOTORO_HOST" "$remote_command" <<'REMOTE'
 set -euo pipefail
-root="$1"; campaign="$2"; mode="$3"
+root="$1"; campaign="$2"; mode="$3"; r_libs="$4"
 readonly TOTORO_CORE_CAP=150
 readonly PRIMARY_WORKERS=32
 readonly PAIRED_WORKERS=12
 readonly PRIMARY_MEMORY_GIB=40
 readonly SYSTEM_MEMORY_RESERVE_GIB=8
+if [[ -n "$r_libs" ]]; then export R_LIBS="$r_libs"; fi
 cd "$root"
 
 # Check source and runtime before any campaign directory or worker exists.
@@ -269,26 +275,7 @@ launch_glmm() {
   worker_identities+=("$identity")
   primary_worker_identities+=("$identity")
 }
-wait_workers() {
-  local phase="$1" i status=0 any_failed=0
-  for ((i=0; i<${#worker_pids[@]}; ++i)); do
-    status=0
-    wait "${worker_pids[$i]}" || status=$?
-    printf '%s\t%s\t%s\t%s\n' "$phase" "${worker_labels[$i]}" "${worker_pids[$i]}" "$status" >> "$base/worker_exit_status.tsv"
-    (( status == 0 )) || any_failed=1
-  done
-  if [[ "$phase" == "primary" && -n "${rss_guard_pid:-}" ]]; then
-    if wait "$rss_guard_pid"; then
-      primary_rss_guard_status=0
-    else
-      primary_rss_guard_status=$?
-    fi
-    rss_guard_pid=""
-    rss_guard_identity=""
-  fi
-  worker_pids=(); worker_labels=(); worker_identities=()
-  (( primary_rss_guard_status == 0 && any_failed == 0 ))
-}
+wait_workers() { campaign_wait_workers_and_guard "$@"; }
 for ((i=0; i<24; ++i)); do start=$((i * 2000 / 24 + 1)); end=$(((i + 1) * 2000 / 24)); launch_glmm dogs "$start" "$end" "dogs-$(printf '%02d' "$i")"; done
 for ((i=0; i<8; ++i)); do start=$((i * 2000 / 8 + 1)); end=$(((i + 1) * 2000 / 8)); launch_glmm red_knots "$start" "$end" "red-knots-$(printf '%02d' "$i")"; done
 if (( ${#primary_worker_identities[@]} != PRIMARY_WORKERS )); then

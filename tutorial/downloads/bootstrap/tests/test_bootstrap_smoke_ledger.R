@@ -16,6 +16,14 @@ copy_fixture <- function() {
   dir.create(destination)
   files <- list.files(source_run, full.names = TRUE, recursive = FALSE)
   if (!all(file.copy(files, destination))) stop("Could not copy smoke fixture.", call. = FALSE)
+  # This fixture tests ledger validation, not historical source identity. Keep
+  # its declared driver checksum aligned with the driver being exercised;
+  # source drift itself has dedicated campaign-lock tests.
+  manifest_path <- file.path(destination, "manifest.json")
+  manifest <- jsonlite::read_json(manifest_path, simplifyVector = TRUE)
+  driver_hash <- system2("shasum", c("-a", "256", shQuote(driver)), stdout = TRUE)
+  manifest$frozen$files_sha256[["21_bootstrap_uncertainty.R"]] <- sub("\\s+.*$", "", driver_hash)
+  jsonlite::write_json(manifest, manifest_path, pretty = TRUE, auto_unbox = TRUE)
   destination
 }
 

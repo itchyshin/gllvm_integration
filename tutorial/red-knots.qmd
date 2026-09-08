@@ -173,7 +173,7 @@ engine-specific trait labels for display, and writes the PNG and PDF above.
 ```
 :::
 
-The repeatabilities are 0.71 for body mass, 0.15 for gizzard mass, 0.16 for BMR, and 0.41 for exploration. These are point estimates; no confidence intervals were computed for this demonstration. A future bootstrap interval would remain conditional on the Gaussian response model, frozen rows, trait set, fixed-effect design, rank-one-plus-diagonal B/W structure, and retained-refit rule.
+The repeatabilities are 0.71 for body mass, 0.15 for gizzard mass, 0.16 for BMR, and 0.41 for exploration. These are point estimates. The retained conditional bootstrap campaign did not meet its predeclared endpoint-stability gate, so it supplied no interval estimates for this demonstration. Any later interval would remain conditional on the Gaussian response model, frozen rows, trait set, fixed-effect design, rank-one-plus-diagonal B/W structure, and retained-refit rule.
 
 The corresponding among-bird communalities are approximately 1.00 for body mass, 0.58 for gizzard mass, 0.29 for BMR, and 0.005 for exploration; within-period communalities are 0.15, 0.08, 0.04, and 0.10. The value near one for body mass is also where the near-zero unique-variance warning matters most. Treat these as a description of this rank-one representation, not a trait property that would persist under another rank or trait set.
 

@@ -428,9 +428,9 @@ aggregate_concordance <- function(args) {
         !identical(as.character(observed_diff$attempt_id_glmm), as.character(expected_diff$attempt_id_glmm)) ||
         !identical(as.character(observed_diff$seed_gllvm), as.character(expected_diff$seed_gllvm)) ||
         !identical(as.character(observed_diff$seed_glmm), as.character(expected_diff$seed_glmm)) ||
-        !isTRUE(all.equal(observed_diff$estimate_gllvm, expected_diff$estimate_gllvm, tolerance = 1e-12)) ||
-        !isTRUE(all.equal(observed_diff$estimate_glmm, expected_diff$estimate_glmm, tolerance = 1e-12)) ||
-        !isTRUE(all.equal(observed_diff$estimate_difference_gllvm_minus_glmm, expected_diff$estimate_difference_gllvm_minus_glmm, tolerance = 1e-12))) {
+        !campaign_equal_numeric_abs(observed_diff$estimate_gllvm, expected_diff$estimate_gllvm) ||
+        !campaign_equal_numeric_abs(observed_diff$estimate_glmm, expected_diff$estimate_glmm) ||
+        !campaign_equal_numeric_abs(observed_diff$estimate_difference_gllvm_minus_glmm, expected_diff$estimate_difference_gllvm_minus_glmm)) {
       stop("Paired differences do not reconstruct from retained gllvmTMB and glmmTMB target grids.", call. = FALSE)
     }
   }

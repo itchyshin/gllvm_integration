@@ -129,7 +129,7 @@ campaign_capacity_gate() {
   (( nproc >= workers + 4 )) || { printf '%s\n' 'CAPACITY_WITHHELD: machine has insufficient physical cores after reserve.' >&2; return 75; }
   (( account_cpu_equiv + workers <= TOTORO_CORE_CAP )) || { printf '%s\n' 'CAPACITY_WITHHELD: account CPU use plus this campaign would exceed the 150-core cap.' >&2; return 75; }
   (( mem_available_kib >= required_memory_kib )) || { printf '%s\n' 'CAPACITY_WITHHELD: available memory is below the campaign allocation plus reserve.' >&2; return 75; }
-  awk -v load="$load1" -v workers="$workers" -v n="$nproc" 'BEGIN { exit !((load + workers) <= (n - 4)) }' || {
+  awk -v system_load="$load1" -v workers="$workers" -v n="$nproc" 'BEGIN { exit !((system_load + workers) <= (n - 4)) }' || {
     printf '%s\n' 'CAPACITY_WITHHELD: one-minute system load leaves insufficient CPU headroom.' >&2; return 75;
   }
   printf 'CAMPAIGN_CAPACITY_PASS phase=%s nproc=%s load1=%s mem_available_kib=%s account_cpu_equiv_1s=%s requested_workers=%s core_cap=%s primary_memory_gib=%s reserve_memory_gib=%s\n' \
@@ -222,25 +222,48 @@ campaign_rss_guard_proc_start_time() {
   printf '%s\n' "${fields[19]}"
 }
 
+campaign_rss_guard_status_file_available() {
+  local proc="$1"
+  [[ -r "$proc/status" ]] && return 0
+  # A worker can finish after its /proc directory was observed but before its
+  # status file was read. That is normal completion. A live process with an
+  # unreadable status file remains unsafe accounting.
+  [[ -d "$proc" ]] || return 1
+  return 75
+}
+
 campaign_rss_guard_proc_rss_kib() {
-  local pid="$1" proc_root="${CAMPAIGN_PROC_ROOT:-/proc}" proc status_line rss_kib=""
+  local pid="$1" proc_root="${CAMPAIGN_PROC_ROOT:-/proc}" proc status_line rss_kib="" status zombie=0
   [[ "$pid" =~ ^[1-9][0-9]*$ ]] || {
     printf '%s\n' 'RSS_GUARD_WITHHELD: worker PID was malformed.' >&2
     return 75
   }
   proc="$proc_root/$pid"
   [[ -d "$proc" ]] || return 1
-  [[ -r "$proc/status" ]] || {
+  if campaign_rss_guard_status_file_available "$proc"; then
+    :
+  else
+    status=$?
+    (( status == 1 )) && return 1
+    [[ -d "$proc" ]] || return 1
     printf '%s\n' 'RSS_GUARD_WITHHELD: worker status record was unreadable.' >&2
     return 75
-  }
+  fi
   while IFS= read -r status_line; do
+    if [[ "$status_line" =~ ^State:[[:space:]]+[ZX] ]]; then
+      zombie=1
+    fi
     if [[ "$status_line" =~ ^VmRSS:[[:space:]]+([0-9]+)[[:space:]]+kB$ ]]; then
       rss_kib="${BASH_REMATCH[1]}"
       break
     fi
   done < "$proc/status"
   [[ -n "$rss_kib" ]] || {
+    # A zombie (Z) or dead (X) task has already released its RSS but can
+    # retain a /proc directory until its parent reaps it. Treat either state
+    # as normal completion, not as an unaccounted live worker. Other missing
+    # VmRSS records remain unsafe.
+    (( zombie == 1 )) && return 1
     [[ -d "$proc" ]] || return 1
     printf '%s\n' 'RSS_GUARD_WITHHELD: worker VmRSS record was absent or malformed.' >&2
     return 75
@@ -418,6 +441,92 @@ campaign_rss_guard_terminate_workers() {
       (( status == 1 )) || true
     fi
   done
+}
+
+# Reap campaign children as they finish.  On Totoro's Bash 5, wait -n lets
+# the parent observe a failed primary RSS guard immediately rather than first
+# waiting for every long-running refit.  Any resulting termination still
+# revalidates each PID/start-time pair in campaign_rss_guard_terminate_workers.
+# The launcher owns worker_pids, worker_labels, worker_identities,
+# rss_guard_pid and primary_rss_guard_status as deliberately explicit globals.
+campaign_wait_workers_and_guard() {
+  local phase="$1" i status=0 any_failed=0 finished_pid="" worker_index=-1 item
+  local -a pending_pids=() next_pending=()
+  (( BASH_VERSINFO[0] >= 5 )) || {
+    printf '%s\n' 'CAMPAIGN_WITHHELD: campaign waiting requires Bash 5 or newer.' >&2
+    return 75
+  }
+  pending_pids=("${worker_pids[@]:-}")
+  if [[ "$phase" == "primary" && -n "${rss_guard_pid:-}" ]]; then
+    pending_pids+=("$rss_guard_pid")
+  fi
+  while (( ${#pending_pids[@]} > 0 )); do
+    status=0
+    finished_pid=""
+    if wait -n -p finished_pid "${pending_pids[@]}"; then
+      status=0
+    else
+      status=$?
+    fi
+    [[ "${finished_pid:-}" =~ ^[1-9][0-9]*$ ]] || {
+      printf '%s\n' 'CAMPAIGN_WITHHELD: child reaping did not identify a completed PID.' >&2
+      [[ "$phase" != "primary" || -z "${rss_guard_pid:-}" ]] || campaign_rss_guard_terminate_workers "${worker_identities[@]:-}"
+      return 75
+    }
+    next_pending=()
+    for item in "${pending_pids[@]}"; do
+      [[ "$item" == "$finished_pid" ]] || next_pending+=("$item")
+    done
+    pending_pids=("${next_pending[@]}")
+    if [[ "$phase" == "primary" && "$finished_pid" == "${rss_guard_pid:-}" ]]; then
+      primary_rss_guard_status="$status"
+      rss_guard_pid=""
+      rss_guard_identity=""
+      if (( status != 0 )); then
+        # Once a guard failure has stopped the matching workers, do not ask
+        # wait -n to wait for a just-terminated PID: Bash may already have
+        # observed that child. Reap the remaining declared worker children
+        # directly and retain every exit status.
+        campaign_rss_guard_terminate_workers "${worker_identities[@]:-}"
+        for item in "${pending_pids[@]}"; do
+          worker_index=-1
+          for ((i=0; i<${#worker_pids[@]}; ++i)); do
+            if [[ "${worker_pids[$i]}" == "$item" ]]; then
+              worker_index=$i
+              break
+            fi
+          done
+          (( worker_index >= 0 )) || {
+            printf '%s\n' 'CAMPAIGN_WITHHELD: a declared worker PID was not recoverable for reaping.' >&2
+            return 75
+          }
+          status=0
+          wait "$item" || status=$?
+          printf '%s\t%s\t%s\t%s\n' "$phase" "${worker_labels[$worker_index]}" "$item" "$status" >> "$base/worker_exit_status.tsv"
+          (( status == 0 )) || any_failed=1
+        done
+        pending_pids=()
+      fi
+      continue
+    fi
+    worker_index=-1
+    for ((i=0; i<${#worker_pids[@]}; ++i)); do
+      if [[ "${worker_pids[$i]}" == "$finished_pid" ]]; then
+        worker_index=$i
+        break
+      fi
+    done
+    (( worker_index >= 0 )) || {
+      printf '%s\n' 'CAMPAIGN_WITHHELD: a reaped child was not a declared campaign worker.' >&2
+      [[ "$phase" != "primary" || -z "${rss_guard_pid:-}" ]] || campaign_rss_guard_terminate_workers "${worker_identities[@]:-}"
+      return 75
+    }
+    printf '%s\t%s\t%s\t%s\n' "$phase" "${worker_labels[$worker_index]}" "$finished_pid" "$status" >> "$base/worker_exit_status.tsv"
+    (( status == 0 )) || any_failed=1
+  done
+  worker_pids=(); worker_labels=(); worker_identities=()
+  (( primary_rss_guard_status == 0 )) || return "$primary_rss_guard_status"
+  (( any_failed == 0 ))
 }
 
 # The loop runs in its own background process while the parent reaps workers.

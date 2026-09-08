@@ -7,7 +7,7 @@
 campaign_root <- function() normalizePath(getwd(), mustWork = TRUE)
 
 campaign_pilot_dir <- function(root = campaign_root()) {
-  file.path(root, "analysis", "results", "bootstrap", "pilot-20260908T063457.648164-46370")
+  file.path(root, "analysis", "results", "bootstrap", "pilot-20260908T075441.734589-3910176")
 }
 
 campaign_sha256 <- function(path) {
@@ -546,6 +546,18 @@ campaign_atomic_csv <- function(x, path) {
   tmp <- paste0(path, ".tmp-", Sys.getpid())
   campaign_write_csv(x, tmp)
   if (!file.rename(tmp, path)) stop("Could not atomically replace ", path, call. = FALSE)
+}
+
+# `all.equal()` treats small values as a relative comparison by default.  That
+# is unsuitable when a derived difference is checked after a CSV round trip:
+# values close to zero can differ by machine-scale serialisation noise while
+# their underlying targets agree to the declared absolute tolerance.
+campaign_equal_numeric_abs <- function(observed, expected, tolerance = 1e-12) {
+  if (!is.numeric(observed) || !is.numeric(expected) || length(observed) != length(expected) ||
+      length(tolerance) != 1L || !is.finite(tolerance) || tolerance < 0) return(FALSE)
+  same_missing <- is.na(observed) & is.na(expected)
+  comparable <- !is.na(observed) & !is.na(expected) & is.finite(observed) & is.finite(expected)
+  all(same_missing | (comparable & abs(observed - expected) <= tolerance))
 }
 
 campaign_empty_targets <- function() data.frame(

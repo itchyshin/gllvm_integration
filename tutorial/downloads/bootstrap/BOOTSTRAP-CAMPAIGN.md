@@ -2,25 +2,47 @@
 toc: false
 ---
 
-# Deferred full bootstrap campaign
+# Conditional bootstrap campaign: retained outcome
 
-This is a reviewed, unexecuted framework for the conditional bootstrap. It
-uses the current source-locked 20-replicate pilot at
+This document records both the reviewed campaign framework and its retained
+outcome. It uses the source-locked 20-replicate pilot at
 `analysis/results/bootstrap/pilot-20260908T063457.648164-46370` as the frozen
 seed-table and hash record. Each primary shard refuses to fit if the declared
 inputs no longer match that record. If a correction changes a frozen source,
 the pilot must be rerun and its new manifest reviewed before this framework can
 be used.
 
+## Retained outcome
+
+The approved primary campaign `campaign-20260908-r45-deadfix` completed its
+2,000 nominal generated data sets for each example on Totoro under R 4.5.3 and
+`glmmTMB` 1.1.14. It retained 1,898 accepted red-knot refits from 3,116 raw
+fit calls and 1,993 accepted dog refits from 2,000 raw fit calls. Both examples
+passed the coverage and usable-draw gates. They did not pass the predeclared
+endpoint-stability gate: 13 endpoint comparisons between the first 1,500
+accepted draws and the completed retained draws exceeded their relevant
+tolerance. The aggregator therefore wrote `INTERVALS_WITHHELD.txt`; no
+percentile intervals, interval tables, or inferential comparison is reported.
+
+The first 100 generated data sets per example were also refitted with
+`gllvmTMB` 0.7.1 as a paired implementation check. The raw target ledgers have
+matching identifiers and estimates at the declared absolute tolerance, but the
+original locked aggregate stopped because a derived subtraction changed by
+about 5e-16 after CSV serialisation. That is numerical round-trip noise, not
+evidence of an implementation difference. The checker now uses the declared
+absolute comparison for this quantity and has a regression test. The original
+paired aggregate remains withheld because it was not issued by that repaired
+source-locked checker. It is not used as a cross-engine concordance result.
+
 ## Frozen inputs and provenance
 
 Before any remote directory or worker is created, the launcher verifies the
 runtime and two source contracts. The frozen pilot remains the lock for the
-scientific inputs: R 4.6.0, `glmmTMB` 1.1.14, the retained model/data hashes,
+scientific inputs: R 4.5.3, `glmmTMB` 1.1.14, the retained model/data hashes,
 and the seed table. The separate
 `analysis/results/bootstrap/campaign-executor-lock-20260908.sha256` lock binds
 the six actual campaign executors (the common utilities, both primary routes,
-the paired route, shared capacity guard and launcher). R 4.6.0 and `glmmTMB` 1.1.14 come from the
+the paired route, shared capacity guard and launcher). R 4.5.3 and `glmmTMB` 1.1.14 come from the
 frozen pilot manifest. `gllvmTMB` 0.7.1 comes from the separately retained
 `analysis/results/software_versions.txt`, whose SHA-256 and parsed value are
 bound by the campaign-specific

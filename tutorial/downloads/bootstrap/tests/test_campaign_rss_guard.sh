@@ -125,6 +125,57 @@ awk -F '\t' 'NR == 2 { exit !($2 == "primary" && $6 == "WITHHELD" && $7 == "unre
   exit 1
 }
 
+# A normal worker completion can occur after a prior /proc check. Once its
+# directory is gone, RSS sampling must classify that state as completion rather
+# than an unreadable accounting record. The full loop records COMPLETE when no
+# tracked worker remains.
+make_worker 707 1 7007
+completed_identity="$(campaign_rss_guard_capture_identity 707)"
+rm -rf -- "$CAMPAIGN_PROC_ROOT/707"
+set +e
+campaign_rss_guard_status_file_available "$CAMPAIGN_PROC_ROOT/707"
+completed_status=$?
+set -e
+[[ "$completed_status" -eq 1 ]] || {
+  printf '%s\n' 'A disappeared worker status file was not classified as normal completion.' >&2
+  exit 1
+}
+completed_receipt="$tmpdir/completed-rss-guard.tsv"
+campaign_rss_guard_init_receipt "$completed_receipt"
+campaign_rss_guard_loop primary "$completed_receipt" 1 "$completed_identity"
+awk -F '\t' 'NR == 2 { exit !($2 == "primary" && $3 == 0 && $4 == 0 && $6 == "COMPLETE" && $7 == "no_live_workers") } END { if (NR < 2) exit 1 }' "$completed_receipt" || {
+  printf '%s\n' 'A normally completed worker was not recorded as complete RSS monitoring.' >&2
+  exit 1
+}
+
+# A Linux zombie (Z) or dead (X) task has already released memory, but can
+# retain a /proc directory until its parent reaps it. It therefore has no
+# VmRSS record and must be treated as normal completion rather than an
+# unreadable live worker.
+mkdir -p "$CAMPAIGN_PROC_ROOT/708"
+printf 'Name:\tworker\nState:\tZ (zombie)\n' > "$CAMPAIGN_PROC_ROOT/708/status"
+printf '708 (worker) Z 0 0 0 0 0 0 0 0 0 0 100 20 0 0 0 0 0 0 7008\n' > "$CAMPAIGN_PROC_ROOT/708/stat"
+set +e
+campaign_rss_guard_proc_rss_kib 708
+zombie_status=$?
+set -e
+[[ "$zombie_status" -eq 1 ]] || {
+  printf '%s\n' 'A zombie worker was not classified as completed.' >&2
+  exit 1
+}
+
+mkdir -p "$CAMPAIGN_PROC_ROOT/709"
+printf 'Name:\tworker\nState:\tX (dead)\n' > "$CAMPAIGN_PROC_ROOT/709/status"
+printf '709 (worker) X 0 0 0 0 0 0 0 0 0 0 100 20 0 0 0 0 0 0 7009\n' > "$CAMPAIGN_PROC_ROOT/709/stat"
+set +e
+campaign_rss_guard_proc_rss_kib 709
+dead_status=$?
+set -e
+[[ "$dead_status" -eq 1 ]] || {
+  printf '%s\n' 'A dead worker was not classified as completed.' >&2
+  exit 1
+}
+
 # A PID whose start-time no longer matches is likewise withheld without any
 # signal; it could now identify an unrelated process.
 make_worker 705 1 7005
@@ -188,7 +239,7 @@ grep -Fq 'declare -a worker_pids=() worker_labels=() worker_identities=() primar
 grep -Fq 'campaign_rss_guard_terminate_workers "${worker_identities[@]:-}"' "$root/analysis/27_totoro_campaign.sh"
 grep -Fq 'campaign_rss_guard_terminate_workers "$rss_guard_identity"' "$root/analysis/27_totoro_campaign.sh"
 grep -Fq 'primary phase was withheld; workers were reaped' "$root/analysis/27_totoro_campaign.sh"
-if rg -n 'kill -0 "\$pid"|kill "\$rss_guard_pid"' "$root/analysis/27_totoro_campaign.sh" >/dev/null; then
+if grep -En 'kill -0 "\$pid"|kill "\$rss_guard_pid"' "$root/analysis/27_totoro_campaign.sh" >/dev/null; then
   printf '%s\n' 'Launcher cleanup still signals a stored PID without identity revalidation.' >&2
   exit 1
 fi

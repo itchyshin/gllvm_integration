@@ -13,6 +13,7 @@ seed_before_load <- get(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
 frozen <- campaign_load_frozen(root)
 stopifnot(identical(get(".Random.seed", envir = .GlobalEnv, inherits = FALSE), seed_before_load))
 stopifnot(nrow(frozen$seeds) == 4000L, !anyDuplicated(frozen$seeds[c("dataset", "replicate")]))
+stopifnot(identical(basename(campaign_pilot_dir(root)), "pilot-20260908T075441.734589-3910176"))
 
 # The empirical pilot lock and the separately reviewed campaign-executor lock
 # are both required. A missing or altered executor receipt must fail before a
@@ -159,6 +160,11 @@ differences <- data.frame(
 )
 expanded <- campaign_expand_concordance_summary(differences)
 stopifnot(identical(sort(names(expanded)), sort(c("dataset", "metric", "tier", "n", "median_abs", "max_abs"))), sum(expanded$n) == nrow(differences))
+stopifnot(
+  campaign_equal_numeric_abs(c(0, 1), c(5e-16, 1 + 5e-13)),
+  !campaign_equal_numeric_abs(c(0), c(2e-12)),
+  !campaign_equal_numeric_abs(c(0), c(NA_real_))
+)
 
 # The atomically written RDS is canonical; stale CSVs without it are rejected
 # by shard runners, while a complete checkpoint can be read exactly on resume.
@@ -453,11 +459,14 @@ stopifnot(!is.null(attr(capacity_without_socket, "status")),
           !any(grepl("SSH_CALLED", capacity_without_socket, fixed = TRUE)))
 launcher_lines <- readLines(script, warn = FALSE)
 capacity_lines <- readLines(file.path(root, "analysis", "campaign_capacity_common.sh"), warn = FALSE)
-stopifnot(!any(grepl("SSH_CALLED", dry, fixed = TRUE)), any(grepl("printf -v remote_command 'bash -s -- %q %q %q'", launcher_lines, fixed = TRUE)))
+stopifnot(!any(grepl("-v load=", capacity_lines, fixed = TRUE)),
+          any(grepl("-v system_load=", capacity_lines, fixed = TRUE)))
+stopifnot(!any(grepl("SSH_CALLED", dry, fixed = TRUE)), any(grepl("printf -v remote_command 'bash -s -- %q %q %q %q'", launcher_lines, fixed = TRUE)))
 stopifnot(any(grepl("CAMPAIGN_RUNTIME_PASS", launcher_lines, fixed = TRUE)), any(grepl("CAMPAIGN_SOURCE_LOCK_PASS", launcher_lines, fixed = TRUE)),
           any(grepl("CAMPAIGN_CAPACITY_PASS", capacity_lines, fixed = TRUE)), any(grepl("ControlMaster=no", launcher_lines, fixed = TRUE)),
           any(grepl("TOTORO_CORE_CAP=150", launcher_lines, fixed = TRUE)), any(grepl("CAPACITY_WITHHELD", launcher_lines, fixed = TRUE)),
-          any(grepl("CAMPAIGN_TOTORO_SOCKET", launcher_lines, fixed = TRUE)), any(grepl("resolve_script_root", launcher_lines, fixed = TRUE)),
+          any(grepl("CAMPAIGN_TOTORO_SOCKET", launcher_lines, fixed = TRUE)), any(grepl("CAMPAIGN_TOTORO_R_LIBS", launcher_lines, fixed = TRUE)),
+          any(grepl("export R_LIBS", launcher_lines, fixed = TRUE)), any(grepl("resolve_script_root", launcher_lines, fixed = TRUE)),
           any(grepl("trap 'cleanup_workers; exit 130' HUP INT TERM", launcher_lines, fixed = TRUE)),
           any(grepl("campaign_capacity_common.sh", launcher_lines, fixed = TRUE)),
           any(grepl("campaign_capacity_snapshot primary", launcher_lines, fixed = TRUE)),

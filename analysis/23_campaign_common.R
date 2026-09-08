@@ -548,6 +548,18 @@ campaign_atomic_csv <- function(x, path) {
   if (!file.rename(tmp, path)) stop("Could not atomically replace ", path, call. = FALSE)
 }
 
+# `all.equal()` treats small values as a relative comparison by default.  That
+# is unsuitable when a derived difference is checked after a CSV round trip:
+# values close to zero can differ by machine-scale serialisation noise while
+# their underlying targets agree to the declared absolute tolerance.
+campaign_equal_numeric_abs <- function(observed, expected, tolerance = 1e-12) {
+  if (!is.numeric(observed) || !is.numeric(expected) || length(observed) != length(expected) ||
+      length(tolerance) != 1L || !is.finite(tolerance) || tolerance < 0) return(FALSE)
+  same_missing <- is.na(observed) & is.na(expected)
+  comparable <- !is.na(observed) & !is.na(expected) & is.finite(observed) & is.finite(expected)
+  all(same_missing | (comparable & abs(observed - expected) <= tolerance))
+}
+
 campaign_empty_targets <- function() data.frame(
   dataset = character(), replicate = integer(), attempt_id = character(), seed = character(), metric = character(), tier = character(),
   trait_row = character(), trait_col = character(), estimate = numeric(), stringsAsFactors = FALSE
