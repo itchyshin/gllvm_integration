@@ -443,6 +443,67 @@ campaign_rss_guard_terminate_workers() {
   done
 }
 
+# Reap campaign children as they finish.  On Totoro's Bash 5, wait -n lets
+# the parent observe a failed primary RSS guard immediately rather than first
+# waiting for every long-running refit.  Any resulting termination still
+# revalidates each PID/start-time pair in campaign_rss_guard_terminate_workers.
+# The launcher owns worker_pids, worker_labels, worker_identities,
+# rss_guard_pid and primary_rss_guard_status as deliberately explicit globals.
+campaign_wait_workers_and_guard() {
+  local phase="$1" i status=0 any_failed=0 finished_pid="" worker_index=-1 item
+  local -a pending_pids=() next_pending=()
+  (( BASH_VERSINFO[0] >= 5 )) || {
+    printf '%s\n' 'CAMPAIGN_WITHHELD: campaign waiting requires Bash 5 or newer.' >&2
+    return 75
+  }
+  pending_pids=("${worker_pids[@]:-}")
+  if [[ "$phase" == "primary" && -n "${rss_guard_pid:-}" ]]; then
+    pending_pids+=("$rss_guard_pid")
+  fi
+  while (( ${#pending_pids[@]} > 0 )); do
+    status=0
+    finished_pid=""
+    if wait -n -p finished_pid "${pending_pids[@]}"; then
+      status=0
+    else
+      status=$?
+    fi
+    [[ "$finished_pid" =~ ^[1-9][0-9]*$ ]] || {
+      printf '%s\n' 'CAMPAIGN_WITHHELD: child reaping did not identify a completed PID.' >&2
+      [[ "$phase" != "primary" || -z "${rss_guard_pid:-}" ]] || campaign_rss_guard_terminate_workers "${worker_identities[@]:-}"
+      return 75
+    }
+    next_pending=()
+    for item in "${pending_pids[@]}"; do
+      [[ "$item" == "$finished_pid" ]] || next_pending+=("$item")
+    done
+    pending_pids=("${next_pending[@]}")
+    if [[ "$phase" == "primary" && "$finished_pid" == "${rss_guard_pid:-}" ]]; then
+      primary_rss_guard_status="$status"
+      rss_guard_pid=""
+      rss_guard_identity=""
+      (( status == 0 )) || campaign_rss_guard_terminate_workers "${worker_identities[@]:-}"
+      continue
+    fi
+    worker_index=-1
+    for ((i=0; i<${#worker_pids[@]}; ++i)); do
+      if [[ "${worker_pids[$i]}" == "$finished_pid" ]]; then
+        worker_index=$i
+        break
+      fi
+    done
+    (( worker_index >= 0 )) || {
+      printf '%s\n' 'CAMPAIGN_WITHHELD: a reaped child was not a declared campaign worker.' >&2
+      [[ "$phase" != "primary" || -z "${rss_guard_pid:-}" ]] || campaign_rss_guard_terminate_workers "${worker_identities[@]:-}"
+      return 75
+    }
+    printf '%s\t%s\t%s\t%s\n' "$phase" "${worker_labels[$worker_index]}" "$finished_pid" "$status" >> "$base/worker_exit_status.tsv"
+    (( status == 0 )) || any_failed=1
+  done
+  worker_pids=(); worker_labels=(); worker_identities=()
+  (( primary_rss_guard_status == 0 && any_failed == 0 ))
+}
+
 # The loop runs in its own background process while the parent reaps workers.
 # It therefore keeps checking during long fits rather than treating the
 # admission snapshot as a continuing memory guarantee. A measured allocation

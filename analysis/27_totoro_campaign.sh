@@ -275,26 +275,7 @@ launch_glmm() {
   worker_identities+=("$identity")
   primary_worker_identities+=("$identity")
 }
-wait_workers() {
-  local phase="$1" i status=0 any_failed=0
-  for ((i=0; i<${#worker_pids[@]}; ++i)); do
-    status=0
-    wait "${worker_pids[$i]}" || status=$?
-    printf '%s\t%s\t%s\t%s\n' "$phase" "${worker_labels[$i]}" "${worker_pids[$i]}" "$status" >> "$base/worker_exit_status.tsv"
-    (( status == 0 )) || any_failed=1
-  done
-  if [[ "$phase" == "primary" && -n "${rss_guard_pid:-}" ]]; then
-    if wait "$rss_guard_pid"; then
-      primary_rss_guard_status=0
-    else
-      primary_rss_guard_status=$?
-    fi
-    rss_guard_pid=""
-    rss_guard_identity=""
-  fi
-  worker_pids=(); worker_labels=(); worker_identities=()
-  (( primary_rss_guard_status == 0 && any_failed == 0 ))
-}
+wait_workers() { campaign_wait_workers_and_guard "$@"; }
 for ((i=0; i<24; ++i)); do start=$((i * 2000 / 24 + 1)); end=$(((i + 1) * 2000 / 24)); launch_glmm dogs "$start" "$end" "dogs-$(printf '%02d' "$i")"; done
 for ((i=0; i<8; ++i)); do start=$((i * 2000 / 8 + 1)); end=$(((i + 1) * 2000 / 8)); launch_glmm red_knots "$start" "$end" "red-knots-$(printf '%02d' "$i")"; done
 if (( ${#primary_worker_identities[@]} != PRIMARY_WORKERS )); then
