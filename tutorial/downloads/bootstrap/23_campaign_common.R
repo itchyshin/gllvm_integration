@@ -198,6 +198,83 @@ campaign_check_frozen_hashes <- function(root = campaign_root(), frozen = campai
   invisible(actual)
 }
 
+# The retained pilot locks the empirical model, its inputs and the bounded
+# pilot driver.  The full campaign has additional executors, so it carries a
+# separate, reviewed source lock for those scripts.  It deliberately does not
+# replace the pilot lock: both contracts must pass before a refit begins.
+campaign_executor_lock_path <- function(root = campaign_root()) {
+  file.path(root, "analysis", "results", "bootstrap", "campaign-executor-lock-20260907.sha256")
+}
+
+campaign_executor_paths <- function(root = campaign_root()) c(
+  `analysis/23_campaign_common.R` = file.path(root, "analysis", "23_campaign_common.R"),
+  `analysis/24_glmm_campaign_shard.R` = file.path(root, "analysis", "24_glmm_campaign_shard.R"),
+  `analysis/25_aggregate_glmm_campaign.R` = file.path(root, "analysis", "25_aggregate_glmm_campaign.R"),
+  `analysis/26_gllvm_paired_concordance.R` = file.path(root, "analysis", "26_gllvm_paired_concordance.R"),
+  `analysis/campaign_capacity_common.sh` = file.path(root, "analysis", "campaign_capacity_common.sh"),
+  `analysis/27_totoro_campaign.sh` = file.path(root, "analysis", "27_totoro_campaign.sh")
+)
+
+campaign_validate_hash_contract <- function(actual, expected, label) {
+  actual <- stats::setNames(as.character(actual), names(actual))
+  expected <- stats::setNames(as.character(expected), names(expected))
+  if (is.null(names(actual)) || is.null(names(expected)) || any(!nzchar(names(actual))) || any(!nzchar(names(expected))) ||
+      anyDuplicated(names(actual)) || anyDuplicated(names(expected)) || !identical(names(actual), names(expected))) {
+    stop(label, " does not name exactly the expected files.", call. = FALSE)
+  }
+  if (any(!grepl("^[0-9a-f]{64}$", expected))) stop(label, " contains a malformed SHA-256 value.", call. = FALSE)
+  bad <- names(expected)[actual != expected]
+  if (length(bad)) stop(label, " mismatch: ", paste(bad, collapse = ", "), ". Refuse to fit.", call. = FALSE)
+  invisible(actual)
+}
+
+campaign_check_executor_hashes <- function(root = campaign_root()) {
+  lock_path <- campaign_executor_lock_path(root)
+  if (!file.exists(lock_path)) stop("Missing campaign executor source lock: ", lock_path, call. = FALSE)
+  paths <- campaign_executor_paths(root)
+  lines <- readLines(lock_path, warn = FALSE)
+  matched <- regexec("^([0-9a-f]{64})  (analysis/[^[:space:]]+)$", lines)
+  parts <- regmatches(lines, matched)
+  if (!length(lines) || any(lengths(parts) != 3L)) stop("Campaign executor source lock is malformed.", call. = FALSE)
+  expected <- stats::setNames(vapply(parts, `[[`, character(1), 2L), vapply(parts, `[[`, character(1), 3L))
+  if (anyDuplicated(names(expected)) || !setequal(names(expected), names(paths)) || length(expected) != length(paths)) {
+    stop("Campaign executor source lock does not cover exactly the declared executors.", call. = FALSE)
+  }
+  expected <- expected[names(paths)]
+  actual <- vapply(paths, campaign_sha256, character(1))
+  campaign_validate_hash_contract(actual, expected, "Campaign executor source lock")
+  invisible(actual)
+}
+
+campaign_source_lock <- function(root = campaign_root(), frozen = campaign_load_frozen(root)) {
+  c(campaign_check_frozen_hashes(root, frozen), campaign_check_executor_hashes(root))
+}
+
+campaign_validate_source_lock <- function(expected, observed, label = "Checkpoint source lock") {
+  campaign_validate_hash_contract(observed, expected, label)
+}
+
+campaign_check_shard_source_locks <- function(shards, source_lock) {
+  if (!is.character(shards) || !length(shards) || anyNA(shards) || any(!nzchar(shards))) {
+    stop("Campaign aggregation needs one or more shard directories.", call. = FALSE)
+  }
+  for (shard in shards) {
+    checkpoint <- file.path(shard, "checkpoint.rds")
+    if (!file.exists(checkpoint)) stop("Shard checkpoint source-lock receipt is missing: ", checkpoint, call. = FALSE)
+    state <- tryCatch(readRDS(checkpoint), error = function(e) {
+      stop("Could not read shard checkpoint source-lock receipt: ", checkpoint, call. = FALSE)
+    })
+    receipt <- if (is.list(state)) state$source_lock else NULL
+    if (is.null(receipt)) stop("Shard checkpoint lacks a source-lock receipt: ", checkpoint, call. = FALSE)
+    campaign_validate_source_lock(source_lock, receipt, paste0("Shard checkpoint source lock (", checkpoint, ")"))
+  }
+  invisible(source_lock)
+}
+
+campaign_executor_lock_sha256 <- function(root = campaign_root()) {
+  campaign_sha256(campaign_executor_lock_path(root))
+}
+
 campaign_parse_args <- function(args, required = character(), allowed = character()) {
   keys <- sub("=.*$", "", args[grepl("^--[^=]+=", args)])
   flags <- args[grepl("^--[^=]+$", args)]
@@ -301,10 +378,49 @@ campaign_require_fresh_output_dir <- function(path, label = "aggregation") {
   invisible(TRUE)
 }
 
-campaign_stability_checkpoint <- function(required_accepted = 1500L) {
-  checkpoint <- 1000L
-  if (checkpoint <= 0L || checkpoint >= as.integer(required_accepted)) stop("Stability checkpoint must precede the usable-draw minimum.", call. = FALSE)
-  checkpoint
+campaign_stability_checkpoint <- function() {
+  # The approved comparison is the first 1,500 accepted refits against all
+  # accepted refits generated from the fixed 2,000 nominal data sets.
+  1500L
+}
+
+campaign_stability_is_evaluable <- function(accepted_draws, checkpoint = campaign_stability_checkpoint()) {
+  is.finite(accepted_draws) && as.integer(accepted_draws) > as.integer(checkpoint)
+}
+
+campaign_endpoint_tolerance <- function(metric, all_draws) {
+  if (!is.character(metric) || length(metric) != 1L || is.na(metric) || !is.numeric(all_draws) || !length(all_draws) || any(!is.finite(all_draws))) {
+    stop("Endpoint-stability inputs are malformed.", call. = FALSE)
+  }
+  if (identical(metric, "covariance")) max(0.05 * stats::IQR(all_draws), 1e-8) else 0.025
+}
+
+campaign_endpoint_stability <- function(estimates, metric, checkpoint = campaign_stability_checkpoint()) {
+  estimates <- as.numeric(estimates)
+  if (!length(estimates) || any(!is.finite(estimates))) stop("Endpoint-stability estimates must be finite.", call. = FALSE)
+  n_final <- length(estimates)
+  if (n_final < checkpoint) {
+    return(list(evaluable = FALSE, stable = FALSE, withholding_reason = "fewer_than_1500_accepted",
+      checkpoint_accepted_draws = checkpoint, final_accepted_draws = n_final,
+      lower_first1500 = NA_real_, upper_first1500 = NA_real_, lower_all = NA_real_, upper_all = NA_real_,
+      tolerance = NA_real_, lower_abs_change = NA_real_, upper_abs_change = NA_real_))
+  }
+  if (!campaign_stability_is_evaluable(n_final, checkpoint)) {
+    return(list(evaluable = FALSE, stable = FALSE, withholding_reason = "no_post_checkpoint_accepted_draws",
+      checkpoint_accepted_draws = checkpoint, final_accepted_draws = n_final,
+      lower_first1500 = NA_real_, upper_first1500 = NA_real_, lower_all = NA_real_, upper_all = NA_real_,
+      tolerance = NA_real_, lower_abs_change = NA_real_, upper_abs_change = NA_real_))
+  }
+  first <- estimates[seq_len(checkpoint)]
+  firstq <- stats::quantile(first, probs = c(0.025, 0.975), names = FALSE, type = 7)
+  allq <- stats::quantile(estimates, probs = c(0.025, 0.975), names = FALSE, type = 7)
+  tolerance <- campaign_endpoint_tolerance(metric, estimates)
+  lower_change <- abs(firstq[[1L]] - allq[[1L]])
+  upper_change <- abs(firstq[[2L]] - allq[[2L]])
+  list(evaluable = TRUE, stable = lower_change <= tolerance && upper_change <= tolerance, withholding_reason = "",
+    checkpoint_accepted_draws = checkpoint, final_accepted_draws = n_final,
+    lower_first1500 = firstq[[1L]], upper_first1500 = firstq[[2L]], lower_all = allq[[1L]], upper_all = allq[[2L]],
+    tolerance = tolerance, lower_abs_change = lower_change, upper_abs_change = upper_change)
 }
 
 campaign_reconstruct_selected <- function(nominal, attempts, eligible_raw) {

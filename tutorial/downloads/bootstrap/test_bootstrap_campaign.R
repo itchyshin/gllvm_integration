@@ -14,10 +14,27 @@ frozen <- campaign_load_frozen(root)
 stopifnot(identical(get(".Random.seed", envir = .GlobalEnv, inherits = FALSE), seed_before_load))
 stopifnot(nrow(frozen$seeds) == 4000L, !anyDuplicated(frozen$seeds[c("dataset", "replicate")]))
 
+# The empirical pilot lock and the separately reviewed campaign-executor lock
+# are both required. A missing or altered executor receipt must fail before a
+# shard can be resumed or aggregated.
+source_lock <- campaign_source_lock(root, frozen)
+executor_names <- names(campaign_executor_paths(root))
+stopifnot("analysis/campaign_capacity_common.sh" %in% executor_names,
+          all(executor_names %in% names(source_lock)), identical(campaign_check_executor_hashes(root), source_lock[executor_names]))
+bad_source_lock <- source_lock; bad_source_lock[[executor_names[[1L]]]] <- strrep("0", 64L)
+stopifnot(inherits(try(campaign_validate_source_lock(source_lock, bad_source_lock), silent = TRUE), "try-error"))
+source_checkpoint_dir <- tempfile("campaign-source-checkpoints-"); dir.create(source_checkpoint_dir)
+source_checkpoint <- file.path(source_checkpoint_dir, "checkpoint.rds")
+campaign_atomic_rds(list(source_lock = source_lock), source_checkpoint)
+stopifnot(identical(campaign_check_shard_source_locks(source_checkpoint_dir, source_lock), source_lock))
+campaign_atomic_rds(list(source_lock = bad_source_lock), source_checkpoint)
+stopifnot(inherits(try(campaign_check_shard_source_locks(source_checkpoint_dir, source_lock), silent = TRUE), "try-error"))
+campaign_atomic_rds(list(runtime = runtime_contract <- campaign_runtime_contract(root, frozen)), source_checkpoint)
+stopifnot(inherits(try(campaign_check_shard_source_locks(source_checkpoint_dir, source_lock), silent = TRUE), "try-error"))
+
 # A remote campaign must use the frozen pilot's R/glmmTMB runtime and the
 # separately recorded paired-engine version. These pure checks avoid a fit:
 # a mismatch must fail before a shard can generate or refit data.
-runtime_contract <- campaign_runtime_contract(root, frozen)
 runtime_observed <- runtime_contract
 stopifnot(identical(campaign_validate_runtime(runtime_contract, runtime_observed), runtime_observed))
 for (component in names(runtime_contract)) {
@@ -76,6 +93,7 @@ utils::write.csv(campaign_simulator_receipt(glmm_route_sim, "dogs", 1L, frozen$s
 utils::write.csv(data.frame(
   frozen_seed_table_sha256 = campaign_sha256(file.path(campaign_pilot_dir(root), "frozen_dataset_replicate_seeds.csv")),
   accepted_targets_sha256 = campaign_sha256(target_path), simulator_receipts_sha256 = campaign_sha256(receipt_path),
+  executor_source_lock_sha256 = campaign_executor_lock_sha256(root),
   runtime_R = runtime_contract[["R"]], runtime_glmmTMB = runtime_contract[["glmmTMB"]]
 ), provenance_path, row.names = FALSE)
 previous_library_flag <- Sys.getenv("GLLVM_CAMPAIGN_LIBRARY_ONLY", unset = NA_character_)
@@ -126,7 +144,15 @@ stopifnot(identical(selection$selected_valid, c(TRUE, FALSE, TRUE, FALSE)))
 small_nominal$accepted[[2L]] <- TRUE
 stopifnot(inherits(try(campaign_reconstruct_selected(small_nominal, small_attempts, c(TRUE, TRUE)), silent = TRUE), "try-error"))
 
-stopifnot(campaign_target_grid_size(4L) == 92L, campaign_stability_checkpoint() == 1000L, campaign_stability_checkpoint() < 1500L)
+stopifnot(campaign_target_grid_size(4L) == 92L, campaign_stability_checkpoint() == 1500L,
+          !campaign_stability_is_evaluable(1500L), campaign_stability_is_evaluable(1501L))
+endpoint_1500 <- campaign_endpoint_stability(rep(0, 1500L), "correlation")
+endpoint_1501 <- campaign_endpoint_stability(rep(0, 1501L), "correlation")
+endpoint_shifted <- campaign_endpoint_stability(c(rep(0, 1500L), rep(1, 500L)), "correlation")
+stopifnot(!endpoint_1500$evaluable, !endpoint_1500$stable,
+          identical(endpoint_1500$withholding_reason, "no_post_checkpoint_accepted_draws"),
+          endpoint_1501$evaluable, endpoint_1501$stable, endpoint_1501$final_accepted_draws == 1501L,
+          endpoint_shifted$evaluable, !endpoint_shifted$stable)
 differences <- data.frame(
   dataset = c("dogs", "dogs", "red_knots"), metric = c("correlation", "correlation", "covariance"), tier = c("B", "B", "W"),
   estimate_difference_gllvm_minus_glmm = c(-0.1, 0.3, 0.4), stringsAsFactors = FALSE
@@ -158,7 +184,7 @@ resume_glmm_state <- list(
   targets = campaign_empty_targets(), checks = campaign_empty_matrix_checks(),
   status = data.frame(dataset = "dogs", replicate = 1L, seed = dog_seed, completed = TRUE, accepted = FALSE, selected_attempt_id = "", stringsAsFactors = FALSE),
   simulator_receipts = campaign_simulator_receipt(glmm_route_sim, "dogs", 1L, dog_seed), seed_slice = dog_seed_slice,
-  runtime = campaign_check_runtime(root, frozen, c("R", "glmmTMB"))
+  runtime = campaign_check_runtime(root, frozen, c("R", "glmmTMB")), source_lock = source_lock
 )
 campaign_atomic_rds(resume_glmm_state, file.path(resume_glmm_dir, "checkpoint.rds"))
 utils::write.csv(data.frame(stale = "yes"), file.path(resume_glmm_dir, "attempts.csv"), row.names = FALSE)
@@ -178,6 +204,12 @@ campaign_atomic_rds(missing_runtime_glmm_state, file.path(missing_runtime_glmm_d
 missing_runtime_glmm <- suppressWarnings(system2(rscript, c(shQuote(file.path(root, "analysis", "24_glmm_campaign_shard.R")), "--dataset=dogs", "--start=1", "--end=1",
   paste0("--output-dir=", shQuote(missing_runtime_glmm_dir)), "--execute", "--resume"), stdout = TRUE, stderr = TRUE))
 stopifnot(!is.null(attr(missing_runtime_glmm, "status")), any(grepl("runtime", missing_runtime_glmm, ignore.case = TRUE)))
+missing_source_glmm_dir <- tempfile("glmm-source-lock-missing-"); dir.create(missing_source_glmm_dir)
+missing_source_glmm_state <- resume_glmm_state; missing_source_glmm_state$source_lock <- NULL
+campaign_atomic_rds(missing_source_glmm_state, file.path(missing_source_glmm_dir, "checkpoint.rds"))
+missing_source_glmm <- suppressWarnings(system2(rscript, c(shQuote(file.path(root, "analysis", "24_glmm_campaign_shard.R")), "--dataset=dogs", "--start=1", "--end=1",
+  paste0("--output-dir=", shQuote(missing_source_glmm_dir)), "--execute", "--resume"), stdout = TRUE, stderr = TRUE))
+stopifnot(!is.null(attr(missing_source_glmm, "status")), any(grepl("source.lock", missing_source_glmm, ignore.case = TRUE)))
 
 resume_source_dir <- tempfile("gllvm-resume-source-"); dir.create(resume_source_dir)
 resume_target_path <- file.path(resume_source_dir, "accepted_targets.csv")
@@ -188,6 +220,7 @@ utils::write.csv(campaign_simulator_receipt(glmm_route_sim, "dogs", 1L, dog_seed
 utils::write.csv(data.frame(
   frozen_seed_table_sha256 = campaign_sha256(file.path(campaign_pilot_dir(root), "frozen_dataset_replicate_seeds.csv")),
   accepted_targets_sha256 = campaign_sha256(resume_target_path), simulator_receipts_sha256 = campaign_sha256(resume_receipt_path),
+  executor_source_lock_sha256 = campaign_executor_lock_sha256(root),
   runtime_R = runtime_contract[["R"]], runtime_glmmTMB = runtime_contract[["glmmTMB"]]
 ), resume_provenance_path, row.names = FALSE)
 resume_gllvm_dir <- tempfile("gllvm-resume-"); dir.create(resume_gllvm_dir)
@@ -204,7 +237,7 @@ resume_gllvm_state <- list(
     response_digest_matches_glmm = TRUE, paired_status = "GLLVM_UNACCEPTED", stringsAsFactors = FALSE),
   status = data.frame(dataset = "dogs", replicate = 1L, seed = dog_seed, completed = TRUE, accepted = FALSE, selected_attempt_id = "", stringsAsFactors = FALSE),
   simulator_receipts = campaign_simulator_receipt(glmm_route_sim, "dogs", 1L, dog_seed), seed_slice = dog_seed_slice,
-  runtime = campaign_check_runtime(root, frozen, c("R", "glmmTMB", "gllvmTMB"))
+  runtime = campaign_check_runtime(root, frozen, c("R", "glmmTMB", "gllvmTMB")), source_lock = source_lock
 )
 campaign_atomic_rds(resume_gllvm_state, file.path(resume_gllvm_dir, "checkpoint.rds"))
 utils::write.csv(data.frame(stale = "yes"), file.path(resume_gllvm_dir, "paired_status.csv"), row.names = FALSE)
@@ -232,8 +265,8 @@ stopifnot(!is.null(attr(missing_runtime_gllvm, "status")), any(grepl("runtime", 
 incomplete_input <- tempfile("incomplete-concordance-"); dir.create(incomplete_input); incomplete_shard <- file.path(incomplete_input, "shard"); dir.create(incomplete_shard)
 full_status <- transform(frozen$seeds[frozen$seeds$replicate <= 100L, ], completed = TRUE, accepted = FALSE, selected_attempt_id = "")
 paired_runtime <- campaign_check_runtime(root, frozen, c("R", "glmmTMB", "gllvmTMB"))
-write_paired_runtime_checkpoint <- function(shard, runtime = paired_runtime) {
-  campaign_atomic_rds(list(runtime = runtime), file.path(shard, "checkpoint.rds"))
+write_paired_runtime_checkpoint <- function(shard, runtime = paired_runtime, checkpoint_source_lock = source_lock) {
+  campaign_atomic_rds(list(runtime = runtime, source_lock = checkpoint_source_lock), file.path(shard, "checkpoint.rds"))
 }
 minimal_simulator <- transform(full_status[c("dataset", "replicate", "seed")], generated = FALSE, response_sha256 = "")
 minimal_pairs <- transform(full_status[-1L, c("dataset", "replicate", "seed")], gllvm_accepted = FALSE, glmm_target_available = FALSE,
@@ -333,11 +366,70 @@ paired_summary <- utils::read.csv(file.path(paired_out, "concordance_summary.csv
 stopifnot(sum(paired_summary$n) == campaign_target_grid_size(length(reference$spec$traits)), all(paired_summary$max_abs == 0))
 
 script <- file.path(root, "analysis", "27_totoro_campaign.sh")
-dry <- system2("/bin/bash", c(shQuote(script), "--dry-run"), stdout = TRUE, stderr = TRUE)
+mock_ssh_dir <- tempfile("campaign-mock-ssh-"); dir.create(mock_ssh_dir)
+mock_ssh <- file.path(mock_ssh_dir, "ssh"); writeLines(c("#!/usr/bin/env bash", "echo SSH_CALLED >&2", "exit 99"), mock_ssh); Sys.chmod(mock_ssh, mode = "0755")
+dry <- system2("/bin/bash", c(shQuote(script), "--dry-run"), stdout = TRUE, stderr = TRUE,
+  env = paste0("PATH=", mock_ssh_dir, ":", Sys.getenv("PATH")))
 stopifnot(any(grepl("CAMPAIGN_PARTITION_PASS", dry, fixed = TRUE)), any(grepl("NO_REMOTE_CALL", dry, fixed = TRUE)))
+capacity_self_test <- system2("/bin/bash", c(shQuote(script), "--self-test-capacity"), stdout = TRUE, stderr = TRUE,
+  env = paste0("PATH=", mock_ssh_dir, ":", Sys.getenv("PATH")))
+stopifnot(any(grepl("CAPACITY_GATE_SELF_TEST_PASS", capacity_self_test, fixed = TRUE)),
+          !any(grepl("SSH_CALLED", capacity_self_test, fixed = TRUE)))
+# Exercise the real Linux-process enumerator with a portable fake /proc tree.
+# This catches a return to transient `ps` enumeration or aggregate subtraction:
+# a stable PID/start-time pair yields its own tick delta, while a newly observed
+# process makes the capacity sample fail closed.
+fake_proc <- tempfile("campaign-fake-proc-"); dir.create(fake_proc)
+fake_uid <- trimws(system2("id", "-u", stdout = TRUE))
+fake_status <- paste0("Uid:\t", fake_uid, "\t", fake_uid, "\t", fake_uid, "\t", fake_uid)
+fake_stat_before <- "101 (test) S 0 0 0 0 0 0 0 0 0 0 100 20 0 0 0 0 0 0 1000"
+fake_stat_after <- "101 (test) S 0 0 0 0 0 0 0 0 0 0 170 50 0 0 0 0 0 0 1000"
+dir.create(file.path(fake_proc, "101"))
+writeLines(fake_status, file.path(fake_proc, "101", "status"))
+writeLines(fake_stat_before, file.path(fake_proc, "101", "stat"))
+fake_capture_script <- tempfile("campaign-proc-sampler-", fileext = ".sh")
+writeLines(c(
+  "#!/usr/bin/env bash", "set -euo pipefail",
+  "TOTORO_CORE_CAP=150", "PRIMARY_MEMORY_GIB=40", "SYSTEM_MEMORY_RESERVE_GIB=8",
+  paste0("CAMPAIGN_PROC_ROOT=", shQuote(fake_proc)),
+  paste("source", shQuote(file.path(root, "analysis", "campaign_capacity_common.sh"))),
+  "campaign_capture_account_cpu_snapshot", "before=$CAMPAIGN_CPU_SNAPSHOT",
+  paste("printf '%s\\n'", shQuote(fake_stat_after), ">", shQuote(file.path(fake_proc, "101", "stat"))),
+  "campaign_capture_account_cpu_snapshot", "after=$CAMPAIGN_CPU_SNAPSHOT",
+  "[[ $(campaign_cpu_equiv_from_snapshots \"$before\" \"$after\" 100) == 1 ]]",
+  paste("mkdir -p", shQuote(file.path(fake_proc, "102"))),
+  paste("printf '%s\\n'", shQuote(fake_status), ">", shQuote(file.path(fake_proc, "102", "status"))),
+  paste("printf '%s\\n'", shQuote("102 (new) S 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2000"), ">", shQuote(file.path(fake_proc, "102", "stat"))),
+  "campaign_capture_account_cpu_snapshot",
+  "if campaign_cpu_equiv_from_snapshots \"$before\" \"$CAMPAIGN_CPU_SNAPSHOT\" 100 >/dev/null 2>&1; then exit 1; fi",
+  "printf 'CPU_PROC_ENUMERATION_PASS\\n'"
+), fake_capture_script)
+Sys.chmod(fake_capture_script, mode = "0755")
+fake_capture <- system2("/bin/bash", shQuote(fake_capture_script), stdout = TRUE, stderr = TRUE)
+stopifnot(any(grepl("CPU_PROC_ENUMERATION_PASS", fake_capture, fixed = TRUE)))
+missing_socket_home <- tempfile("campaign-no-socket-home-"); dir.create(missing_socket_home)
+capacity_without_socket <- suppressWarnings(system2("/bin/bash", c(shQuote(script), "--approve-campaign", "--capacity-check", "--remote-root=/tmp/gllvm_integration"),
+  stdout = TRUE, stderr = TRUE, env = c(paste0("PATH=", mock_ssh_dir, ":", Sys.getenv("PATH")), paste0("HOME=", missing_socket_home))))
+stopifnot(!is.null(attr(capacity_without_socket, "status")),
+          any(grepl("no live Totoro ControlMaster socket", capacity_without_socket, fixed = TRUE)),
+          !any(grepl("SSH_CALLED", capacity_without_socket, fixed = TRUE)))
 launcher_lines <- readLines(script, warn = FALSE)
-stopifnot(any(grepl("printf -v remote_command 'bash -s -- %q %q'", launcher_lines, fixed = TRUE)))
-stopifnot(any(grepl("CAMPAIGN_RUNTIME_PASS", launcher_lines, fixed = TRUE)), any(grepl("gllvmTMB", launcher_lines, fixed = TRUE)))
+capacity_lines <- readLines(file.path(root, "analysis", "campaign_capacity_common.sh"), warn = FALSE)
+stopifnot(!any(grepl("SSH_CALLED", dry, fixed = TRUE)), any(grepl("printf -v remote_command 'bash -s -- %q %q %q'", launcher_lines, fixed = TRUE)))
+stopifnot(any(grepl("CAMPAIGN_RUNTIME_PASS", launcher_lines, fixed = TRUE)), any(grepl("CAMPAIGN_SOURCE_LOCK_PASS", launcher_lines, fixed = TRUE)),
+          any(grepl("CAMPAIGN_CAPACITY_PASS", capacity_lines, fixed = TRUE)), any(grepl("ControlMaster=no", launcher_lines, fixed = TRUE)),
+          any(grepl("TOTORO_CORE_CAP=150", launcher_lines, fixed = TRUE)), any(grepl("CAPACITY_WITHHELD", launcher_lines, fixed = TRUE)),
+          any(grepl("CAMPAIGN_TOTORO_SOCKET", launcher_lines, fixed = TRUE)), any(grepl("resolve_script_root", launcher_lines, fixed = TRUE)),
+          any(grepl("trap 'cleanup_workers; exit 130' HUP INT TERM", launcher_lines, fixed = TRUE)),
+          any(grepl("campaign_capacity_common.sh", launcher_lines, fixed = TRUE)),
+          any(grepl("campaign_capacity_snapshot primary", launcher_lines, fixed = TRUE)),
+          any(grepl("campaign_capacity_snapshot paired", launcher_lines, fixed = TRUE)),
+          any(grepl("campaign_cpu_equiv_from_snapshots", capacity_lines, fixed = TRUE)),
+          any(grepl("for proc in \"$proc_root\"/[0-9]*", capacity_lines, fixed = TRUE)),
+          any(grepl("changed identity", capacity_lines, fixed = TRUE)),
+          !any(grepl("-o pcpu=", c(launcher_lines, capacity_lines), fixed = TRUE)),
+          !any(grepl("ps -u", c(launcher_lines, capacity_lines), fixed = TRUE)),
+          !any(grepl("--host", launcher_lines, fixed = TRUE)))
 
 noop_dir <- file.path(tempdir(), "campaign-noop-check")
 noop_glmm <- system2(rscript, c(shQuote(file.path(root, "analysis", "24_glmm_campaign_shard.R")), "--dataset=dogs", "--start=1", "--end=1", paste0("--output-dir=", noop_dir)), stdout = TRUE, stderr = TRUE)

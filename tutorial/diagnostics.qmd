@@ -114,7 +114,7 @@ knitr::kable(
 
 No bootstrap confidence intervals are available in this tutorial. The point summaries above therefore do not have an interval, a significance marker, or a calibrated uncertainty claim. A future retained bootstrap should define the resampling unit before it starts, set and save its seeds, refit the same frozen model for every draw, and keep a ledger containing successful, failed, and non-accepted refits. It should report the interval target (for example a named B correlation, repeatability, or communality) and the denominator of all attempted refits.
 
-Such an interval would be **model-conditional**: it would quantify repeated sampling under the selected response likelihood, row filter, transformations, mean design, trait set, B/W grouping, rank, and refit/acceptance rule. It would not establish that the Gaussian response model is adequate, that a different rank gives the same answer, or that the association is causal. The Downloads page names the future retained artifacts without pretending they exist yet.
+Such an interval would be **model-conditional**: it would quantify repeated sampling under the selected response likelihood, row filter, transformations, mean design, trait set, B/W grouping, rank, and refit/acceptance rule. It would not establish that the Gaussian response model is adequate, that a different rank gives the same answer, or that the association is causal. The Downloads page links the retained pilot artifacts and the planned full-campaign protocol without presenting either as an interval result.
 
 ## Inspect marginal residuals in an authorised local run
 
