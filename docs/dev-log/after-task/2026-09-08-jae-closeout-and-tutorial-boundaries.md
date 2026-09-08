@@ -49,6 +49,9 @@ touching the active direct-to-main lane.
   warnings in the final XeLaTeX logs.
 - Rebuilt the anonymous local review archive and verified its anonymous main
   (24 pages) and supplement (7 pages) with `pdfinfo`.
+- Raster-inspected the XeLaTeX authorial title, Introduction, notation table
+  and Figure 1 pages, plus the blind title page, for clipped text, overlap and
+  notation drift.
 - Ran `python3 tools/build_companion_bundle.py`, `quarto render tutorial`,
   `python3 tools/test_public_bundle_policy.py`, and
   `python3 tools/verify_completion.py --check site` / `--check privacy`.
