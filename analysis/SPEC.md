@@ -6,20 +6,25 @@ simulation study or calibrated uncertainty claim.
 
 ## Shared model and estimands
 
-For individual `i`, unique measurement occasion `s`, and trait `t`, the
-matched models use
+For individual `i`, occasion `j`, trait `t`, and measured covariate `p`, the
+matched models use the manuscript notation
 
 \[
-y_{ist}=x_{ist}^{T}\beta_t+b_{it}+w_{ist},\quad
-\boldsymbol b_i\sim N(0,\Sigma_B),\quad
-\boldsymbol w_{is}\sim N(0,\Sigma_W),
+y_{ijt}=\mu_t+\sum_{p=1}^{P}\beta_{tp}x_{ijp}+u_{it}+e_{ijt},\quad
+\mathbf{u}_i\sim\mathcal{MVN}(\mathbf{0},\boldsymbol{\Sigma}_B),\quad
+\mathbf{e}_{ij}\sim\mathcal{MVN}(\mathbf{0},\boldsymbol{\Sigma}_W),
 \]
 
 with rank-one-plus-diagonal covariance at both levels,
-\(\Sigma_l=\Lambda_l\Lambda_l^T+\Psi_l\), `l = B, W`.  The primary
+\[
+\boldsymbol{\Sigma}_B=\boldsymbol{\Lambda}_B\boldsymbol{\Lambda}_B^\mathsf{T}+\boldsymbol{\Psi}_B,
+\qquad
+\boldsymbol{\Sigma}_W=\boldsymbol{\Lambda}_W\boldsymbol{\Lambda}_W^\mathsf{T}+\boldsymbol{\Psi}_W.
+\]
+The primary
 quantities are the total between-individual and within-occasion covariance
 matrices, their correlations, and trait-specific repeatability
-\(R_t=(\Sigma_B)_{tt}/[(\Sigma_B)_{tt}+(\Sigma_W)_{tt}]\).  This is an
+\(R_t=(\boldsymbol{\Sigma}_B)_{tt}/[(\boldsymbol{\Sigma}_B)_{tt}+(\boldsymbol{\Sigma}_W)_{tt}]\).  This is an
 adjusted covariance model, not a random-slope or reaction-norm model.
 
 The two engines use the identical long rows, standardisation, Gaussian
@@ -34,8 +39,7 @@ comparison.
 
 The implementation follows the two-level Gaussian model and extractors in
 `gllvmTMB`'s local `vignettes/articles/behavioural-syndromes.Rmd` (accessed
-2026-09-06), especially its equations for `Sigma_B`, `Sigma_W`, and
-repeatability.  Cross-engine matrix comparisons use the B/W latent-plus-unique
+2026-09-06), especially its equations for $\boldsymbol{\Sigma}_B$, $\boldsymbol{\Sigma}_W$, and\nrepeatability.  Cross-engine matrix comparisons use the B/W latent-plus-unique
 components (`link_residual = "none"` for gllvmTMB): gllvmTMB's separate tiny
 Gaussian epsilon convention is not folded into those components.  Agreement
 is reported numerically and assessed at a maximum absolute covariance
@@ -49,9 +53,10 @@ Source: `data/bird/knot_data.csv`, documented by
 has 464 records and 58 ring-number (`RNR`) levels.  The planned response set
 is `mass`, `gizzard`, `BMR_W`, and `exploration`.  Rows complete for all four traits are
 retained (the executed audit records the exact count); the values are centred
-and scaled trait by trait on those retained rows, with no transformation.  In
-particular, the two exact-zero exploration values are retained rather than
-squeezed or logit transformed.
+and scaled trait by trait on those retained rows, with no transformation.  The
+raw file contains two exact-zero exploration values. One occurs in a retained
+complete row; the other has missing `BMR_W` and is excluded by the declared
+complete-case rule. The retained zero is neither transformed nor replaced.
 
 `individual = RNR`; `occasion = interaction(RNR, year, replicate)`.  The
 fixed design is `0 + trait + trait:year + trait:diet`, so both study year and
@@ -125,8 +130,10 @@ model is the same matched ML Gaussian structure described above. In
 `glmmTMB`, the B diagonal is a `diag()` random-effect term; the equivalent W
 diagonal is trait-specific Gaussian dispersion (`dispformula = ~ 0 + trait`),
 combined with `rr(0 + trait | occasion, d = 1)`. Thus the fitted W covariance
-is \(\Lambda_W\Lambda_W^T+\mathrm{diag}(\sigma_t^2)\), the same marginal
-target as the `gllvmTMB` `latent(..., unique = TRUE)` term. It adjusts
+is \(\boldsymbol{\Sigma}_W\), with the shared component
+\(\boldsymbol{\Lambda}_W\boldsymbol{\Lambda}_W^\mathsf{T}\) and a
+diagonal unique component \(\boldsymbol{\Psi}_W\). This is the same
+marginal target as the `gllvmTMB` `latent(..., unique = TRUE)` term. It adjusts
 mean trajectories but is not a random-slope model and does not make a random
 cohort-sampling claim from this supplied extract.
 

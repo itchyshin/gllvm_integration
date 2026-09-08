@@ -1,0 +1,3 @@
+"dataset","nominal_replicates","measured_raw_refit_seconds","mean_seconds_per_nominal_replicate","full_campaign_replicates_per_dataset","full_campaign_forecast_seconds"
+"dogs",20,367.395846128464,18.3697923064232,2000,36739.5846128464
+"red_knots",20,33.3216681480408,1.66608340740204,2000,3332.16681480408

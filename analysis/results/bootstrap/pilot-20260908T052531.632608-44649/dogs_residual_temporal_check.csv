@@ -1,0 +1,5 @@
+"check","dataset","trait","n_lag_pairs","lag1_correlation"
+"dogs_lag1_B_conditional_W_unsubtracted","dogs","score_trainability",800,0.2534875239249
+"dogs_lag1_B_conditional_W_unsubtracted","dogs","score_chasing",800,0.166790845930223
+"dogs_lag1_B_conditional_W_unsubtracted","dogs","score_excitability",800,0.166438975968012
+"dogs_lag1_B_conditional_W_unsubtracted","dogs","score_attachment_attention_seeking",800,0.0435767181364076

@@ -14,6 +14,7 @@ memory footprint of 660,997,200 bytes. The raw wrapper receipt is
 
 This is a bounded one-process observation, not a guarantee of the memory use
 of every refit. Campaign planning therefore reserves 1.25 GiB per
-single-threaded worker, including headroom. A 48-worker proposal would reserve
-60 GiB before any system or filesystem overhead. The campaign remains subject
-to the separate user approval and live Totoro capacity check.
+single-threaded worker, including headroom. The reviewed 32-worker primary
+phase reserves 40 GiB before system overhead; the launcher also requires an
+8 GiB available-memory reserve at its live Totoro capacity gate. The campaign
+remains subject to separate user approval and that live capacity check.

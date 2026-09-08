@@ -40,6 +40,25 @@ dataset_labels <- c(red_knots = "red knots", dogs = "dogs", charr = "Arctic char
 primary_engine <- "glmmTMB"
 correlation_palette <- c(low = "#0072B2", mid = "#F7F7F7", high = "#D55E00")
 
+label_colour_from_fill <- function(estimate) {
+  # Match scale_fill_gradient2(): values -1, 0 and 1 map to low, mid and high.
+  rgb <- grDevices::colorRamp(unname(correlation_palette), space = "Lab")(
+    pmin(1, pmax(0, (estimate + 1) / 2))
+  ) / 255
+  linear_rgb <- ifelse(
+    rgb <= 0.04045,
+    rgb / 12.92,
+    ((rgb + 0.055) / 1.055)^2.4
+  )
+  luminance <- 0.2126 * linear_rgb[, 1] +
+    0.7152 * linear_rgb[, 2] +
+    0.0722 * linear_rgb[, 3]
+  dark_ratio <- (luminance + 0.05) / 0.05
+  light_ratio <- 1.05 / (luminance + 0.05)
+  stopifnot(all(pmax(dark_ratio, light_ratio) >= 4.5))
+  ifelse(light_ratio > dark_ratio, "light", "dark")
+}
+
 write_figure <- function(plot, stem, width, height) {
   png <- file.path(root, "analysis", "results", paste0(stem, ".png"))
   pdf <- file.path(root, "analysis", "results", paste0(stem, ".pdf"))
@@ -113,7 +132,7 @@ for (dataset in names(orders)) {
   compact <- rbind(upper_between, lower_within)
   compact$trait_row <- factor(compact$trait_row, levels = rev(trait_order))
   compact$trait_col <- factor(compact$trait_col, levels = trait_order)
-  compact$label_colour <- ifelse(abs(compact$estimate) >= 0.55, "light", "dark")
+  compact$label_colour <- label_colour_from_fill(compact$estimate)
 
   p <- ggplot(compact, aes(trait_col, trait_row, fill = estimate)) +
     geom_tile(colour = "white", linewidth = .7) +

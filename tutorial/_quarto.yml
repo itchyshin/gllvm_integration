@@ -23,6 +23,7 @@ project:
 website:
   title: "Behavioural syndromes"
   site-url: "https://itchyshin.github.io/gllvm_integration/"
+  bread-crumbs: false
   navbar:
     background: "#173f5f"
     foreground: "#ffffff"
@@ -54,8 +55,7 @@ website:
           - href: random-slopes.qmd
             text: "Final lesson: simulations"
     right:
-      - icon: download
-        href: downloads.html
+      - href: downloads.html
         text: Downloads
   sidebar:
     style: docked

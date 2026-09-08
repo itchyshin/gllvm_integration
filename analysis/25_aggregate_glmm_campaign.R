@@ -20,8 +20,9 @@ if ("--dry-run" %in% parsed$flags) {
 campaign_require_fresh_output_dir(output_dir, "primary aggregation")
 frozen <- campaign_load_frozen(root)
 runtime <- campaign_check_runtime(root, frozen, c("R", "glmmTMB"))
+source_lock <- campaign_source_lock(root, frozen)
 campaign_check_shard_runtimes(shards, runtime)
-campaign_check_frozen_hashes(root, frozen)
+campaign_check_shard_source_locks(shards, source_lock)
 read_required <- function(name) {
   paths <- file.path(shards, name)
   if (any(!file.exists(paths))) stop("Every shard must contain ", name, call. = FALSE)
@@ -29,6 +30,7 @@ read_required <- function(name) {
 }
 attempts <- read_required("attempts.csv"); targets <- read_required("targets.csv"); checks <- read_required("matrix_checks.csv")
 nominal <- read_required("nominal_status.csv"); simulator_receipts <- read_required("simulator_receipts.csv")
+campaign_validate_glmm_attempt_ledger(attempts)
 if (anyDuplicated(nominal[c("dataset", "replicate")])) stop("Overlapping shard coverage in nominal status ledger.", call. = FALSE)
 expected <- frozen$seeds[c("dataset", "replicate", "seed")]
 if (nrow(nominal) != 4000L) stop("Nominal coverage does not contain 4,000 rows.", call. = FALSE)
@@ -59,6 +61,7 @@ matrix_receipt_passes <- function(attempt_id) {
 }
 row_eligible <- function(row) {
   identical(as.character(row$status), "FITTED") && !is.na(row$optimizer_convergence) && as.integer(row$optimizer_convergence) == 0L &&
+    identical(as.character(row$engine), "glmmTMB") && isTRUE(as.logical(row$objective_finite)) && isTRUE(as.logical(row$gradient_finite)) &&
     is.finite(row$objective) && is.finite(row$max_gradient) && row$max_gradient <= 0.01 && isTRUE(row$matrix_checks_pass) &&
     matrix_receipt_passes(row$attempt_id) && target_is_complete(row$attempt_id, row$dataset, row$seed)
 }
@@ -91,29 +94,31 @@ draw_pass <- all(denominators$accepted_nominal_replicates >= denominators$requir
 key_columns <- c("dataset", "metric", "tier", "trait_row", "trait_col")
 key <- do.call(paste, c(accepted_targets[key_columns], sep = "\r"))
 split_targets <- split(accepted_targets, key)
-metric_tolerance <- function(metric, all_draws) {
-  if (metric == "covariance") max(0.05 * stats::IQR(all_draws), 1e-8) else 0.025
-}
 summary_rows <- list(); stability_rows <- list(); k <- 1L
 for (x in split_targets) {
   x <- x[order(x$replicate), , drop = FALSE]
-  if (nrow(x) < 1500L) next
-  # The first 1,000 accepted draws form a prespecified non-overlapping
-  # checkpoint relative to the minimum 1,500 usable-draw gate.  Comparing the
-  # first 1,500 with exactly 1,500 draws would be tautological.
-  checkpoint <- campaign_stability_checkpoint()
-  first <- x[seq_len(checkpoint), , drop = FALSE]; allq <- stats::quantile(x$estimate, probs = c(0.025, 0.5, 0.975), names = FALSE, type = 7)
-  firstq <- stats::quantile(first$estimate, probs = c(0.025, 0.975), names = FALSE, type = 7)
-  tol <- metric_tolerance(x$metric[[1L]], x$estimate)
+  # The approved endpoint comparison uses the first 1,500 accepted refits and
+  # all accepted refits from the fixed 2,000-nominal-data-set design. Exactly
+  # 1,500 accepted refits meet the usable-draw gate but cannot establish
+  # stability because the two endpoint calculations would be identical.
+  endpoint <- campaign_endpoint_stability(x$estimate, x$metric[[1L]])
   common <- x[1L, key_columns, drop = FALSE]
-  summary_rows[[k]] <- data.frame(common, accepted_draws = nrow(x), lower_95 = allq[[1L]], median = allq[[2L]], upper_95 = allq[[3L]], tolerance = tol, stringsAsFactors = FALSE)
-  stability_rows[[k]] <- data.frame(common, accepted_draws = nrow(x), lower_first1000 = firstq[[1L]], lower_all = allq[[1L]], upper_first1000 = firstq[[2L]], upper_all = allq[[3L]], tolerance = tol,
-    lower_abs_change = abs(firstq[[1L]] - allq[[1L]]), upper_abs_change = abs(firstq[[2L]] - allq[[3L]]), stable = abs(firstq[[1L]] - allq[[1L]]) <= tol && abs(firstq[[2L]] - allq[[3L]]) <= tol, stringsAsFactors = FALSE)
+  if (isTRUE(endpoint$evaluable)) {
+    allq <- stats::quantile(x$estimate, probs = c(0.025, 0.5, 0.975), names = FALSE, type = 7)
+    summary_rows[[length(summary_rows) + 1L]] <- data.frame(common, accepted_draws = endpoint$final_accepted_draws,
+      lower_95 = allq[[1L]], median = allq[[2L]], upper_95 = allq[[3L]], tolerance = endpoint$tolerance, stringsAsFactors = FALSE)
+  }
+  stability_rows[[k]] <- data.frame(common, accepted_draws = endpoint$final_accepted_draws,
+    checkpoint_accepted_draws = endpoint$checkpoint_accepted_draws, evaluable = endpoint$evaluable,
+    withholding_reason = endpoint$withholding_reason, lower_first1500 = endpoint$lower_first1500,
+    lower_all = endpoint$lower_all, upper_first1500 = endpoint$upper_first1500, upper_all = endpoint$upper_all,
+    tolerance = endpoint$tolerance, lower_abs_change = endpoint$lower_abs_change,
+    upper_abs_change = endpoint$upper_abs_change, stable = endpoint$stable, stringsAsFactors = FALSE)
   k <- k + 1L
 }
 stability <- if (length(stability_rows)) do.call(rbind, stability_rows) else data.frame()
 summaries <- if (length(summary_rows)) do.call(rbind, summary_rows) else data.frame()
-stability_pass <- nrow(stability) > 0L && all(stability$stable) && nrow(stability) == length(split_targets)
+stability_pass <- nrow(stability) > 0L && all(stability$evaluable) && all(stability$stable) && nrow(stability) == length(split_targets)
 eligibility <- transform(denominators, coverage_pass = coverage_pass, accepted_draw_gate_pass = draw_pass, endpoint_stability_pass = stability_pass,
   interval_success = coverage_pass && draw_pass && stability_pass,
   interval_boundary = "Conditional percentile intervals only; this campaign does not establish coverage.")
@@ -122,6 +127,7 @@ provenance <- data.frame(
   frozen_seed_table_sha256 = campaign_sha256(file.path(campaign_pilot_dir(root), "frozen_dataset_replicate_seeds.csv")),
   accepted_targets_sha256 = campaign_sha256(file.path(output_dir, "accepted_targets.csv")),
   simulator_receipts_sha256 = campaign_sha256(file.path(output_dir, "simulator_receipts.csv")),
+  executor_source_lock_sha256 = campaign_executor_lock_sha256(root),
   runtime_R = unname(runtime[["R"]]),
   runtime_glmmTMB = unname(runtime[["glmmTMB"]]),
   stringsAsFactors = FALSE

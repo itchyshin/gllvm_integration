@@ -35,17 +35,17 @@ Read all chapters and use [Report & reproduce](report-reproduce.html) to rerun t
 
 You should be comfortable with R data frames, a univariate mixed model, and the distinction between a variance and a correlation. The [framework](framework.html) explains the notation alongside biological examples, and introduces the multivariate quantities before any package syntax. For the core lessons, allow time to inspect the data and interpret the figures, not only to run the models.
 
-The recorded environment is R 4.6.0, glmmTMB 1.1.14 and gllvmTMB 0.7.1. Install the supporting packages from CRAN and follow the [gllvmTMB source repository](https://github.com/itchyshin/gllvmTMB) for its development build:
+The saved point-estimate outputs were rendered in R 4.6.0 with glmmTMB 1.1.14 and gllvmTMB 0.7.1. The separately retained Totoro bootstrap campaign used its source-locked R 4.5.3 environment. These are version records, not a locked software environment. Install the supporting packages from CRAN and follow the [gllvmTMB source repository](https://github.com/itchyshin/gllvmTMB) for its development build:
 
 ```r
-# Installation instructions; not re-executed as part of the retained analyses.
+# Installs the current development build; it is not a historical 0.7.1 source pin.
 install.packages(c("glmmTMB", "readxl", "ggplot2", "jsonlite", "MASS", "knitr", "rmarkdown", "pak"))
 pak::pak("itchyshin/gllvmTMB")
 sapply(c("glmmTMB", "gllvmTMB", "readxl", "ggplot2"),
        function(p) as.character(packageVersion(p)))
 ```
 
-Installing today may resolve newer versions. Compare versions and rerun the checks rather than assuming the saved output applies unchanged. The installed reference builds did not retain source commit metadata; the [software record](downloads/software_versions.txt) documents the versions actually executed. Building a development package may require the R compilation tools for your operating system. Quarto is needed to render the website, but not to run the R analyses.
+Installing today resolves the current development build, not a retained 0.7.1 source snapshot. Compare versions and rerun the checks rather than assuming the saved output applies unchanged. The installed reference builds did not retain source commit metadata; the [software record](downloads/software_versions.txt) documents the versions actually executed. Building a development package may require the R compilation tools for your operating system. Quarto is needed to render the website, but not to run the R analyses.
 
 Download or open this repository, obtain authorised empirical inputs at the documented relative paths, set the R working directory to its root, and then start with the data-preparation code in each lesson. The complete empirical workflow took about five minutes in our recorded local run; that is a timing example, not a promise for another computer. The [reproduction page](report-reproduce.html) lists every command needed to recreate the saved results and teaching figures, and the [downloads page](downloads.html#empirical-inputs-obtain-your-own-authorised-copy) explains the public data boundary.
 

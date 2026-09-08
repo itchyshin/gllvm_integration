@@ -3,7 +3,7 @@
 "data/bird/knot_data.csv","e916833b1f80f6fb8669394988d909ce",38873
 "data/fish/Data.xlsx","6723edd9cd369831b95e15372891e57f",578386
 "data/Prospective Datasets/House Sparrows 2023/1-s2.0-S0376635723000955-mmc1.xlsx","ded6dc646b535048cb95491a8419f79a",18216
-"analysis/SPEC.md","2b54d2886ada19514fec207575004293",7659
+"analysis/SPEC.md","ecb0be2680c6990638c0ebb2095b38c0",8241
 "analysis/run_all.R","f69c4fe3d439614e5f97b90a37fcb65c",2122
 "analysis/fit_provenance.R","2b23df5c859f6dec4c1e75999bb17024",4354
 "analysis/01_freeze_data.R","6ef78d0d8cbdfa36e0b4ca94c6caf8d3",5394
@@ -21,7 +21,7 @@
 "analysis/20_charr_glmm_dispersion_bfgs.R","20c9fca58d761b3fff57254d94b49f2b",2388
 "analysis/28_dogs_temporal_diagnostic.R","eadb57d9688cfefa4dec389966594abc",11737
 "analysis/05_finalize_results.R","31480388e4b278d4a292e53bf3c2f32e",10960
-"analysis/07_render_plots.R","d69d942396175ee69e5f8cfdef88f02d",7492
+"analysis/07_render_plots.R","634258d6a1a7c7ffb68c84ee33460ea3",8124
 "analysis/06_write_results.R","405bcd88b8a5c5d3b623507c2bf738b0",5313
 "analysis/18_write_manifest.R","977afa8e80f49c222314bb60d41ef5cd",1935
 "analysis/results/acceptance.csv","9bd16bcdf766ec62e802d926901d9893",1084
@@ -29,7 +29,7 @@
 "analysis/results/covariance.csv","f54467530fd4cba5163ccde1179bcd8e",80808
 "analysis/results/dogs_temporal_diagnostic_manifest.json","23b20ec354804815e274020906832756",980
 "analysis/results/dogs_temporal_residual_by_year.csv","11908c7d72d14953672fbb7a43d217d8",4450
-"analysis/results/dogs_temporal_residual_by_year.pdf","c8b401d5d9008cb0a8b1d29473b88ed0",8060
+"analysis/results/dogs_temporal_residual_by_year.pdf","1879f607dbf7318e108dc4044c9cf363",8060
 "analysis/results/dogs_temporal_residual_by_year.png","7479f570753f4fc86c09bba3ddc3c701",100226
 "analysis/results/dogs_temporal_residual_lag1.csv","b65adf0f1dd1ff5416fa290be16c962f",312
 "analysis/results/engine_comparison.csv","16a8e410fabbd6e0af72b841bf2939e5",678

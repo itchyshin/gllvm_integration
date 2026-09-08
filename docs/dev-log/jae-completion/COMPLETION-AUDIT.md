@@ -4,7 +4,7 @@ All requirements below refer to the approved local delivery scope and the user's
 
 | Requirement | Current evidence | Verdict |
 |---|---|---|
-| Existing LaTeX manuscript and separately compiled supplement | Fresh independent Astra audit of active inputs, current logs, PDFs and source ZIP; 23 and 7 pages; all 34 citation keys and 16 references resolve | PASS |
+| Existing LaTeX manuscript and separately compiled supplement | Fresh independent Astra audit of active inputs, current XeLaTeX logs and PDFs: named article 19 pages, anonymised article 24 pages and supplement 7 pages; all 33 active citation keys and rendered bibliography entries resolve | PASS |
 | Preserve structure and most reviewed core prose | Original/revised introduction and core-theory comparison retained in private audit; principal section structure retained | PASS |
 | Two simple main empirical examples | Active red-knot/dog inputs, figures and eight independently checked numerical rows | PASS |
 | Supplied Figure1 | Independent byte comparison with supplied Desktop PDF | PASS |

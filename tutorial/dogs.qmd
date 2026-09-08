@@ -6,9 +6,13 @@ title: "Dogs: repeated behavioural scores across years"
 **Question.** After allowing each score to change linearly with years in study, which behavioural differences are stable among dogs and which co-vary only within a dog's annual records?
 :::
 
-This paired Gaussian example uses a local dog extract associated with the [Behaviour Data Commons record](https://doi.org/10.62291/UBOQ4994): 100 dogs, each assessed annually for nine years (900 complete dog-year records). The four retained C-BARQ scores are trainability, chasing, excitability, and attachment/attention-seeking. The raw CSV is withheld from the public site and reproducibility bundle while its redistribution terms are verified. Obtain an authorised copy and place it at `analysis/data/dogs.csv` before running this workflow; see [data availability](downloads.html#empirical-inputs-obtain-your-own-authorised-copy). The input checksum and frozen row accounting are recorded in [Downloads](downloads.html).
+This paired Gaussian example uses a local dog extract associated with the [Behaviour Data Commons record](https://doi.org/10.62291/UBOQ4994): 100 dogs, each assessed annually for nine years (900 complete dog-year records). The four retained C-BARQ scores are trainability, chasing, excitability, and attachment/attention-seeking. The raw CSV is withheld from the public site and reproducibility bundle because the official access route is governed by data-use terms rather than an explicit public redistribution licence. Obtain an authorised copy and place it at `analysis/data/dogs.csv` before running this workflow; see [data availability](downloads.html#empirical-inputs-obtain-your-own-authorised-copy). The input checksum and frozen row accounting are recorded in [Downloads](downloads.html).
 
 The scores are treated as Gaussian teaching responses after standardisation. This is a stated model choice for these supplied scores, not a claim that every questionnaire score or every bounded ordinal measure should receive a Gaussian likelihood.
+
+::: {.code-guidance}
+**Status of empirical fit code.** The preparation and model-fitting code below was used in the retained analysis, but it is not run while this site renders. The displayed figures and tables read retained outputs; rerun the code only after obtaining the authorised input file.
+:::
 
 Before reading code, fix the question in place. B asks whether dogs with persistently higher adjusted scores on one trait also tend to have persistently higher scores on another. W asks whether a dog's annual departures from its own expected scores move together. Repeatability asks how a single score's fitted variance divides between B and W; communality asks how much of one level's variance belongs to the prescribed shared rank-one component. Neither quantity is a behavioural mechanism.
 
@@ -41,11 +45,15 @@ rownames(dog_long) <- NULL
 
 ## Fit the matched covariance target
 
-At each level, we model one shared axis plus trait-specific variation:
-$\boldsymbol\Sigma=\boldsymbol\Lambda\boldsymbol\Lambda^\mathsf{T}+\boldsymbol\Psi$.
-The diagonal of $\boldsymbol\Psi$ contains the unique variances: the amount
-of variation in each score that this shared axis does not represent. These
-are variances, not fractions of the total variance. The `glmmTMB` call puts
+At each level, we model one shared axis plus trait-specific variation. In the
+manuscript's notation,
+\(\boldsymbol{\Sigma}_B=\boldsymbol{\Lambda}_B\boldsymbol{\Lambda}_B^\mathsf{T}
++\boldsymbol{\Psi}_B\) and
+\(\boldsymbol{\Sigma}_W=\boldsymbol{\Lambda}_W\boldsymbol{\Lambda}_W^\mathsf{T}
++\boldsymbol{\Psi}_W\).
+The diagonals of \(\boldsymbol{\Psi}_B\) and \(\boldsymbol{\Psi}_W\) contain the unique variances: the amount
+of variation in each score that the respective shared axis does not represent.
+These are variances, not fractions of total variance. The `glmmTMB` call puts
 the within-occasion diagonal in trait-specific Gaussian dispersion; the
 within `rr()` term supplies its shared rank-one part. This matches the
 `gllvmTMB` `unique = TRUE` target without an observation-level diagonal

@@ -28,6 +28,14 @@ the same receipt. The primary aggregate transfers its checked R and `glmmTMB`
 versions with the target-grid provenance; the paired phase rejects a tampered
 or incompatible primary runtime before it refits a data set.
 
+The campaign now also has an executor-specific SHA-256 lock at
+`analysis/results/bootstrap/campaign-executor-lock-20260907.sha256`. It covers
+the common utilities, both primary components, the paired component, the shared
+capacity guard and the Totoro launcher. Each worker stores the checked combined source receipt in its
+canonical checkpoint; both aggregators reject a missing or mismatched receipt.
+The primary provenance record carries the executor-lock digest into the paired
+check.
+
 ## 3. Bounded evidence already earned
 
 The repaired pilot attempted 20 nominal generated data sets for each example.
@@ -49,7 +57,10 @@ primary aggregator independently reconstructs selected fit eligibility from
 raw optimizer, objective, gradient, structural matrix and complete target-grid
 ledgers. It writes percentile intervals only with at least 1,500 accepted
 nominal refits per example and a prespecified endpoint-stability check from the
-first 1,000 accepted refits against all accepted refits.
+first 1,500 accepted refits against all accepted refits from the 2,000-nominal
+design. Exactly 1,500 accepted refits are not enough to demonstrate stability:
+the campaign retains the outcome but withholds intervals until at least one
+post-checkpoint accepted refit is available.
 
 The paired `gllvmTMB` phase is a 100-data-set-per-example (200 total)
 implementation concordance check, not a second interval calculation. It
@@ -69,18 +80,25 @@ bootstrap structural extractor regression: PASS
 The framework regression includes interrupted-CSV resume recovery, frozen RNG
 identity, nominal-order preservation across failed attempts, unavailable
 Hessian handling, stale-output refusal, missing pair/attempt rejection,
-runtime-version mismatch, missing-checkpoint rejection and tampered
-primary-runtime provenance rejection, and a synthetic accepted paired
-target-grid reconstruction. It does not fit a campaign model or contact Totoro.
+runtime-version mismatch, missing source-lock rejection, missing-checkpoint
+rejection and tampered primary-runtime provenance rejection, and a synthetic
+accepted paired target-grid reconstruction. It does not fit a campaign model or
+contact Totoro.
 
 ## 6. Independent review
 
-An Astra adversarial review found and then rechecked the response-pairing,
-failed-nominal ordering, endpoint-stability, stale-output, resume, Hessian and
-paired-ledger safeguards. Its post-fix verdict found no P1/P2 defect in the
-reviewed campaign paths. A separate visual audit confirmed that the rebuilt
-red-knot and Charr tutorial pages use declared structural covariance extraction
-rather than numerical block heuristics.
+An independent audit verified the Gaussian B/W generator, covariance
+reconstruction, seed handling, failure retention and conditional-interval
+boundary. It found three pre-launch protocol gaps: an obsolete 1,000-draw
+stability checkpoint, executor scripts outside the source lock, and no live
+capacity prerequisite. Those repairs were independently rechecked: the
+1,500-accepted-draw rule is enforced, all six campaign executors are covered
+by the source lock and synchronized public downloads, and the launcher uses a
+fail-closed PID-and-start-time CPU capacity guard through an existing
+ControlMaster socket. The recheck passed. A separate visual audit confirmed
+that the rebuilt red-knot and Charr tutorial pages use declared structural
+covariance extraction rather than numerical block heuristics. No live capacity
+snapshot or remote campaign was run as part of either review.
 
 ## 7. Runtime and memory estimate
 
@@ -95,8 +113,13 @@ subject to live capacity and actual failure rates.
 ## 8. Approval gate
 
 The full run has not been launched. It needs explicit user authorization,
-followed by a live Totoro capacity check. The approved launcher requires both
-`--approve-campaign` and `--launch`; the dry-run mode makes no network call.
+followed by a live Totoro capacity check. The launcher requires
+`--approve-campaign` with either `--capacity-check` or `--launch`; both routes
+reuse only an existing ControlMaster socket and the launch repeats the capacity
+check immediately before it creates output or workers. The shared capacity
+guard samples CPU ticks by PID and start time, withholding capacity if the
+observed process set changes during its one-second sample. The dry-run mode
+makes no network call.
 
 ## 9. Current reader-facing boundary
 
@@ -125,6 +148,8 @@ campaign, Overleaf synchronization or manuscript submission occurred.
 If approved, run:
 
 ```sh
+bash analysis/27_totoro_campaign.sh --approve-campaign --capacity-check \
+  --remote-root=/absolute/path/to/gllvm_integration
 bash analysis/27_totoro_campaign.sh --approve-campaign --launch \
   --remote-root=/absolute/path/to/gllvm_integration \
   --campaign-id=campaign-YYYYMMDD

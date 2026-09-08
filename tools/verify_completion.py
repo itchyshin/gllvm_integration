@@ -21,11 +21,46 @@ class Links(HTMLParser):
         if not self.hidden:self.text.append(data)
 def private_hits(text):
     return [pat for pat in FORBIDDEN if re.search(pat,text,re.I)]
+
+def manuscript_software_scope(active):
+    """Allow the single transparent package statement the author requested."""
+    worked_match = re.search(
+        r'\\section\{Worked examples\}(.*?)(?=\\subsection\{Red knots)',
+        active,
+        re.S,
+    )
+    assert worked_match, 'Worked-example orientation paragraph missing'
+    worked = worked_match.group(1)
+    outside = active[:worked_match.start()] + active[worked_match.end():]
+    assert not re.search(r'glmmTMB|gllvmTMB|gllvm2lev', outside, re.I), (
+        'Software-specific material appears outside the worked-example orientation'
+    )
+    assert re.search(
+        r'\\texttt\{glmmTMB\}.*?\\texttt\{rr\(\)\}', worked, re.I | re.S
+    ), 'Required glmmTMB/rr() methods statement missing'
+    assert re.search(
+        r'\\companionresource.*?\\texttt\{gllvmTMB\}', worked, re.I | re.S
+    ), 'Required companion gllvmTMB statement missing'
+    assert not re.search(
+        r'\\begin\{(?:lstlisting|verbatim|minted)\}', active, re.I
+    ), 'Software code listing remains in manuscript'
+
 def selftest():
     assert private_hits('<a href="../MS/main.pdf">draft</a>')
     assert private_hits('https://www.overleaf.com/project/private-test')
     assert not private_hits('<a href="red-knots.html">Red knots</a>')
-    print('SELFTEST_PASS: private-link positive controls detected')
+    allowed = r'''\section{Worked examples}
+    \texttt{glmmTMB} uses \texttt{rr()}.
+    \companionresource provides \texttt{gllvmTMB}.
+    \subsection{Red knots}'''
+    manuscript_software_scope(allowed)
+    try:
+        manuscript_software_scope(allowed + r'\section{Discussion} glmmTMB')
+    except AssertionError:
+        pass
+    else:
+        raise AssertionError('Software-scope positive control was not rejected')
+    print('SELFTEST_PASS: privacy and software-scope positive controls detected')
 def rows(name):
     with (ROOT/'analysis/results'/name).open() as f:return list(csv.DictReader(f))
 def determinant(a):
@@ -114,7 +149,7 @@ def paper():
     assert pdf.exists() and pdf.stat().st_size>10000,'Missing/empty manuscript PDF'
     t=tex.read_text(); active=t.split(r'\end{document}')[0]
     active='\n'.join(line.split('%')[0] for line in active.splitlines())
-    assert not re.search(r'glmmTMB|gllvmTMB|gllvm2lev|\\begin\{lstlisting\}',active,re.I),'Software teaching remains in manuscript'
+    manuscript_software_scope(active)
     assert r'\boldsymbol{\Psi}_B' in active and r'\boldsymbol{\Psi}_W' in active, 'Required unique-variance notation missing'
     assert re.search(r'future',active,re.I) and re.search(r'simulat',active,re.I),'Future simulation discussion missing'
     assert re.search(r'\\includegraphics(?:\[[^\]]*\])?\{(?:[^}]*\/)?figure(?:\.pdf)?\}',active),'Supplied figure reference missing'

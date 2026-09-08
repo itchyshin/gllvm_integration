@@ -5,6 +5,7 @@
 # 2,000-replicate campaign remains outside this driver invocation.
 
 root <- normalizePath(getwd(), mustWork = TRUE)
+source(file.path(root, "analysis", "fit_provenance.R"))
 source(file.path(root, "analysis", "bootstrap_helpers.R"))
 suppressPackageStartupMessages({ library(glmmTMB); library(jsonlite) })
 
@@ -29,6 +30,14 @@ sha256 <- function(path) {
   sub("\\s+.*$", "", value)
 }
 run_stamp <- function() paste0(format(Sys.time(), "%Y%m%dT%H%M%OS6"), "-", Sys.getpid())
+attempt_columns <- c(
+  "attempt_id", "dataset", "replicate", "seed", "engine", "route", "rng_kind", "generator", "optimizer", "status",
+  "elapsed_seconds", "optimizer_convergence", "convergence_message", "objective", "objective_finite", "max_gradient",
+  "gradient_finite", "hessian_computed", "pd_hessian", "matrix_checks_pass", "accepted", "min_total_variance",
+  "boundary_status", "fresh_B_min_variance", "fresh_W_min_variance", "simulation_B_covariance_match",
+  "simulation_W_covariance_match", "simulation_B_max_standardized_error", "simulation_W_max_standardized_error",
+  "rss_kb_before", "rss_kb_after", "failure_reason", "warnings"
+)
 
 specification <- list(
   red_knots = list(
@@ -44,6 +53,33 @@ specification <- list(
     rank_between = 1L, rank_within = 1L
   )
 )
+
+frozen_file_paths <- function() {
+  c(
+    SPEC.md = file.path(root, "analysis", "SPEC.md"),
+    `21_bootstrap_uncertainty.R` = file.path(root, "analysis", "21_bootstrap_uncertainty.R"),
+    bootstrap_helpers.R = file.path(root, "analysis", "bootstrap_helpers.R"),
+    red_knots_glmmTMB_ml.rds = specification$red_knots$fit_path,
+    dogs_glmmTMB_W_dispersion_BFGS.rds = specification$dogs$fit_path,
+    knot_data.csv = file.path(root, "data", "bird", "knot_data.csv"),
+    dogs.csv = file.path(root, "analysis", "data", "dogs.csv")
+  )
+}
+
+verify_frozen_hashes <- function(recorded, paths = frozen_file_paths()) {
+  recorded <- unlist(recorded, use.names = TRUE)
+  recorded <- stats::setNames(as.character(recorded), names(recorded))
+  if (length(recorded) != length(paths) || !setequal(names(recorded), names(paths))) {
+    stop("Frozen source hash contract has an unexpected file set.", call. = FALSE)
+  }
+  recorded <- recorded[names(paths)]
+  actual <- vapply(paths, sha256, character(1))
+  if (!identical(unname(recorded), unname(actual))) {
+    bad <- names(paths)[recorded != actual]
+    stop("Frozen source hash mismatch: ", paste(bad, collapse = ", "), call. = FALSE)
+  }
+  invisible(actual)
+}
 
 load_reference <- function(dataset) {
   spec <- specification[[dataset]]
@@ -68,7 +104,7 @@ attempt_one <- function(dataset, replicate, seed, reference) {
   t0 <- Sys.time()
   sim <- tryCatch(simulate_explicit_gaussian(reference$fit, reference$mats, reference$spec$traits), error = function(e) e)
   if (inherits(sim, "error")) {
-    return(list(results = list(list(row = data.frame(attempt_id = paste0(base_id, "-simulation"), dataset = dataset, replicate = replicate, seed = seed_label, route = "simulation",
+    return(list(results = list(list(row = data.frame(attempt_id = paste0(base_id, "-simulation"), dataset = dataset, replicate = replicate, seed = seed_label, engine = "glmmTMB", route = "simulation",
       rng_kind = "L'Ecuyer-CMRG", generator = "explicit_gaussian_B_plus_W", optimizer = NA_character_, status = "FAILED",
       elapsed_seconds = as.numeric(difftime(Sys.time(), t0, units = "secs")), optimizer_convergence = NA_integer_, convergence_message = "",
       objective = NA_real_, objective_finite = FALSE, max_gradient = NA_real_, gradient_finite = FALSE, hessian_computed = FALSE,
@@ -77,7 +113,7 @@ attempt_one <- function(dataset, replicate, seed, reference) {
       simulation_B_max_standardized_error = NA_real_, simulation_W_max_standardized_error = NA_real_, rss_kb_before = process_rss_kb(), rss_kb_after = process_rss_kb(),
       failure_reason = conditionMessage(sim), warnings = "", stringsAsFactors = FALSE), targets = NULL, checks = NULL))))
   }
-  fit_route <- function(route, control, start = NULL) {
+  fit_route <- function(route, control, optimizer_label, start = NULL) {
     warnings <- character(); started <- Sys.time(); rss_before <- process_rss_kb()
     call <- list(formula = stats::formula(reference$fit), data = sim$data, family = gaussian(),
       dispformula = stats::formula(reference$fit, component = "disp"), control = control)
@@ -85,8 +121,8 @@ attempt_one <- function(dataset, replicate, seed, reference) {
     fit <- withCallingHandlers(tryCatch(do.call(glmmTMB::glmmTMB, call), error = function(e) e),
       warning = function(w) { warnings <<- c(warnings, conditionMessage(w)); invokeRestart("muffleWarning") })
     elapsed <- as.numeric(difftime(Sys.time(), started, units = "secs")); rss_after <- process_rss_kb(); attempt_id <- paste(base_id, route, sep = "-")
-    if (inherits(fit, "error")) return(list(row = data.frame(attempt_id = attempt_id, dataset = dataset, replicate = replicate, seed = seed_label, route = route,
-      rng_kind = "L'Ecuyer-CMRG", generator = sim$generator, optimizer = specification[[dataset]]$control$optimizer, status = "FAILED", elapsed_seconds = elapsed,
+    if (inherits(fit, "error")) return(list(row = data.frame(attempt_id = attempt_id, dataset = dataset, replicate = replicate, seed = seed_label, engine = "glmmTMB", route = route,
+      rng_kind = "L'Ecuyer-CMRG", generator = sim$generator, optimizer = optimizer_label, status = "FAILED", elapsed_seconds = elapsed,
       optimizer_convergence = NA_integer_, convergence_message = "", objective = NA_real_, objective_finite = FALSE, max_gradient = NA_real_, gradient_finite = FALSE,
       hessian_computed = FALSE, pd_hessian = FALSE, matrix_checks_pass = FALSE, accepted = FALSE, min_total_variance = NA_real_, boundary_status = "fit_error",
       fresh_B_min_variance = sim$b_signal, fresh_W_min_variance = sim$w_signal, simulation_B_covariance_match = sim$b_recovery$match, simulation_W_covariance_match = sim$w_recovery$match,
@@ -100,8 +136,8 @@ attempt_one <- function(dataset, replicate, seed, reference) {
     accepted <- provisional && check_target_ranges(candidate_targets)
     reasons <- c(if (inherits(mats, "error")) conditionMessage(mats), if (!is.null(checks) && !checks$ok) "matrix_validation_failed", if (!identical(health$convergence, 0L)) "optimizer_convergence_nonzero", if (!health$objective_finite) "nonfinite_objective", if (!health$gradient_finite) "nonfinite_gradient", if (health$gradient_finite && health$max_gradient > 0.01) "gradient_gt_0.01", if (provisional && !check_target_ranges(candidate_targets)) "target_range_failed")
     reasons <- reasons[nzchar(reasons)]
-    list(row = data.frame(attempt_id = attempt_id, dataset = dataset, replicate = replicate, seed = seed_label, route = route,
-      rng_kind = "L'Ecuyer-CMRG", generator = sim$generator, optimizer = health$optimizer, status = "FITTED", elapsed_seconds = elapsed,
+    list(row = data.frame(attempt_id = attempt_id, dataset = dataset, replicate = replicate, seed = seed_label, engine = "glmmTMB", route = route,
+      rng_kind = "L'Ecuyer-CMRG", generator = sim$generator, optimizer = optimizer_label, status = "FITTED", elapsed_seconds = elapsed,
       optimizer_convergence = health$convergence, convergence_message = health$convergence_message, objective = health$objective, objective_finite = health$objective_finite,
       max_gradient = health$max_gradient, gradient_finite = health$gradient_finite, hessian_computed = health$hessian_computed, pd_hessian = health$pd_hessian,
       matrix_checks_pass = !is.null(checks) && checks$ok, accepted = accepted, min_total_variance = health$min_total_variance, boundary_status = health$boundary_status,
@@ -110,11 +146,12 @@ attempt_one <- function(dataset, replicate, seed, reference) {
       rss_kb_before = rss_before, rss_kb_after = rss_after, failure_reason = paste(reasons, collapse = " | "), warnings = paste(unique(warnings), collapse = " | "), stringsAsFactors = FALSE),
       fit = fit, mats = if (inherits(mats, "error")) NULL else mats, checks = checks, targets = if (accepted) candidate_targets else NULL)
   }
-  primary <- fit_route("primary", refit_control(dataset)); results <- list(primary)
+  primary_optimizer <- if (identical(dataset, "dogs")) "optim_BFGS" else "nlminb"
+  primary <- fit_route("primary", refit_control(dataset), primary_optimizer); results <- list(primary)
   if (identical(dataset, "red_knots") && !isTRUE(primary$row$accepted) && !is.null(primary$fit)) {
     start <- primary$fit$obj$env$parList(primary$fit$fit$par)
     retry_control <- glmmTMBControl(optimizer = optim, optArgs = list(method = "BFGS"), optCtrl = list(maxit = 5000, reltol = 1e-13))
-    results[[2L]] <- fit_route("retry_BFGS_from_primary", retry_control, start)
+    results[[2L]] <- fit_route("retry_BFGS_from_primary", retry_control, "optim_BFGS", start)
   }
   list(records = lapply(results, `[[`, "row"), results = results)
 }
@@ -174,14 +211,107 @@ verify_run <- function(run_dir) {
   manifest_path <- file.path(run_dir, "manifest.json"); attempts_path <- file.path(run_dir, "attempts.csv"); targets_path <- file.path(run_dir, "targets.csv")
   if (!all(file.exists(c(manifest_path, attempts_path, targets_path)))) stop("Run directory lacks retained bootstrap artifacts.", call. = FALSE)
   manifest <- jsonlite::read_json(manifest_path, simplifyVector = TRUE); attempts <- utils::read.csv(attempts_path, check.names = FALSE); targets <- utils::read.csv(targets_path, check.names = FALSE)
+  if (!identical(as.integer(manifest$schema_version), 4L)) stop("Bootstrap receipt has an unsupported schema version.", call. = FALSE)
+  if (!identical(names(attempts), attempt_columns)) stop("Attempt ledger has an unexpected schema.", call. = FALSE)
+  verify_frozen_hashes(manifest$frozen$files_sha256)
+  if (!"engine" %in% names(attempts) || anyNA(attempts$engine) || any(as.character(attempts$engine) != "glmmTMB")) {
+    stop("Attempt ledger lacks valid glmmTMB engine identity.", call. = FALSE)
+  }
+  objective_finite <- as.logical(attempts$objective_finite)
+  gradient_finite <- as.logical(attempts$gradient_finite)
+  if (anyNA(objective_finite) || anyNA(gradient_finite) ||
+      any(objective_finite != is.finite(attempts$objective)) ||
+      any(gradient_finite != is.finite(attempts$max_gradient))) {
+    stop("Finite-status fields disagree with retained numerical values.", call. = FALSE)
+  }
   expected <- as.integer(manifest$replicates) * length(manifest$datasets)
-  primary <- attempts$route == "primary"; simulation_failure <- attempts$route == "simulation"
-  if (sum(primary) + sum(simulation_failure) != expected || anyDuplicated(attempts$attempt_id) || !all(attempts$rng_kind == "L'Ecuyer-CMRG")) stop("Attempt ledger is incomplete or nondeterministic.", call. = FALSE)
+  if (!is.finite(expected) || expected < 1L || anyDuplicated(attempts$attempt_id) || !all(attempts$rng_kind == "L'Ecuyer-CMRG")) {
+    stop("Attempt ledger is incomplete or nondeterministic.", call. = FALSE)
+  }
+  allowed_routes <- c("primary", "simulation", "retry_BFGS_from_primary")
+  if (any(!as.character(attempts$route) %in% allowed_routes)) {
+    stop("Attempt ledger contains an undeclared refit route.", call. = FALSE)
+  }
+  nominal_key <- paste(attempts$dataset, attempts$replicate)
+  if (length(unique(nominal_key)) != expected) {
+    stop("Attempt ledger does not contain every declared nominal dataset-replicate.", call. = FALSE)
+  }
+  for (key in unique(nominal_key)) {
+    rows <- attempts[nominal_key == key, , drop = FALSE]
+    routes <- as.character(rows$route)
+    if ("simulation" %in% routes) {
+      if (nrow(rows) != 1L || !identical(routes, "simulation")) {
+        stop("A simulation failure cannot be combined with a refit route.", call. = FALSE)
+      }
+      next
+    }
+    primary_row <- which(routes == "primary")
+    retry_row <- which(routes == "retry_BFGS_from_primary")
+    if (length(primary_row) != 1L || length(retry_row) > 1L || nrow(rows) != 1L + length(retry_row)) {
+      stop("Attempt ledger has an invalid primary/retry route pattern.", call. = FALSE)
+    }
+    primary_accepted <- isTRUE(rows$accepted[[primary_row]])
+    primary_fitted <- identical(as.character(rows$status[[primary_row]]), "FITTED")
+    if (length(retry_row)) {
+      if (!identical(as.character(rows$dataset[[retry_row]]), "red_knots") || primary_accepted) {
+        stop("A BFGS retry must follow an ineligible red-knot primary fit.", call. = FALSE)
+      }
+    } else if (identical(as.character(rows$dataset[[primary_row]]), "red_knots") && primary_fitted && !primary_accepted) {
+      stop("An ineligible fitted red-knot primary fit lacks its declared BFGS retry.", call. = FALSE)
+    }
+  }
   seeds <- utils::read.csv(file.path(run_dir, manifest$rng$seed_table), check.names = FALSE)
   expected_seed <- seeds$seed[match(paste(attempts$dataset, attempts$replicate), paste(seeds$dataset, seeds$replicate))]
   if (anyNA(expected_seed) || any(attempts$seed != expected_seed)) stop("Attempt seeds do not match the frozen dataset-replicate table.", call. = FALSE)
-  accepted <- attempts$status == "FITTED" & attempts$optimizer_convergence == 0L & attempts$objective_finite & attempts$gradient_finite & attempts$max_gradient <= 0.01 & attempts$matrix_checks_pass
+  accepted <- attempts$status == "FITTED" & attempts$optimizer_convergence == 0L & objective_finite & gradient_finite & attempts$max_gradient <= 0.01 & attempts$matrix_checks_pass
   if (!identical(as.logical(attempts$accepted), as.logical(accepted))) stop("Stored acceptance does not match recomputed eligibility.", call. = FALSE)
+  observed_counts <- c(
+    attempted_refits = nrow(attempts),
+    completed_refits = sum(attempts$status == "FITTED"),
+    failed_refits = sum(attempts$status != "FITTED"),
+    accepted_refits = sum(accepted)
+  )
+  manifest_counts <- vapply(names(observed_counts), function(name) {
+    value <- suppressWarnings(as.integer(manifest[[name]]))
+    if (length(value) != 1L || is.na(value)) stop("Bootstrap manifest has an invalid ", name, ".", call. = FALSE)
+    value
+  }, integer(1))
+  if (!identical(unname(manifest_counts), unname(as.integer(observed_counts)))) {
+    stop("Bootstrap manifest counts disagree with the retained attempt ledger.", call. = FALSE)
+  }
+  forecast_path <- file.path(run_dir, "full_campaign_forecast.csv")
+  if (!file.exists(forecast_path)) stop("Bootstrap receipt lacks its full-campaign forecast.", call. = FALSE)
+  forecast <- utils::read.csv(forecast_path, check.names = FALSE)
+  forecast_columns <- c("dataset", "nominal_replicates", "measured_raw_refit_seconds",
+    "mean_seconds_per_nominal_replicate", "full_campaign_replicates_per_dataset",
+    "full_campaign_forecast_seconds")
+  if (!identical(names(forecast), forecast_columns) || nrow(forecast) != length(manifest$datasets)) {
+    stop("Bootstrap full-campaign forecast has an unexpected schema.", call. = FALSE)
+  }
+  by_dataset <- aggregate(elapsed_seconds ~ dataset, attempts, sum)
+  nominal <- aggregate(replicate ~ dataset, attempts, function(x) length(unique(x)))
+  by_dataset$nominal_replicates <- nominal$replicate[match(by_dataset$dataset, nominal$dataset)]
+  by_dataset$mean_seconds_per_nominal_replicate <- by_dataset$elapsed_seconds / by_dataset$nominal_replicates
+  expected_forecast <- data.frame(
+    dataset = by_dataset$dataset, nominal_replicates = by_dataset$nominal_replicates,
+    measured_raw_refit_seconds = by_dataset$elapsed_seconds,
+    mean_seconds_per_nominal_replicate = by_dataset$mean_seconds_per_nominal_replicate,
+    full_campaign_replicates_per_dataset = 2000L,
+    full_campaign_forecast_seconds = 2000 * by_dataset$mean_seconds_per_nominal_replicate,
+    stringsAsFactors = FALSE
+  )
+  same_forecast <- identical(as.character(forecast$dataset), as.character(expected_forecast$dataset)) &&
+    identical(as.integer(forecast$nominal_replicates), as.integer(expected_forecast$nominal_replicates)) &&
+    identical(as.integer(forecast$full_campaign_replicates_per_dataset), as.integer(expected_forecast$full_campaign_replicates_per_dataset)) &&
+    isTRUE(all.equal(as.numeric(forecast$measured_raw_refit_seconds), as.numeric(expected_forecast$measured_raw_refit_seconds), tolerance = 1e-8)) &&
+    isTRUE(all.equal(as.numeric(forecast$mean_seconds_per_nominal_replicate), as.numeric(expected_forecast$mean_seconds_per_nominal_replicate), tolerance = 1e-8)) &&
+    isTRUE(all.equal(as.numeric(forecast$full_campaign_forecast_seconds), as.numeric(expected_forecast$full_campaign_forecast_seconds), tolerance = 1e-8))
+  expected_total_forecast <- sum(expected_forecast$full_campaign_forecast_seconds)
+  manifest_total_forecast <- suppressWarnings(as.numeric(manifest$full_campaign_forecast_seconds))
+  if (!same_forecast || length(manifest_total_forecast) != 1L || !is.finite(manifest_total_forecast) ||
+      !isTRUE(all.equal(manifest_total_forecast, expected_total_forecast, tolerance = 1e-8))) {
+    stop("Bootstrap full-campaign forecast disagrees with the retained attempt ledger.", call. = FALSE)
+  }
   accepted_by_dataset <- table(factor(attempts$dataset[accepted], levels = manifest$datasets))
   if (any(accepted_by_dataset < 5L) || any(table(attempts$dataset[accepted], attempts$replicate[accepted]) > 1L) || any(!is.finite(attempts$fresh_B_min_variance)) || any(!is.finite(attempts$fresh_W_min_variance))) stop("Eligibility or accepted-replicate gates failed.", call. = FALSE)
   traits_by_dataset <- vapply(manifest$design$traits, length, integer(1))
@@ -228,13 +358,13 @@ write_csv(data.frame(dataset = by_dataset$dataset, nominal_replicates = by_datas
   measured_raw_refit_seconds = by_dataset$elapsed_seconds, mean_seconds_per_nominal_replicate = by_dataset$mean_seconds_per_nominal_replicate,
   full_campaign_replicates_per_dataset = 2000L, full_campaign_forecast_seconds = 2000 * by_dataset$mean_seconds_per_nominal_replicate,
   stringsAsFactors = FALSE), file.path(run_dir, "full_campaign_forecast.csv"))
-frozen_files <- c(file.path(root, "analysis", c("SPEC.md", "21_bootstrap_uncertainty.R", "bootstrap_helpers.R")), vapply(specification, `[[`, character(1), "fit_path"))
-manifest <- list(schema_version = 3L, mode = sub("^--", "", mode), run_directory = basename(run_dir), generated_at = format(Sys.time(), tz = "UTC", usetz = TRUE),
+frozen_files <- frozen_file_paths()
+manifest <- list(schema_version = 4L, mode = sub("^--", "", mode), run_directory = basename(run_dir), generated_at = format(Sys.time(), tz = "UTC", usetz = TRUE),
   datasets = names(specification), replicates = replicates, attempted_refits = nrow(attempts), completed_refits = sum(attempts$status == "FITTED"), failed_refits = sum(attempts$status != "FITTED"), accepted_refits = sum(attempts$accepted),
   rng = list(kind = "L'Ecuyer-CMRG", master_seed = 20260907L, seed_table = "frozen_dataset_replicate_seeds.csv", seed_table_replicates_per_dataset = 2000L), generator = "explicit Gaussian draws from frozen B/W total covariance; simulate.glmmTMB not used",
-  frozen = list(git_head = system2("git", c("rev-parse", "HEAD"), stdout = TRUE), spec_sha256 = sha256(file.path(root, "analysis", "SPEC.md")),
+  frozen = list(git_head = git_commit_sha(root), spec_sha256 = sha256(file.path(root, "analysis", "SPEC.md")),
     red_knot_data_sha256 = sha256(file.path(root, "data", "bird", "knot_data.csv")), dogs_data_sha256 = sha256(file.path(root, "analysis", "data", "dogs.csv")),
-    files_sha256 = stats::setNames(lapply(frozen_files, sha256), basename(frozen_files)), rank_between = 1L, rank_within = 1L, controls = lapply(specification, function(x) x$control), targets = c("B/W covariance", "B/W correlation", "repeatability", "c2B", "c2W", "B-W correlation contrast")),
+    files_sha256 = as.list(vapply(frozen_files, sha256, character(1))), rank_between = 1L, rank_within = 1L, controls = lapply(specification, function(x) x$control), targets = c("B/W covariance", "B/W correlation", "repeatability", "c2B", "c2W", "B-W correlation contrast")),
   software = list(R = R.version.string, glmmTMB = as.character(utils::packageVersion("glmmTMB"))),
   design = list(traits = lapply(specification, `[[`, "traits"), fixed_effects = list(red_knots = "0 + trait + trait:year + trait:diet", dogs = "0 + trait + trait:year_in_study"), covariance = "rank-one rr() plus declared diagonal; dogs W diagonal is trait-specific dispersion exactly once"),
   assumptions = c("conditional on the frozen observation schedule", "conditional temporal independence across occasions", "B/W covariance is constant across retained occasions and conditions"),

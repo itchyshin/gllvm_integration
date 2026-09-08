@@ -27,7 +27,11 @@ The final Sol rerun-safety review approved the core candidate invalidation and s
 
 ## Post-uncertainty final audit (7 September 2026)
 
-- An Astra/Rose campaign review rechecked frozen response generation, failed-nominal ordering, endpoint stability, resumable checkpoints, unavailable Hessian recording, and exact paired-response provenance. Its post-fix scope found no P1/P2 defect. The regression suite and the verified 20-replicate pilot pass locally; the full campaign remains unexecuted pending authorization.
+- An Astra/Rose campaign review rechecked frozen response generation, failed-nominal ordering, endpoint stability, resumable checkpoints, unavailable Hessian recording, and exact paired-response provenance. Its post-fix scope found no P1/P2 defect. The regression suite and the verified 20-replicate pilot pass locally.
+
+## Campaign outcome, 8 September 2026
+
+The later approved primary campaign completed under its frozen runtime and retained a complete primary aggregate. Its acceptance denominators exceeded the predeclared usable-draw threshold for both examples, but 13 endpoint-stability comparisons did not pass. The campaign outcome is therefore point estimates only. This does not revise the earlier independent-review verdict into an interval claim. The paired `gllvmTMB` refits completed, but their original source-locked aggregator stopped on machine-scale CSV serialisation of a derived difference; no paired campaign concordance receipt is claimed. The repaired absolute-tolerance check has a regression test and is reserved for a future source-locked campaign.
 - An independent manuscript reader found no unsupported point estimate, confidence-interval claim, package teaching in the main narrative, or uppercase-$S$ unique-variance remnant. It corrected two wording issues: occasion-level residual variation is not automatically plasticity, and between-individual latent axes are not automatically syndrome axes.
 - A JAE-format audit confirmed the numbered Summary, guide structure and visual PDF legibility. It recorded submission-stage limits in the private `MS/revision-2026-09-07/SUBMISSION-READINESS.md`: durable data accessions/permissions, author contributions and ethics wording, continuous line numbering, and length still need owner or source confirmation.
 - A rendered visual audit confirmed the rebuilt red-knot and Charr pages use declared covariance structure rather than numerical block heuristics; it found no P1/P2 local-link, alt-text or print-legibility defect in the reviewed pages.
