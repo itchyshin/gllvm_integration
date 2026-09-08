@@ -41,6 +41,12 @@ touching the active direct-to-main lane.
   PDF link labels, named supersession links, short campaign sections, a
   body-level Downloads contents list, and no empty breadcrumb or decorative
   download icon.
+- Reconciled the final independent audits: the supersession record now names
+  the specific invalid and obsolete pilot artifacts rather than inferring their
+  status from directory dates; the public mirror, ZIP and rendered page were
+  regenerated. The closeout audit now records the actual named/anonymised PDF
+  page counts and citations, and the private readiness note labels old pdfTeX
+  logs as historical rather than current diagnostics.
 
 ## 3a. Decisions and Rejected Alternatives
 
@@ -90,6 +96,10 @@ touching the active direct-to-main lane.
   syntax check, no-fit RSS guard regression, capacity self-test, no-network
   partition dry run, structural extraction regression, retained-pilot
   verification, and campaign-framework regression.
+- After the reconciliation, reran `python3 tools/build_companion_bundle.py`,
+  `quarto render tutorial`, `python3 tools/test_public_bundle_policy.py`, and
+  `python3 tools/verify_completion.py --check all`; all passed. Source,
+  public-download and ZIP copies of the supersession record are byte-identical.
 
 ## 6. Tests of the Tests
 
@@ -117,6 +127,7 @@ touching the active direct-to-main lane.
 | Tutorial mobile/status clarity | Resolved locally | The narrow report table wraps and empirical-code labels distinguish retained analysis from site rendering. |
 | Deferred campaign safety | Resolved as framework only | Locked no-fit regressions cover breach, identity change, unreadable accounting and audit-receipt withholding; no campaign has run. |
 | Downloads accessibility | Resolved locally | Descriptive link labels, section hierarchy, no breadcrumb landmark and no unlabelled download icon are present in the rendered pages. |
+| Supersession and closeout records | Resolved locally | Explicit artifact status replaces the ambiguous date rule; current manuscript page/citation evidence and historical-log status are recorded. |
 | Full uncertainty intervals | Deferred by gate | Pilot passes; the approval-gated campaign remains unlaunched. |
 | Current GitHub Pages deployment | Pending merge/deploy | Pages deploys from `main`; this branch must not merge across the active direct-main lane. |
 

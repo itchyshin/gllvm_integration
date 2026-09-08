@@ -2,6 +2,12 @@
 
 Deadline 2026-09-06 20:30 MDT; implementation began 18:09. Final checks start 19:45.
 
+> **Historical scope record.** This approved snapshot specified nine tutorial
+> chapters. Later user steering added the dog lesson and a clearly labelled,
+> single-realisation random-slope teaching lesson; the implemented site
+> therefore has eleven lessons. See `COMPLETION.md` and `tutorial/index.qmd`
+> for the current scope. The original plan remains below unchanged.
+
 Complete existing LaTeX paper in Shinichi voice: numbered summary, ecological rationale, prerequisites, Figure 1 from Desktop, theory, two empirical instructional examples (red knots/dogs), pitfalls and future simulation evaluation. No software teaching in manuscript. All manuscript sources/outputs/private reports stay ignored MS/.
 
 Build nine chapter Quarto local tutorial: start; theory; preparation; red knots paired glmmTMB/gllvmTMB; charr paired; house sparrow censoring/suitability lesson; model complexity; diagnostics/interpretation; reproducibility/reporting. Shared explanations with package tabs, actual retained outputs, accessible plots. No package development. No simulation campaign.
