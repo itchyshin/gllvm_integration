@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""Reject withheld empirical inputs and local machine paths in public outputs.
+"""Reject withheld empirical inputs and local machine paths in public delivery.
 
 Run after rebuilding ``tutorial/downloads/reproduction.zip`` and rendering the
-Quarto site.  The policy is intentionally based on public output paths, rather
-than the local source tree: authorised local inputs may remain available for
-private analysis while the public tutorial explains how readers can obtain
-their own authorised copy.
+Quarto site.  It also reads the Git index, because an excluded Quarto resource
+would still be downloadable from a public repository if it remained tracked.
+Authorised local inputs may remain available for private analysis while the
+public tutorial explains how readers can obtain their own authorised copy.
 """
 
 from __future__ import annotations
 
 import re
+import subprocess
 import sys
 from pathlib import Path
 from zipfile import ZipFile
@@ -183,8 +184,41 @@ def scan_site() -> list[str]:
     return errors
 
 
+def scan_tracked_source() -> list[str]:
+    """Reject withheld material that would be exposed by the Git source tree.
+
+    The local working tree deliberately retains authorised inputs for private
+    reruns.  ``git ls-files`` is therefore the relevant boundary: ignored local
+    files are permitted, whereas tracked files can be browsed or downloaded by
+    repository readers independently of Quarto's resource filters.
+    """
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(ROOT), "ls-files", "-z"],
+            check=True,
+            capture_output=True,
+        )
+    except (OSError, subprocess.CalledProcessError) as exc:
+        return [f"could not inspect Git-tracked source files: {exc}"]
+
+    errors: list[str] = []
+    for raw_name in result.stdout.split(b"\0"):
+        if not raw_name:
+            continue
+        name = raw_name.decode("utf-8", errors="surrogateescape")
+        if is_withheld_name(name):
+            errors.append(f"Git source tree tracks withheld empirical material: {name}")
+    return errors
+
+
 def main() -> None:
-    errors = [*check_signature_detector(), *check_campaign_download_sync(), *scan_bundle(), *scan_site()]
+    errors = [
+        *check_signature_detector(),
+        *check_campaign_download_sync(),
+        *scan_bundle(),
+        *scan_site(),
+        *scan_tracked_source(),
+    ]
     if errors:
         print("PUBLIC_BUNDLE_POLICY_FAIL", file=sys.stderr)
         print("\n".join(f"- {error}" for error in errors), file=sys.stderr)

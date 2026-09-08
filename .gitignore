@@ -70,3 +70,24 @@ R/.DS_Store
 
 # Rebuilt local companion download
 /tutorial/downloads/reproduction.zip
+
+# Empirical input files are retained locally while source terms are checked.
+# The public tutorial distributes code, aggregate outputs, and provenance—not
+# raw responses or duplicated input workbooks.
+/analysis/data/
+/data/
+/tutorial/downloads/data/
+
+# Row-level empirical derivatives and figures that reveal them stay local.
+/analysis/results/marginal_residuals.csv
+/tutorial/downloads/marginal_residuals.csv
+/tutorial/downloads/marginal-qq*
+/tutorial/downloads/marginal-residuals*
+/tutorial/downloads/red-knot-input-preview*
+/tutorial/downloads/charr-input-preview*
+/tutorial/downloads/house-sparrow-latencies*
+/tutorial/figures/marginal-qq*
+/tutorial/figures/marginal-residuals*
+/tutorial/figures/red-knot-input-preview*
+/tutorial/figures/charr-input-preview*
+/tutorial/figures/house-sparrow-latencies*

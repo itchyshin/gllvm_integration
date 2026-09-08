@@ -8,7 +8,7 @@ These files are copies of the retained public analysis artifacts used in the sit
 
 ## Empirical inputs: obtain your own authorised copy
 
-The public tutorial and reproducibility bundle provide code, derived outputs, and figure sources, but deliberately withhold raw empirical input files while their redistribution terms are verified. A file being present in a local analyst checkout is not a public reuse permission. The expected paths, source records, and acquisition steps are listed in the [data-availability note](downloads/DATA-AVAILABILITY.html). Before running a workflow, obtain an authorised copy from the original record or data owner, place it at the stated relative path, and retain its citation and data-use terms.
+The tracked public source tree, tutorial, and reproducibility bundle provide code, derived outputs, and figure sources, but deliberately withhold raw empirical input files while their redistribution terms are verified. A file being present in a local analyst checkout is not a public reuse permission. The expected paths, source records, and acquisition steps are listed in the [data-availability note](downloads/DATA-AVAILABILITY.html). Before running a workflow, obtain an authorised copy from the original record or data owner, place it at the stated relative path, and retain its citation and data-use terms.
 
 ## Available now
 

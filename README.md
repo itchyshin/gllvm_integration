@@ -35,6 +35,6 @@ quarto render tutorial
 quarto preview tutorial
 ```
 
-Read `analysis/SPEC.md` for data definitions, estimation settings and interpretation limits. `analysis/results/acceptance.csv` and `engine_comparison.csv` record the selected fits and their cross-package agreement. The tutorials provide the code, output, diagnostics and interpretation together; rendering the website does not refit models. The public tutorial and its reproducibility bundle deliberately withhold raw empirical inputs while redistribution terms are verified; see `tutorial/downloads/DATA-AVAILABILITY.md` before attempting an empirical rerun.
+Read `analysis/SPEC.md` for data definitions, estimation settings and interpretation limits. `analysis/results/acceptance.csv` and `engine_comparison.csv` record the selected fits and their cross-package agreement. The tutorials provide the code, output, diagnostics and interpretation together; rendering the website does not refit models. The tracked public source tree, tutorial, and reproducibility bundle deliberately withhold raw empirical inputs while redistribution terms are verified; see `tutorial/downloads/DATA-AVAILABILITY.md` before attempting an empirical rerun.
 
 The existing `gllvm2lev/` package and historical scripts are separate from these tutorial workflows. Manuscript sources and PDFs are maintained locally and excluded from Git.

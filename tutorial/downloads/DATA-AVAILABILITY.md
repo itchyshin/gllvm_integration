@@ -6,9 +6,9 @@ This tutorial publishes the scripts, frozen specifications, aggregate result
 tables, and non-row-level figure sources used to explain the analyses. It does
 not distribute the raw empirical input files or empirical row-level residual
 derivatives. Their local presence during development is not evidence that they
-may be redistributed. They are withheld from the public site and the
-reproducibility archive while the relevant source records and reuse terms are
-checked.
+may be redistributed. They are withheld from the tracked public source tree,
+the public site, and the reproducibility archive while the relevant source
+records and reuse terms are checked.
 
 The expected locations below are retained in the code so that a reader who has
 obtained an authorised copy can reproduce the preparation steps. Before doing
@@ -26,8 +26,8 @@ and compare the file structure and row accounting with the public data audits.
 
 1. Obtain the exact source file through an authorised route and preserve its
    citation and any licence or data-use conditions.
-2. Put the file at the expected relative path without changing its columns or
-   identifiers.
+2. Create the parent directory in a clean clone if needed, then put the file
+   at the expected relative path without changing its columns or identifiers.
 3. Run the preparation script and compare its row counts, trait choices, and
    diagnostics with the published result tables.
 4. If the supplied file differs from the one described by this tutorial, treat
