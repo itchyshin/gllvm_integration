@@ -17,7 +17,7 @@ We work through behavioural and physiological measurements from red knots, behav
 
 ::: {.cell}
 **Minimum learning path**  
-Read [Framework](framework.html), [Prepare data](preparation.html), [Red knots](red-knots.html), [Dogs](dogs.html), then [Diagnostics](diagnostics.html), in that order. This is the complete practical route: first name the biological level, then prepare one shared data set, inspect two worked examples, and finally decide what their point estimates can support. You can follow it without fitting a model; run the displayed code only after the interpretation makes sense.
+Read [Framework](framework.html), [Prepare data](preparation.html), [Red knots](red-knots.html), [Dogs](dogs.html), [Uncertainty](uncertainty.html), then [Diagnostics](diagnostics.html), in that order. This is the complete practical route: first name the biological level, then prepare one shared data set, inspect two worked examples, calculate uncertainty for a named target, and finally decide what the results can support. You can follow it without fitting a model; run the displayed code only after the interpretation makes sense.
 :::
 
 ::: {.cell}
@@ -71,12 +71,13 @@ single-realisation teaching illustrations.
 3. [**Prepare data**](preparation.html): set the analysis dataset and comparison plan.
 4. [**Red knots**](red-knots.html): a paired Gaussian lesson.
 5. [**Dogs**](dogs.html): a paired Gaussian lesson with score-specific linear year trends.
-6. [**Diagnostics and uncertainty**](diagnostics.html): decide what a fit can support.
-7. [**Arctic charr**](charr.html): a companion analysis with matched estimates and an explicitly documented composite identity.
-8. [**House sparrows**](house-sparrows.html): censoring, an upper bound of 3600, and suitability before Gaussian convenience.
-9. [**Model complexity**](complexity.html): choose ranks without confusing fit with insight.
-10. [**Report and reproduce**](report-reproduce.html): preserve a result someone else can audit.
-11. [**Final lesson: simulated random slopes**](random-slopes.html): a univariate reaction norm and a multivariate illustration of changing covariance.
+6. [**Uncertainty**](uncertainty.html): choose, calculate, compare, and report a target-specific interval.
+7. [**Diagnostics**](diagnostics.html): decide what a fit can support.
+8. [**Arctic charr**](charr.html): a companion analysis with matched estimates and an explicitly documented composite identity.
+9. [**House sparrows**](house-sparrows.html): censoring, an upper bound of 3600, and suitability before Gaussian convenience.
+10. [**Model complexity**](complexity.html): choose ranks without confusing fit with insight.
+11. [**Report and reproduce**](report-reproduce.html): preserve a result someone else can audit.
+12. [**Final lesson: simulated random slopes**](random-slopes.html): a univariate reaction norm and a multivariate illustration of changing covariance.
 
 ::: {.nav-footer}
 Next: [Framework: what exactly covaries?](framework.html)
