@@ -84,6 +84,7 @@ bootstrap_sources = [
     ROOT / 'analysis/24_glmm_campaign_shard.R',
     ROOT / 'analysis/25_aggregate_glmm_campaign.R',
     ROOT / 'analysis/26_gllvm_paired_concordance.R',
+    ROOT / 'analysis/29_release_interval_tables.R',
     ROOT / 'analysis/campaign_capacity_common.sh',
     ROOT / 'analysis/27_totoro_campaign.sh',
 ]
@@ -127,6 +128,21 @@ timing_target.mkdir(parents=True, exist_ok=True)
 for source in current_timing.iterdir():
     if source.is_file() and source.suffix.lower() in {'.csv', '.json'}:
         copy2(source, timing_target / source.name)
+
+# The completed primary campaign's public surface contains only aggregate
+# interval summaries and endpoint diagnostics, never generated responses or
+# row-level empirical data.  Keep this small evidence ledger synchronized with
+# the tutorial links.
+completed_campaign = ROOT / 'analysis/results/bootstrap/campaign-20260908-r45-deadfix'
+if not completed_campaign.is_dir():
+    raise RuntimeError(f'Missing completed primary bootstrap campaign: {completed_campaign}')
+copy2(completed_campaign / 'endpoint_stability.csv', bootstrap_downloads / 'endpoint_stability.csv')
+interval_source = completed_campaign / 'intervals'
+interval_target = bootstrap_downloads / 'intervals'
+interval_target.mkdir(parents=True, exist_ok=True)
+for source in interval_source.glob('*.csv'):
+    copy2(source, interval_target / source.name)
+copy2(interval_source / 'README.txt', interval_target / 'README.txt')
 for source in (
     ROOT / 'analysis/results/bootstrap/SUPERSEDED.md',
     ROOT / 'analysis/results/bootstrap/MEMORY-OBSERVATION.md',

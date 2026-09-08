@@ -124,7 +124,7 @@ fit_glmm <- glmmTMB::glmmTMB(
 
 ### gllvmTMB
 
-**Recorded fitting specification.** Here `unit` names birds and `unit_obs` names a repeated observation within bird. `latent(..., unique = TRUE)` estimates the shared axis and the trait-specific companion at each level.
+**Recorded fitting specification.** Here `unit` names birds and `unit_obs` names a repeated observation within bird. Ordinary `latent()` defaults to `unique = TRUE`; we write it explicitly because this one term estimates both the shared axis and the trait-specific diagonal companion. The matched `glmmTMB` target requires `rr()` **and** `diag()` at each level. See [the syntax translation in Framework](framework.html#one-covariance-target-two-ways-to-write-it) before changing either formula.
 
 ```r
 fit_gllvm <- gllvmTMB::gllvmTMB(
@@ -175,9 +175,9 @@ engine-specific trait labels for display, and writes the PNG and PDF above.
 ```
 :::
 
-The repeatabilities are 0.71 for body mass, 0.15 for gizzard mass, 0.16 for BMR, and 0.41 for exploration. These are point estimates. The retained conditional bootstrap campaign did not meet its predeclared endpoint-stability gate, so it supplied no interval estimates for this demonstration. Any later interval would remain conditional on the Gaussian response model, frozen rows, trait set, fixed-effect design, rank-one-plus-diagonal B/W structure, and retained-refit rule.
+The retained parametric bootstrap gives conditional 95% percentile intervals for repeatability: body mass 0.71 (0.61--0.78), gizzard mass 0.15 (0.07--0.25), BMR 0.16 (0.07--0.25), and exploration 0.41 (0.28--0.51). It also gives intervals for every displayed B and W correlation and for their paired B-minus-W contrasts; download the [correlation ledger](downloads/bootstrap/intervals/red_knots_correlation_intervals.csv) and [trait-summary ledger](downloads/bootstrap/intervals/red_knots_trait_intervals.csv). These are conditional on the Gaussian response model, frozen rows, trait set, fixed-effect design, rank-one-plus-diagonal B/W structure, and retained-refit rule.
 
-The corresponding among-bird communalities are approximately 1.00 for body mass, 0.58 for gizzard mass, 0.29 for BMR, and 0.005 for exploration; within-period communalities are 0.15, 0.08, 0.04, and 0.10. The value near one for body mass is also where the near-zero unique-variance warning matters most. Treat these as a description of this rank-one representation, not a trait property that would persist under another rank or trait set.
+The corresponding among-bird communalities are approximately 1.00 for body mass, 0.58 for gizzard mass, 0.29 for BMR, and 0.005 for exploration; within-period communalities are 0.15, 0.08, 0.04, and 0.10. The value near one for body mass is also where the near-zero unique-variance warning matters most. Two within-period communality endpoints (gizzard mass and exploration) changed more than the predeclared Monte Carlo stability tolerance when the final retained draws were added. Their full percentile intervals are retained in the ledger but are marked `stable = FALSE` and should not carry a decisive interpretation. Treat all communalities as a description of this rank-one representation, not a trait property that would persist under another rank or trait set.
 
 ![Red-knot point repeatability and among-bird communality from the accepted gllvmTMB fit. Body mass has high repeatability and an almost entirely shared among-bird component; exploration has moderate repeatability but almost no rank-one among-bird shared component.](figures/red-knot-repeatability-communality.png){#fig-red-knot-variance-shares fig-alt="Grouped bars compare point repeatability with among-bird communality for body mass, gizzard mass, basal metabolic rate, and exploration. Body mass has values about 0.71 and 1.00; gizzard mass 0.15 and 0.58; basal metabolic rate 0.16 and 0.29; exploration 0.41 and near zero."}
 
@@ -203,9 +203,13 @@ should not silently exchange the shared and trait-specific components.
 At the between-individual level, the declared `rr()` block is
 \(\boldsymbol{\Lambda}_B\boldsymbol{\Lambda}_B^\mathsf{T}\), the declared
 `diag()` block is \(\boldsymbol{\Psi}_B\), and their sum is
-\(\boldsymbol{\Sigma}_B\). The same construction gives
-\(\boldsymbol{\Sigma}_W=\boldsymbol{\Lambda}_W\boldsymbol{\Lambda}_W^\mathsf{T}
-+\boldsymbol{\Psi}_W\) at the within-individual level. The code fixes the trait order, requires exactly one block of
+\(\boldsymbol{\Sigma}_B\). At the within-individual level, the same construction is
+
+$$
+\boldsymbol{\Sigma}_W=\boldsymbol{\Lambda}_W\boldsymbol{\Lambda}_W^\mathsf{T}+\boldsymbol{\Psi}_W.
+$$
+
+The code fixes the trait order, requires exactly one block of
 each declared type, and checks the resulting matrices before deriving
 correlations, repeatability, and communality. The dogs lesson uses a separate
 extractor because its declared W-level diagonal comes from a trait-specific

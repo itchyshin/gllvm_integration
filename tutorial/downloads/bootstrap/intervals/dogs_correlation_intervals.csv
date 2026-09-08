@@ -1,0 +1,13 @@
+"tier","trait_row","trait_col","lower_95","median","upper_95","stable"
+"B","score_attachment_attention_seeking","score_chasing",0.0414206188529207,0.19417412577735,0.385877625762433,TRUE
+"B","score_attachment_attention_seeking","score_excitability",0.247602434013489,0.439619321600238,0.600761734545482,TRUE
+"B","score_attachment_attention_seeking","score_trainability",-0.176243717098749,0.0346531472597294,0.245979794064636,TRUE
+"B","score_chasing","score_excitability",0.0423757394990893,0.237535376208375,0.434659912423802,TRUE
+"B","score_chasing","score_trainability",-0.0820425811041727,0.0165271473947365,0.125734703838916,TRUE
+"B","score_excitability","score_trainability",-0.174251531900372,0.0430079524759452,0.272011886633011,TRUE
+"W","score_attachment_attention_seeking","score_chasing",0.0448179444507188,0.106587720679226,0.17008634165304,TRUE
+"W","score_attachment_attention_seeking","score_excitability",0.063767655122032,0.129568515584835,0.193174058260408,TRUE
+"W","score_attachment_attention_seeking","score_trainability",-0.115623009961841,-0.0588437132833604,-0.0152261876453803,TRUE
+"W","score_chasing","score_excitability",0.0641812751411659,0.1298265636504,0.194178079161387,TRUE
+"W","score_chasing","score_trainability",-0.113628427113494,-0.0581513181212016,-0.0164032966736027,TRUE
+"W","score_excitability","score_trainability",-0.133383307901635,-0.0713685133509356,-0.0195510804454193,TRUE
