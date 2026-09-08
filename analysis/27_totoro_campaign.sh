@@ -28,6 +28,7 @@ fi
 readonly SCRIPT_ROOT="$script_root"
 readonly TOTORO_HOST="${CAMPAIGN_TOTORO_HOST:-totoro}"
 readonly TOTORO_SOCKET="${CAMPAIGN_TOTORO_SOCKET:-}"
+readonly TOTORO_R_LIBS="${CAMPAIGN_TOTORO_R_LIBS:-}"
 readonly TOTORO_CORE_CAP=150
 readonly PRIMARY_WORKERS=32
 readonly PAIRED_WORKERS=12
@@ -168,6 +169,10 @@ if (( capacity_check )) && [[ -n "$campaign_id" ]]; then
   printf '%s\n' 'A read-only capacity check does not accept --campaign-id.' >&2
   exit 2
 fi
+if [[ -n "$TOTORO_R_LIBS" && ( "$TOTORO_R_LIBS" != /* || "$TOTORO_R_LIBS" == *"'"* || "$TOTORO_R_LIBS" == *$'\n'* ) ]]; then
+  printf '%s\n' 'Refusing remote action: CAMPAIGN_TOTORO_R_LIBS must be a quote-free absolute path.' >&2
+  exit 2
+fi
 
 # Validate the local reviewed executor files before attaching to Totoro. The
 # remote block repeats this check before it creates an output directory or
@@ -178,15 +183,16 @@ check_reusable_socket
 
 mode="capacity"
 if (( launch )); then mode="launch"; fi
-printf -v remote_command 'bash -s -- %q %q %q' "$remote_root" "$campaign_id" "$mode"
+printf -v remote_command 'bash -s -- %q %q %q %q' "$remote_root" "$campaign_id" "$mode" "$TOTORO_R_LIBS"
 ssh "${SSH_REUSE[@]}" "$TOTORO_HOST" "$remote_command" <<'REMOTE'
 set -euo pipefail
-root="$1"; campaign="$2"; mode="$3"
+root="$1"; campaign="$2"; mode="$3"; r_libs="$4"
 readonly TOTORO_CORE_CAP=150
 readonly PRIMARY_WORKERS=32
 readonly PAIRED_WORKERS=12
 readonly PRIMARY_MEMORY_GIB=40
 readonly SYSTEM_MEMORY_RESERVE_GIB=8
+if [[ -n "$r_libs" ]]; then export R_LIBS="$r_libs"; fi
 cd "$root"
 
 # Check source and runtime before any campaign directory or worker exists.

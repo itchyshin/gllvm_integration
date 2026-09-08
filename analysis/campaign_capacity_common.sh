@@ -129,7 +129,7 @@ campaign_capacity_gate() {
   (( nproc >= workers + 4 )) || { printf '%s\n' 'CAPACITY_WITHHELD: machine has insufficient physical cores after reserve.' >&2; return 75; }
   (( account_cpu_equiv + workers <= TOTORO_CORE_CAP )) || { printf '%s\n' 'CAPACITY_WITHHELD: account CPU use plus this campaign would exceed the 150-core cap.' >&2; return 75; }
   (( mem_available_kib >= required_memory_kib )) || { printf '%s\n' 'CAPACITY_WITHHELD: available memory is below the campaign allocation plus reserve.' >&2; return 75; }
-  awk -v load="$load1" -v workers="$workers" -v n="$nproc" 'BEGIN { exit !((load + workers) <= (n - 4)) }' || {
+  awk -v system_load="$load1" -v workers="$workers" -v n="$nproc" 'BEGIN { exit !((system_load + workers) <= (n - 4)) }' || {
     printf '%s\n' 'CAPACITY_WITHHELD: one-minute system load leaves insufficient CPU headroom.' >&2; return 75;
   }
   printf 'CAMPAIGN_CAPACITY_PASS phase=%s nproc=%s load1=%s mem_available_kib=%s account_cpu_equiv_1s=%s requested_workers=%s core_cap=%s primary_memory_gib=%s reserve_memory_gib=%s\n' \

@@ -7,7 +7,7 @@
 campaign_root <- function() normalizePath(getwd(), mustWork = TRUE)
 
 campaign_pilot_dir <- function(root = campaign_root()) {
-  file.path(root, "analysis", "results", "bootstrap", "pilot-20260908T063457.648164-46370")
+  file.path(root, "analysis", "results", "bootstrap", "pilot-20260908T075441.734589-3910176")
 }
 
 campaign_sha256 <- function(path) {
