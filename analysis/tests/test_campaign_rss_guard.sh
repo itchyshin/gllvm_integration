@@ -211,7 +211,7 @@ grep -Fq 'declare -a worker_pids=() worker_labels=() worker_identities=() primar
 grep -Fq 'campaign_rss_guard_terminate_workers "${worker_identities[@]:-}"' "$root/analysis/27_totoro_campaign.sh"
 grep -Fq 'campaign_rss_guard_terminate_workers "$rss_guard_identity"' "$root/analysis/27_totoro_campaign.sh"
 grep -Fq 'primary phase was withheld; workers were reaped' "$root/analysis/27_totoro_campaign.sh"
-if rg -n 'kill -0 "\$pid"|kill "\$rss_guard_pid"' "$root/analysis/27_totoro_campaign.sh" >/dev/null; then
+if grep -En 'kill -0 "\$pid"|kill "\$rss_guard_pid"' "$root/analysis/27_totoro_campaign.sh" >/dev/null; then
   printf '%s\n' 'Launcher cleanup still signals a stored PID without identity revalidation.' >&2
   exit 1
 fi
