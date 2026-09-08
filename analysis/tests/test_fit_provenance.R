@@ -4,6 +4,15 @@
 root <- normalizePath(getwd(), mustWork = TRUE)
 source(file.path(root, "analysis", "fit_provenance.R"))
 
+# A provenance receipt must contain a verified commit SHA.  The old bootstrap
+# driver accepted git's literal error token ("HEAD") when the staged directory
+# was not a checkout, making a failed revision lookup appear valid.
+stopifnot(grepl("^[0-9a-f]{40}$", git_commit_sha(root)))
+fake_git <- tempfile("git-head-token-")
+writeLines(c("#!/bin/sh", "printf 'HEAD\\n'", "exit 128"), fake_git)
+Sys.chmod(fake_git, mode = "0755")
+stopifnot(inherits(try(git_commit_sha(root, git_bin = fake_git), silent = TRUE), "try-error"))
+
 scratch <- tempfile("fit-provenance-")
 dir.create(scratch)
 on.exit(unlink(scratch, recursive = TRUE, force = TRUE), add = TRUE)

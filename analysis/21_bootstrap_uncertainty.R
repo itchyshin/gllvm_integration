@@ -5,6 +5,7 @@
 # 2,000-replicate campaign remains outside this driver invocation.
 
 root <- normalizePath(getwd(), mustWork = TRUE)
+source(file.path(root, "analysis", "fit_provenance.R"))
 source(file.path(root, "analysis", "bootstrap_helpers.R"))
 suppressPackageStartupMessages({ library(glmmTMB); library(jsonlite) })
 
@@ -361,7 +362,7 @@ frozen_files <- frozen_file_paths()
 manifest <- list(schema_version = 4L, mode = sub("^--", "", mode), run_directory = basename(run_dir), generated_at = format(Sys.time(), tz = "UTC", usetz = TRUE),
   datasets = names(specification), replicates = replicates, attempted_refits = nrow(attempts), completed_refits = sum(attempts$status == "FITTED"), failed_refits = sum(attempts$status != "FITTED"), accepted_refits = sum(attempts$accepted),
   rng = list(kind = "L'Ecuyer-CMRG", master_seed = 20260907L, seed_table = "frozen_dataset_replicate_seeds.csv", seed_table_replicates_per_dataset = 2000L), generator = "explicit Gaussian draws from frozen B/W total covariance; simulate.glmmTMB not used",
-  frozen = list(git_head = system2("git", c("rev-parse", "HEAD"), stdout = TRUE), spec_sha256 = sha256(file.path(root, "analysis", "SPEC.md")),
+  frozen = list(git_head = git_commit_sha(root), spec_sha256 = sha256(file.path(root, "analysis", "SPEC.md")),
     red_knot_data_sha256 = sha256(file.path(root, "data", "bird", "knot_data.csv")), dogs_data_sha256 = sha256(file.path(root, "analysis", "data", "dogs.csv")),
     files_sha256 = as.list(vapply(frozen_files, sha256, character(1))), rank_between = 1L, rank_within = 1L, controls = lapply(specification, function(x) x$control), targets = c("B/W covariance", "B/W correlation", "repeatability", "c2B", "c2W", "B-W correlation contrast")),
   software = list(R = R.version.string, glmmTMB = as.character(utils::packageVersion("glmmTMB"))),

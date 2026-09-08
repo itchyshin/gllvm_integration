@@ -3,6 +3,22 @@
 
 `%||%` <- function(x, y) if (is.null(x)) y else x
 
+git_commit_sha <- function(root, git_bin = Sys.which("git")) {
+  root <- normalizePath(root, mustWork = TRUE)
+  if (!is.character(git_bin) || length(git_bin) != 1L || !nzchar(git_bin)) {
+    stop("Git is required to record an exact commit SHA.", call. = FALSE)
+  }
+  output <- suppressWarnings(system2(git_bin,
+    c("-C", shQuote(root), "rev-parse", "--verify", "HEAD^{commit}"),
+    stdout = TRUE, stderr = FALSE
+  ))
+  status <- attr(output, "status")
+  if (!is.null(status) || length(output) != 1L || !grepl("^[0-9a-f]{40}$", output)) {
+    stop("Could not record a verified Git commit SHA for ", root, ".", call. = FALSE)
+  }
+  output
+}
+
 candidate_run_id <- function() {
   paste0(format(Sys.time(), "%Y%m%dT%H%M%OS6"), "-", Sys.getpid())
 }
