@@ -209,5 +209,5 @@ Write the result in this order: (i) the level, (ii) the trait pair or covariance
 Keep the fit-attempt table, acceptance table, covariance table, and the session information together. A failed fit is part of the record: it says where the current representation ceased to be numerically trustworthy.
 
 ::: {.nav-footer}
-Next: [Report and reproduce: save enough information for a reader to audit the claim.](report-reproduce.html)
+Next: [Uncertainty: choose a target, then choose an interval.](uncertainty.html)
 :::

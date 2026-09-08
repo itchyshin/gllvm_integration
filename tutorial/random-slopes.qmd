@@ -76,6 +76,24 @@ correlation is -0.45.  `glmmTMB` 1.1.14 fit the first model in less than one sec
 The retained point estimate is -0.338; one realised sample does not need to
 equal its generating value.
 
+Start with this model. `temp_c` is centred at the reference temperature,
+`value` is the simulated behavioural response, and the term after the plus
+sign gives every individual both its own intercept and its own temperature
+slope. The covariance between those two individual deviations is the quantity
+that makes the reaction norms jointly different in height and direction.
+
+```r
+#| eval: false
+fit_univariate <- glmmTMB::glmmTMB(
+  value ~ temp_c + (1 + temp_c | individual),
+  family = gaussian(),
+  data = reaction_data
+)
+```
+
+This is a teaching model for one response. The full script below creates the
+simulated `reaction_data`, fits this model, checks it, and writes the figures.
+
 ![Twelve individuals' observed points and fitted reaction norms, one individual per panel. The dashed vertical lines mark the reference temperature.](figures/extensions/univariate-reaction-norms.png){fig-alt="Twelve labelled panels each show one simulated individual: blue observation points and an orange fitted reaction-norm line. The fitted slopes differ between animals; a dashed vertical line marks the reference temperature in every panel."}
 
 ::: {.figure-tools}
@@ -135,6 +153,28 @@ covariance; rank one is planted in this demonstration, not selected from the
 data. The diagonal unique-variance block assumes zero trait-specific intercept–slope covariance at the declared reference. Recentring generally creates such covariance; fitting the same diagonal restriction at a different reference therefore changes the model. Choose and report the reference before fitting. The stored fit passed its optimizer, gradient (0.00036), Hessian, and
 boundary checks.  Its two-second runtime is a local teaching fit, not a
 benchmark.
+
+The matching multivariate model stays in long format. The first `latent()`
+term gives each individual trait-specific intercept and temperature-slope
+coefficients with a rank-one shared component and unique variances. The second
+term represents covariance among measurements in the same recorded session.
+
+```r
+#| eval: false
+latent <- gllvmTMB::latent
+fit_multivariate <- gllvmTMB::gllvmTMB(
+  value ~ 0 + trait + (0 + trait):temp_c +
+    latent(0 + trait + (0 + trait):temp_c | individual,
+           d = 1, unique = TRUE) +
+    latent(0 + trait | session_id, d = 1, unique = TRUE),
+  data = reaction_long, trait = "trait",
+  unit = "individual", unit_obs = "session_id", family = gaussian()
+)
+```
+
+The complete script below generates `reaction_long`, records the fit-health
+checks, and reconstructs the temperature-specific covariance targets. It is a
+one-realisation teaching example, not a model-selection or sample-size study.
 
 ![Fitted pointwise repeatability for simulated boldness, exploration, and activity.](figures/extensions/multivariate-repeatability.png){fig-alt="Line chart of pointwise repeatability against temperature relative to the reference. Solid green activity and dotted blue boldness both increase, from about 0.52 and 0.59 to about 0.87. Dashed orange exploration decreases, from about 0.89 to 0.57. A grey dashed vertical line marks the reference temperature at zero; all three curves are near 0.8 there."}
 

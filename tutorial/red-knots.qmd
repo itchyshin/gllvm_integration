@@ -329,5 +329,5 @@ cov_gllvm$W$total; cov_gllvm$W$shared; cov_gllvm$W$unique
 [Download the red-knot covariance, correlation, repeatability, and figure files.](downloads.html)
 
 ::: {.nav-footer}
-Next: [Dogs: carry the paired covariance plan into a nine-year record.](dogs.html)
+Next: [Diagnostics: decide what this fitted example can support.](diagnostics.html) · Optional second example: [Dogs](dogs.html).
 :::
