@@ -125,6 +125,29 @@ awk -F '\t' 'NR == 2 { exit !($2 == "primary" && $6 == "WITHHELD" && $7 == "unre
   exit 1
 }
 
+# A normal worker completion can occur after a prior /proc check. Once its
+# directory is gone, RSS sampling must classify that state as completion rather
+# than an unreadable accounting record. The full loop records COMPLETE when no
+# tracked worker remains.
+make_worker 707 1 7007
+completed_identity="$(campaign_rss_guard_capture_identity 707)"
+rm -rf -- "$CAMPAIGN_PROC_ROOT/707"
+set +e
+campaign_rss_guard_status_file_available "$CAMPAIGN_PROC_ROOT/707"
+completed_status=$?
+set -e
+[[ "$completed_status" -eq 1 ]] || {
+  printf '%s\n' 'A disappeared worker status file was not classified as normal completion.' >&2
+  exit 1
+}
+completed_receipt="$tmpdir/completed-rss-guard.tsv"
+campaign_rss_guard_init_receipt "$completed_receipt"
+campaign_rss_guard_loop primary "$completed_receipt" 1 "$completed_identity"
+awk -F '\t' 'NR == 2 { exit !($2 == "primary" && $3 == 0 && $4 == 0 && $6 == "COMPLETE" && $7 == "no_live_workers") } END { if (NR < 2) exit 1 }' "$completed_receipt" || {
+  printf '%s\n' 'A normally completed worker was not recorded as complete RSS monitoring.' >&2
+  exit 1
+}
+
 # A PID whose start-time no longer matches is likewise withheld without any
 # signal; it could now identify an unrelated process.
 make_worker 705 1 7005

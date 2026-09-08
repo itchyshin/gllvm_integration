@@ -222,18 +222,33 @@ campaign_rss_guard_proc_start_time() {
   printf '%s\n' "${fields[19]}"
 }
 
+campaign_rss_guard_status_file_available() {
+  local proc="$1"
+  [[ -r "$proc/status" ]] && return 0
+  # A worker can finish after its /proc directory was observed but before its
+  # status file was read. That is normal completion. A live process with an
+  # unreadable status file remains unsafe accounting.
+  [[ -d "$proc" ]] || return 1
+  return 75
+}
+
 campaign_rss_guard_proc_rss_kib() {
-  local pid="$1" proc_root="${CAMPAIGN_PROC_ROOT:-/proc}" proc status_line rss_kib=""
+  local pid="$1" proc_root="${CAMPAIGN_PROC_ROOT:-/proc}" proc status_line rss_kib="" status
   [[ "$pid" =~ ^[1-9][0-9]*$ ]] || {
     printf '%s\n' 'RSS_GUARD_WITHHELD: worker PID was malformed.' >&2
     return 75
   }
   proc="$proc_root/$pid"
   [[ -d "$proc" ]] || return 1
-  [[ -r "$proc/status" ]] || {
+  if campaign_rss_guard_status_file_available "$proc"; then
+    :
+  else
+    status=$?
+    (( status == 1 )) && return 1
+    [[ -d "$proc" ]] || return 1
     printf '%s\n' 'RSS_GUARD_WITHHELD: worker status record was unreadable.' >&2
     return 75
-  }
+  fi
   while IFS= read -r status_line; do
     if [[ "$status_line" =~ ^VmRSS:[[:space:]]+([0-9]+)[[:space:]]+kB$ ]]; then
       rss_kib="${BASH_REMATCH[1]}"
