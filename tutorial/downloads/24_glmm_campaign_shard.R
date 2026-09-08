@@ -43,7 +43,7 @@ if (!file.exists(paths$checkpoint) && any(file.exists(receipt_paths))) {
   stop("Found uncommitted shard receipts without checkpoint.rds; refuse an ambiguous resume.", call. = FALSE)
 }
 state <- if (file.exists(paths$checkpoint)) readRDS(paths$checkpoint) else list(
-  attempts = data.frame(), targets = campaign_empty_targets(), checks = campaign_empty_matrix_checks(),
+  attempts = campaign_empty_glmm_attempts(), targets = campaign_empty_targets(), checks = campaign_empty_matrix_checks(),
   status = data.frame(dataset = character(), replicate = integer(), seed = character(), completed = logical(), accepted = logical(), selected_attempt_id = character(), stringsAsFactors = FALSE),
   simulator_receipts = campaign_empty_simulator_receipts(), seed_slice = seed_slice, runtime = runtime, source_lock = source_lock
 )
@@ -56,6 +56,7 @@ if (!identical(state$runtime, runtime)) {
 if (is.null(state$source_lock)) stop("Checkpoint source-lock receipt is missing.", call. = FALSE)
 campaign_validate_source_lock(source_lock, state$source_lock)
 attempts <- state$attempts; targets <- state$targets; checks <- state$checks; status <- state$status; simulator_receipts <- state$simulator_receipts
+campaign_validate_glmm_attempt_ledger(attempts)
 if (nrow(status) && (anyDuplicated(status[c("dataset", "replicate")]) || any(status$dataset != dataset) || any(status$replicate < start | status$replicate > end))) {
   stop("Existing nominal status is inconsistent with this shard.", call. = FALSE)
 }
@@ -85,9 +86,10 @@ for (replicate in seq.int(start, end)) {
   selected <- ""; accepted <- FALSE
   if (inherits(sim, "error")) {
     simulator_receipts <- rbind(simulator_receipts, campaign_failed_simulator_receipt(dataset, replicate, seed, conditionMessage(sim)))
-    bad <- data.frame(attempt_id = campaign_attempt_id(dataset, replicate, "simulation"), dataset = dataset, replicate = replicate, route = "simulation",
-      elapsed_seconds = 0, warnings = "", status = "FAILED", optimizer_convergence = NA_integer_, objective = NA_real_, max_gradient = NA_real_,
-      hessian_computed = FALSE, pd_hessian = FALSE, matrix_checks_pass = FALSE, accepted = FALSE, failure_reason = conditionMessage(sim), seed = seed, stringsAsFactors = FALSE)
+    bad <- campaign_glmm_attempt_row(
+      attempt_id = campaign_attempt_id(dataset, replicate, "simulation"), dataset = dataset, replicate = replicate,
+      route = "simulation", failure_reason = conditionMessage(sim), seed = seed
+    )
     attempts <- rbind(attempts, bad)
   } else {
     simulator_receipts <- rbind(simulator_receipts, campaign_simulator_receipt(sim, dataset, replicate, seed))

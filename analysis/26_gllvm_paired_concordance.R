@@ -34,6 +34,51 @@ empty_pair_status <- function() data.frame(
   response_digest_matches_glmm = logical(), paired_status = character(), stringsAsFactors = FALSE
 )
 
+campaign_empty_gllvm_attempts <- function() data.frame(
+  attempt_id = character(), dataset = character(), replicate = integer(), seed = character(), engine = character(), route = character(),
+  elapsed_seconds = numeric(), warnings = character(), status = character(), optimizer_convergence = integer(),
+  optimizer_converged = logical(), converged = logical(), objective = numeric(), objective_finite = logical(),
+  max_gradient = numeric(), gradient_finite = logical(), sdreport_ok = logical(), hessian_computed = logical(),
+  pd_hessian = logical(), hessian_status = character(), boundary_status = character(), matrix_checks_pass = logical(),
+  accepted = logical(), failure_reason = character(), stringsAsFactors = FALSE
+)
+
+campaign_gllvm_attempt_row <- function(
+  attempt_id, dataset, replicate, seed, route, elapsed_seconds = 0, warnings = "", status = "FAILED",
+  optimizer_convergence = NA_integer_, optimizer_converged = FALSE, converged = FALSE,
+  objective = NA_real_, objective_finite = is.finite(objective), max_gradient = NA_real_, gradient_finite = is.finite(max_gradient),
+  sdreport_ok = NA, hessian_computed = FALSE, pd_hessian = NA, hessian_status = "not_reported",
+  boundary_status = "not_evaluated", matrix_checks_pass = FALSE, accepted = FALSE, failure_reason = "", engine = "gllvmTMB"
+) data.frame(
+  attempt_id = attempt_id, dataset = dataset, replicate = as.integer(replicate), seed = as.character(seed), engine = engine, route = route,
+  elapsed_seconds = elapsed_seconds, warnings = warnings, status = status, optimizer_convergence = as.integer(optimizer_convergence),
+  optimizer_converged = optimizer_converged, converged = converged, objective = objective, objective_finite = objective_finite,
+  max_gradient = max_gradient, gradient_finite = gradient_finite, sdreport_ok = sdreport_ok, hessian_computed = hessian_computed,
+  pd_hessian = pd_hessian, hessian_status = hessian_status, boundary_status = boundary_status,
+  matrix_checks_pass = matrix_checks_pass, accepted = accepted, failure_reason = failure_reason, stringsAsFactors = FALSE
+)
+
+campaign_validate_gllvm_attempt_ledger <- function(attempts) {
+  required <- names(campaign_empty_gllvm_attempts())
+  if (!identical(names(attempts), required)) stop("gllvmTMB attempt ledger has an unexpected schema.", call. = FALSE)
+  if (!nrow(attempts)) return(invisible(attempts))
+  campaign_validate_unique_attempt_ids(attempts)
+  if (any(!attempts$engine %in% "gllvmTMB") || anyNA(attempts$objective_finite) || anyNA(attempts$gradient_finite) ||
+      anyNA(attempts$boundary_status) || any(!nzchar(attempts$boundary_status))) {
+    stop("gllvmTMB attempt ledger lacks engine, finite-status, or boundary evidence.", call. = FALSE)
+  }
+  if (any(as.logical(attempts$objective_finite) != is.finite(attempts$objective)) ||
+      any(as.logical(attempts$gradient_finite) != is.finite(attempts$max_gradient))) {
+    stop("gllvmTMB recorded finite-status fields disagree with retained numerical values.", call. = FALSE)
+  }
+  permitted_boundary <- c("none", "near_zero_unique_component", "not_evaluated")
+  if (any(!attempts$boundary_status %in% permitted_boundary) ||
+      any(attempts$status != "FITTED" & attempts$boundary_status != "not_evaluated")) {
+    stop("gllvmTMB attempt ledger has an invalid boundary status.", call. = FALSE)
+  }
+  invisible(attempts)
+}
+
 # `fit_health$pd_hessian` is NA when no sdreport/Hessian result is available.
 # Keep the raw health evidence rather than turning that missing result into a
 # failed or, worse, a passed Hessian check.
@@ -72,6 +117,13 @@ campaign_gllvm_health_receipt <- function(health) {
     pd_hessian = if (hessian_computed) raw_pd_hessian else NA,
     hessian_status = if (hessian_computed) "computed" else if (identical(sdreport_ok, FALSE)) "sdreport_failed_or_unavailable" else "not_reported"
   )
+}
+
+campaign_gllvm_boundary_status <- function(checks) {
+  if (is.null(checks)) return("not_evaluated")
+  near_zero <- as.logical(checks$rows$near_zero_unique_component)
+  if (anyNA(near_zero)) return("not_evaluated")
+  if (any(near_zero)) "near_zero_unique_component" else "none"
 }
 
 read_paired_glmm_sources <- function(target_path, simulator_path, provenance_path, frozen, dataset, start, end) {
@@ -116,10 +168,9 @@ gllvm_campaign_fit <- function(dataset, replicate, sim, reference, seed) {
   elapsed <- as.numeric(difftime(Sys.time(), started, units = "secs"))
   common <- list(attempt_id = id, dataset = dataset, replicate = replicate, seed = seed, route = "gllvm_primary", elapsed_seconds = elapsed,
     warnings = paste(unique(warnings), collapse = " | "))
-  if (inherits(fit, "error")) return(list(row = data.frame(common, status = "FAILED", optimizer_convergence = NA_integer_, optimizer_converged = FALSE,
-    converged = FALSE, objective = NA_real_, objective_finite = FALSE, max_gradient = NA_real_, gradient_finite = FALSE,
-    sdreport_ok = NA, hessian_computed = FALSE, pd_hessian = NA, hessian_status = "not_reported", matrix_checks_pass = FALSE,
-    accepted = FALSE, failure_reason = conditionMessage(fit), stringsAsFactors = FALSE), targets = NULL, checks = NULL))
+  if (inherits(fit, "error")) return(list(row = do.call(campaign_gllvm_attempt_row, c(common, list(
+    status = "FAILED", failure_reason = conditionMessage(fit)
+  ))), targets = NULL, checks = NULL))
   mats <- tryCatch(gllvm_mats_campaign(fit, reference$spec$traits), error = function(e) e)
   checks <- if (inherits(mats, "error")) NULL else matrix_validation(mats, declared_rank = 1L)
   health <- campaign_gllvm_health_receipt(fit$fit_health)
@@ -132,12 +183,15 @@ gllvm_campaign_fit <- function(dataset, replicate, sim, reference, seed) {
     if (!health$objective_finite) "nonfinite_objective", if (!health$gradient_finite) "nonfinite_gradient",
     if (health$gradient_finite && health$max_gradient > 0.01) "gradient_gt_0.01",
     if (!is.null(targets) && !campaign_target_grid_complete(targets, dataset, seed, reference$spec$traits, attempt_id = id)) "target_grid_failed")
-  list(row = data.frame(common, status = "FITTED", optimizer_convergence = health$optimizer_convergence,
+  list(row = do.call(campaign_gllvm_attempt_row, c(common, list(
+    status = "FITTED", optimizer_convergence = health$optimizer_convergence,
     optimizer_converged = health$optimizer_converged, converged = health$converged, objective = health$objective,
     objective_finite = health$objective_finite, max_gradient = health$max_gradient, gradient_finite = health$gradient_finite,
     sdreport_ok = health$sdreport_ok, hessian_computed = health$hessian_computed, pd_hessian = health$pd_hessian,
-    hessian_status = health$hessian_status, matrix_checks_pass = !is.null(checks) && checks$ok,
-    accepted = accepted, failure_reason = paste(reasons[nzchar(reasons)], collapse = " | "), stringsAsFactors = FALSE),
+    hessian_status = health$hessian_status, boundary_status = campaign_gllvm_boundary_status(checks),
+    matrix_checks_pass = !is.null(checks) && checks$ok, accepted = accepted,
+    failure_reason = paste(reasons[nzchar(reasons)], collapse = " | ")
+  ))),
     targets = if (accepted) targets else NULL, checks = if (is.null(checks)) NULL else transform(checks$rows, attempt_id = id, dataset = dataset, replicate = replicate, route = "gllvm_primary"))
 }
 
@@ -164,7 +218,7 @@ run_shard <- function(args) {
   if (!file.exists(paths$checkpoint) && any(file.exists(receipt_paths))) stop("Found uncommitted shard receipts without checkpoint.rds; refuse an ambiguous resume.", call. = FALSE)
   seeds <- frozen$seeds[frozen$seeds$dataset == dataset & frozen$seeds$replicate %in% start:end, ]
   state <- if (file.exists(paths$checkpoint)) readRDS(paths$checkpoint) else list(
-    attempts = data.frame(), targets = campaign_empty_targets(), checks = campaign_empty_matrix_checks(), differences = empty_pair_differences(),
+    attempts = campaign_empty_gllvm_attempts(), targets = campaign_empty_targets(), checks = campaign_empty_matrix_checks(), differences = empty_pair_differences(),
     pair_status = empty_pair_status(), status = data.frame(dataset = character(), replicate = integer(), seed = character(), completed = logical(), accepted = logical(), selected_attempt_id = character(), stringsAsFactors = FALSE),
     simulator_receipts = campaign_empty_simulator_receipts(), seed_slice = seeds, runtime = runtime, source_lock = source_lock
   )
@@ -173,6 +227,7 @@ run_shard <- function(args) {
   if (is.null(state$source_lock)) stop("Checkpoint source-lock receipt is missing.", call. = FALSE)
   campaign_validate_source_lock(source_lock, state$source_lock)
   attempts <- state$attempts; targets <- state$targets; checks <- state$checks; differences <- state$differences; pair_status <- state$pair_status; status <- state$status; simulator_receipts <- state$simulator_receipts
+  campaign_validate_gllvm_attempt_ledger(attempts)
   save_state <- function() {
     state <- list(attempts = attempts, targets = targets, checks = checks, differences = differences, pair_status = pair_status,
       status = status, simulator_receipts = simulator_receipts, seed_slice = seeds, runtime = runtime, source_lock = source_lock)
@@ -189,11 +244,10 @@ run_shard <- function(args) {
     sim <- tryCatch(campaign_generate_from_frozen(ref, frozen, dataset, replicate), error = function(e) e)
     if (inherits(sim, "error")) {
       simulator_receipts <- rbind(simulator_receipts, campaign_failed_simulator_receipt(dataset, replicate, seed, conditionMessage(sim)))
-      result <- list(row = data.frame(attempt_id = campaign_attempt_id(dataset, replicate, "gllvm_simulation"), dataset = dataset, replicate = replicate, seed = seed, route = "gllvm_simulation", elapsed_seconds = 0,
-        warnings = "", status = "FAILED", optimizer_convergence = NA_integer_, optimizer_converged = FALSE, converged = FALSE,
-        objective = NA_real_, objective_finite = FALSE, max_gradient = NA_real_, gradient_finite = FALSE, sdreport_ok = NA,
-        hessian_computed = FALSE, pd_hessian = NA, hessian_status = "not_reported", matrix_checks_pass = FALSE,
-        accepted = FALSE, failure_reason = conditionMessage(sim), stringsAsFactors = FALSE), targets = NULL, checks = NULL)
+      result <- list(row = campaign_gllvm_attempt_row(
+        attempt_id = campaign_attempt_id(dataset, replicate, "gllvm_simulation"), dataset = dataset, replicate = replicate,
+        seed = seed, route = "gllvm_simulation", failure_reason = conditionMessage(sim)
+      ), targets = NULL, checks = NULL)
     } else {
       simulator_receipts <- rbind(simulator_receipts, campaign_simulator_receipt(sim, dataset, replicate, seed))
       result <- gllvm_campaign_fit(dataset, replicate, sim, ref, seed)
@@ -250,6 +304,7 @@ aggregate_concordance <- function(args) {
   diffs <- read_all("paired_target_differences.csv"); pairs <- read_all("paired_status.csv"); status <- read_all("nominal_status.csv")
   simulator_receipts <- read_all("simulator_receipts.csv"); glmm_targets <- read_all("glmm_targets.csv")
   glmm_simulator_receipts <- read_all("glmm_simulator_receipts.csv"); glmm_provenance <- read_all("glmm_provenance.csv")
+  campaign_validate_gllvm_attempt_ledger(attempts)
   frozen <- campaign_load_frozen(root)
   runtime <- campaign_check_runtime(root, frozen, c("R", "glmmTMB", "gllvmTMB"))
   source_lock <- campaign_source_lock(root, frozen)
@@ -291,11 +346,12 @@ aggregate_concordance <- function(args) {
     x <- checks[checks$attempt_id == attempt_id, , drop = FALSE]
     nrow(x) == 6L && !anyDuplicated(x$matrix) && isTRUE(all(as.logical(x$ok)))
   }
-  required_attempt_fields <- c("attempt_id", "dataset", "replicate", "seed", "status", "optimizer_convergence", "converged", "objective", "max_gradient", "matrix_checks_pass")
+  required_attempt_fields <- c("attempt_id", "dataset", "replicate", "seed", "engine", "status", "optimizer_convergence", "converged", "objective", "objective_finite", "max_gradient", "gradient_finite", "boundary_status", "matrix_checks_pass")
   if (!all(required_attempt_fields %in% names(attempts))) stop("gllvmTMB attempt ledger lacks numerical-health fields.", call. = FALSE)
   row_eligible <- function(row) {
-    identical(as.character(row$status), "FITTED") && identical(as.integer(row$optimizer_convergence), 0L) &&
-      isTRUE(as.logical(row$converged)) && is.finite(row$objective) && is.finite(row$max_gradient) && row$max_gradient <= 0.01 &&
+    identical(as.character(row$status), "FITTED") && identical(as.character(row$engine), "gllvmTMB") && identical(as.integer(row$optimizer_convergence), 0L) &&
+      isTRUE(as.logical(row$converged)) && isTRUE(as.logical(row$objective_finite)) && isTRUE(as.logical(row$gradient_finite)) &&
+      is.finite(row$objective) && is.finite(row$max_gradient) && row$max_gradient <= 0.01 &&
       isTRUE(as.logical(row$matrix_checks_pass)) && matrix_receipt_passes(row$attempt_id) && target_is_complete(row$attempt_id, row$dataset, row$seed)
   }
   eligible_raw <- vapply(seq_len(nrow(attempts)), function(i) row_eligible(attempts[i, , drop = FALSE]), logical(1))

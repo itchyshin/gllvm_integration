@@ -54,7 +54,11 @@ scope is limited to stored B/W covariance, correlation, and repeatability
 comparisons; it does not provide sensitivity confidence intervals or a
 temporal-dependence conclusion.
 
-In `attempts.csv`, `boundary_status` concerns only the minimum **total** B or W
-trait variance. The component-level `near_zero_unique_component` field in
-`matrix_checks.csv` records a different issue: a small unique variance. Read
-both fields before describing a refit as away from all covariance boundaries.
+In the primary `glmmTMB` `attempts.csv`, `boundary_status` concerns only the
+minimum **total** B or W trait variance. The paired `gllvmTMB` ledger instead
+uses `near_zero_unique_component` when its matrix check finds a small unique
+variance; `not_evaluated` means that the matrices could not be reconstructed.
+The component-level `near_zero_unique_component` field in `matrix_checks.csv`
+records the same unique-variance issue at matrix-row resolution. Read the
+engine, boundary label and matrix checks together before describing a refit as
+away from covariance boundaries.

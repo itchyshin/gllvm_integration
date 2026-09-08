@@ -178,9 +178,10 @@ dog_seed <- frozen$seeds$seed[frozen$seeds$dataset == "dogs" & frozen$seeds$repl
 dog_seed_slice <- frozen$seeds[frozen$seeds$dataset == "dogs" & frozen$seeds$replicate == 1L, ]
 resume_glmm_dir <- tempfile("glmm-resume-"); dir.create(resume_glmm_dir)
 resume_glmm_state <- list(
-  attempts = data.frame(attempt_id = "dogs-0001-simulation", dataset = "dogs", replicate = 1L, route = "simulation", elapsed_seconds = 0,
-    warnings = "", status = "FAILED", optimizer_convergence = NA_integer_, objective = NA_real_, max_gradient = NA_real_,
-    hessian_computed = FALSE, pd_hessian = FALSE, matrix_checks_pass = FALSE, accepted = FALSE, failure_reason = "fixture", seed = dog_seed, stringsAsFactors = FALSE),
+  attempts = campaign_glmm_attempt_row(
+    attempt_id = "dogs-0001-simulation", dataset = "dogs", replicate = 1L, route = "simulation",
+    failure_reason = "fixture", seed = dog_seed
+  ),
   targets = campaign_empty_targets(), checks = campaign_empty_matrix_checks(),
   status = data.frame(dataset = "dogs", replicate = 1L, seed = dog_seed, completed = TRUE, accepted = FALSE, selected_attempt_id = "", stringsAsFactors = FALSE),
   simulator_receipts = campaign_simulator_receipt(glmm_route_sim, "dogs", 1L, dog_seed), seed_slice = dog_seed_slice,
@@ -193,7 +194,18 @@ resume_glmm <- system2(rscript, c(shQuote(file.path(root, "analysis", "24_glmm_c
   paste0("--output-dir=", shQuote(resume_glmm_dir)), "--execute", "--resume"), stdout = TRUE, stderr = TRUE)
 stopifnot(any(grepl("GLMM_SHARD_PASS", resume_glmm, fixed = TRUE)), all(file.exists(file.path(resume_glmm_dir,
   c("attempts.csv", "targets.csv", "matrix_checks.csv", "nominal_status.csv", "simulator_receipts.csv", "frozen_seed_slice.csv")))))
-stopifnot(identical(names(utils::read.csv(file.path(resume_glmm_dir, "attempts.csv"), stringsAsFactors = FALSE)), names(resume_glmm_state$attempts)))
+resume_glmm_attempts <- utils::read.csv(file.path(resume_glmm_dir, "attempts.csv"), stringsAsFactors = FALSE)
+stopifnot(
+  identical(names(resume_glmm_attempts), names(campaign_empty_glmm_attempts())),
+  identical(as.character(resume_glmm_attempts$engine), "glmmTMB"),
+  identical(as.logical(resume_glmm_attempts$objective_finite), FALSE),
+  identical(as.logical(resume_glmm_attempts$gradient_finite), FALSE),
+  identical(as.character(resume_glmm_attempts$boundary_status), "not_evaluated")
+)
+campaign_validate_glmm_attempt_ledger(resume_glmm_attempts)
+bad_glmm_attempts <- resume_glmm_attempts
+bad_glmm_attempts$boundary_status <- "none"
+stopifnot(inherits(try(campaign_validate_glmm_attempt_ledger(bad_glmm_attempts), silent = TRUE), "try-error"))
 
 # A historical checkpoint without the runtime receipt must be rejected before
 # the shard can resume or refit. The fixture is already complete, so passing
@@ -226,11 +238,10 @@ utils::write.csv(data.frame(
 resume_gllvm_dir <- tempfile("gllvm-resume-"); dir.create(resume_gllvm_dir)
 receipt_hash <- campaign_response_sha256(glmm_route_sim$data)
 resume_gllvm_state <- list(
-  attempts = data.frame(attempt_id = "dogs-0001-gllvm-simulation", dataset = "dogs", replicate = 1L, seed = dog_seed, route = "gllvm_simulation", elapsed_seconds = 0,
-    warnings = "", status = "FAILED", optimizer_convergence = NA_integer_, optimizer_converged = FALSE, converged = FALSE,
-    objective = NA_real_, objective_finite = FALSE, max_gradient = NA_real_, gradient_finite = FALSE, sdreport_ok = NA,
-    hessian_computed = FALSE, pd_hessian = NA, hessian_status = "not_reported", matrix_checks_pass = FALSE, accepted = FALSE,
-    failure_reason = "fixture", stringsAsFactors = FALSE),
+  attempts = campaign_gllvm_attempt_row(
+    attempt_id = "dogs-0001-gllvm-simulation", dataset = "dogs", replicate = 1L, seed = dog_seed,
+    route = "gllvm_simulation", failure_reason = "fixture"
+  ),
   targets = campaign_empty_targets(), checks = campaign_empty_matrix_checks(), differences = empty_pair_differences(),
   pair_status = data.frame(dataset = "dogs", replicate = 1L, seed = dog_seed, gllvm_accepted = FALSE, glmm_target_available = FALSE,
     paired_target_grid_complete = FALSE, glmm_response_sha256 = receipt_hash, gllvm_response_sha256 = receipt_hash,
@@ -248,6 +259,7 @@ stopifnot(any(grepl("GLLVM_SHARD_PASS", resume_gllvm, fixed = TRUE)), all(file.e
   c("attempts.csv", "targets.csv", "matrix_checks.csv", "paired_target_differences.csv", "paired_status.csv", "nominal_status.csv",
     "simulator_receipts.csv", "glmm_targets.csv", "glmm_simulator_receipts.csv", "glmm_provenance.csv", "frozen_seed_slice.csv")))))
 stopifnot(identical(names(utils::read.csv(file.path(resume_gllvm_dir, "paired_status.csv"), stringsAsFactors = FALSE)), names(resume_gllvm_state$pair_status)))
+campaign_validate_gllvm_attempt_ledger(utils::read.csv(file.path(resume_gllvm_dir, "attempts.csv"), stringsAsFactors = FALSE))
 
 # The paired engine receives the same fail-closed checkpoint guard. This
 # completed fixture has no remaining nominal draw, so a rejection is solely
@@ -273,10 +285,10 @@ minimal_pairs <- transform(full_status[-1L, c("dataset", "replicate", "seed")], 
   paired_target_grid_complete = FALSE, glmm_response_sha256 = "", gllvm_response_sha256 = "", response_digest_matches_glmm = FALSE, paired_status = "GLLVM_UNACCEPTED")
 minimal_attempts <- data.frame(
   attempt_id = vapply(seq_len(nrow(full_status)), function(i) campaign_attempt_id(full_status$dataset[[i]], full_status$replicate[[i]], "gllvm_simulation"), character(1)),
-  dataset = full_status$dataset, replicate = full_status$replicate, seed = full_status$seed, route = "gllvm_simulation", elapsed_seconds = 0,
+  dataset = full_status$dataset, replicate = full_status$replicate, seed = full_status$seed, engine = "gllvmTMB", route = "gllvm_simulation", elapsed_seconds = 0,
   warnings = "fixture", status = "FAILED", optimizer_convergence = NA_integer_, optimizer_converged = FALSE, converged = FALSE,
   objective = NA_real_, objective_finite = FALSE, max_gradient = NA_real_, gradient_finite = FALSE, sdreport_ok = NA,
-  hessian_computed = FALSE, pd_hessian = NA, hessian_status = "not_reported", matrix_checks_pass = FALSE, accepted = FALSE,
+  hessian_computed = FALSE, pd_hessian = NA, hessian_status = "not_reported", boundary_status = "not_evaluated", matrix_checks_pass = FALSE, accepted = FALSE,
   failure_reason = "fixture", stringsAsFactors = FALSE
 )
 minimal_targets <- campaign_empty_targets(); minimal_checks <- campaign_empty_matrix_checks()
@@ -364,8 +376,8 @@ for (dataset in names(campaign_spec(root))) {
   pair_differences$estimate_difference_gllvm_minus_glmm <- pair_differences$estimate_gllvm - pair_differences$estimate_glmm
   pair_simulator <- campaign_generate_from_frozen(pair_reference, frozen, dataset, 1L)
   pair_receipt <- campaign_simulator_receipt(pair_simulator, dataset, 1L, pair_seed)
-  paired_attempts[pair_index, c("attempt_id", "route", "status", "optimizer_convergence", "optimizer_converged", "converged", "objective", "objective_finite", "max_gradient", "gradient_finite", "sdreport_ok", "hessian_computed", "pd_hessian", "hessian_status", "matrix_checks_pass", "accepted", "failure_reason")] <- list(
-    gllvm_attempt_id, "gllvm_primary", "FITTED", 0L, TRUE, TRUE, 1, TRUE, 0, TRUE, TRUE, TRUE, TRUE, "computed", TRUE, TRUE, ""
+  paired_attempts[pair_index, c("attempt_id", "route", "status", "optimizer_convergence", "optimizer_converged", "converged", "objective", "objective_finite", "max_gradient", "gradient_finite", "sdreport_ok", "hessian_computed", "pd_hessian", "hessian_status", "boundary_status", "matrix_checks_pass", "accepted", "failure_reason")] <- list(
+    gllvm_attempt_id, "gllvm_primary", "FITTED", 0L, TRUE, TRUE, 1, TRUE, 0, TRUE, TRUE, TRUE, TRUE, "computed", "none", TRUE, TRUE, ""
   )
   paired_status$accepted[[pair_index]] <- TRUE; paired_status$selected_attempt_id[[pair_index]] <- gllvm_attempt_id
   paired_checks <- rbind(paired_checks, transform(matrix_validation(pair_reference$mats)$rows, attempt_id = gllvm_attempt_id, dataset = dataset, replicate = 1L, route = "gllvm_primary"))

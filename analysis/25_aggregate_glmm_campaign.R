@@ -30,6 +30,7 @@ read_required <- function(name) {
 }
 attempts <- read_required("attempts.csv"); targets <- read_required("targets.csv"); checks <- read_required("matrix_checks.csv")
 nominal <- read_required("nominal_status.csv"); simulator_receipts <- read_required("simulator_receipts.csv")
+campaign_validate_glmm_attempt_ledger(attempts)
 if (anyDuplicated(nominal[c("dataset", "replicate")])) stop("Overlapping shard coverage in nominal status ledger.", call. = FALSE)
 expected <- frozen$seeds[c("dataset", "replicate", "seed")]
 if (nrow(nominal) != 4000L) stop("Nominal coverage does not contain 4,000 rows.", call. = FALSE)
@@ -60,6 +61,7 @@ matrix_receipt_passes <- function(attempt_id) {
 }
 row_eligible <- function(row) {
   identical(as.character(row$status), "FITTED") && !is.na(row$optimizer_convergence) && as.integer(row$optimizer_convergence) == 0L &&
+    identical(as.character(row$engine), "glmmTMB") && isTRUE(as.logical(row$objective_finite)) && isTRUE(as.logical(row$gradient_finite)) &&
     is.finite(row$objective) && is.finite(row$max_gradient) && row$max_gradient <= 0.01 && isTRUE(row$matrix_checks_pass) &&
     matrix_receipt_passes(row$attempt_id) && target_is_complete(row$attempt_id, row$dataset, row$seed)
 }

@@ -49,9 +49,10 @@ resume.
 
 The aggregator independently checks the exact reconstructed seed table,
 checkpoint runtime receipts and 1:2,000 non-overlapping coverage, then
-recomputes eligibility from raw
-convergence, finite-objective, gradient, structural-matrix, target-grid and
-simulator receipts. It writes a fresh, immutable aggregation outcome directory
+recomputes eligibility from raw convergence, recorded finite-objective and
+finite-gradient status, engine identity, boundary status, structural-matrix,
+target-grid and simulator receipts. It rejects a missing or contradictory
+attempt-health field rather than inferring it silently. It writes a fresh, immutable aggregation outcome directory
 and a provenance receipt binding the selected target and simulator ledgers to
 their checksums. It refuses to reuse a directory containing an earlier success
 or withholding outcome.
@@ -75,9 +76,9 @@ that its response-vector digest is identical to the retained `glmmTMB`
 simulator receipt and checks the selected-target provenance checksum and seed
 identity. It retains exactly one raw attempt, simulator receipt and paired
 status row per nominal data set, including failures. Each attempt records its
-raw optimizer code, objective, gradient and whether a Hessian result was
-actually available; an unavailable Hessian remains unknown rather than being
-labelled as passed. It also retains the selected `glmmTMB` target grids,
+engine, raw optimizer code, objective, gradient, recorded finite-status fields,
+boundary status and whether a Hessian result was actually available; an
+unavailable Hessian remains unknown rather than being labelled as passed. It also retains the selected `glmmTMB` target grids,
 simulator receipts and provenance used by the comparison. At aggregation,
 the paired phase independently reconstructs selected-fit eligibility, verifies
 the response digests, validates every target grid and rebuilds the displayed

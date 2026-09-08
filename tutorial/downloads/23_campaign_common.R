@@ -553,6 +553,52 @@ campaign_empty_matrix_checks <- function() data.frame(
   stringsAsFactors = FALSE
 )
 
+campaign_empty_glmm_attempts <- function() data.frame(
+  attempt_id = character(), dataset = character(), replicate = integer(), seed = character(), engine = character(), route = character(),
+  elapsed_seconds = numeric(), warnings = character(), status = character(), optimizer_convergence = integer(),
+  objective = numeric(), objective_finite = logical(), max_gradient = numeric(), gradient_finite = logical(),
+  hessian_computed = logical(), pd_hessian = logical(), boundary_status = character(), matrix_checks_pass = logical(),
+  accepted = logical(), failure_reason = character(), stringsAsFactors = FALSE
+)
+
+# Every nominal data set gets one or more raw-attempt rows.  Keep the health
+# fields as explicit audit evidence rather than relying on a later aggregator
+# to infer them from incomplete numerical output.
+campaign_glmm_attempt_row <- function(
+  attempt_id, dataset, replicate, route, elapsed_seconds = 0, warnings = "", status = "FAILED",
+  optimizer_convergence = NA_integer_, objective = NA_real_, objective_finite = is.finite(objective),
+  max_gradient = NA_real_, gradient_finite = is.finite(max_gradient), hessian_computed = FALSE,
+  pd_hessian = FALSE, boundary_status = "not_evaluated", matrix_checks_pass = FALSE,
+  accepted = FALSE, failure_reason = "", seed = NA_character_, engine = "glmmTMB"
+) data.frame(
+  attempt_id = attempt_id, dataset = dataset, replicate = as.integer(replicate), seed = as.character(seed), engine = engine, route = route,
+  elapsed_seconds = elapsed_seconds, warnings = warnings, status = status, optimizer_convergence = as.integer(optimizer_convergence),
+  objective = objective, objective_finite = objective_finite, max_gradient = max_gradient, gradient_finite = gradient_finite,
+  hessian_computed = hessian_computed, pd_hessian = pd_hessian, boundary_status = boundary_status,
+  matrix_checks_pass = matrix_checks_pass, accepted = accepted, failure_reason = failure_reason, stringsAsFactors = FALSE
+)
+
+campaign_validate_glmm_attempt_ledger <- function(attempts) {
+  required <- names(campaign_empty_glmm_attempts())
+  if (!identical(names(attempts), required)) stop("glmmTMB attempt ledger has an unexpected schema.", call. = FALSE)
+  if (!nrow(attempts)) return(invisible(attempts))
+  campaign_validate_unique_attempt_ids(attempts)
+  if (any(!attempts$engine %in% "glmmTMB") || anyNA(attempts$objective_finite) || anyNA(attempts$gradient_finite) ||
+      anyNA(attempts$boundary_status) || any(!nzchar(attempts$boundary_status))) {
+    stop("glmmTMB attempt ledger lacks engine, finite-status, or boundary evidence.", call. = FALSE)
+  }
+  if (any(as.logical(attempts$objective_finite) != is.finite(attempts$objective)) ||
+      any(as.logical(attempts$gradient_finite) != is.finite(attempts$max_gradient))) {
+    stop("glmmTMB recorded finite-status fields disagree with retained numerical values.", call. = FALSE)
+  }
+  permitted_boundary <- c("none", "near_zero_total_variance", "not_evaluated")
+  if (any(!attempts$boundary_status %in% permitted_boundary) ||
+      any(attempts$status != "FITTED" & attempts$boundary_status != "not_evaluated")) {
+    stop("glmmTMB attempt ledger has an invalid boundary status.", call. = FALSE)
+  }
+  invisible(attempts)
+}
+
 campaign_health_accepts <- function(health, checks, targets) {
   isTRUE(checks$ok) && identical(as.integer(health$convergence), 0L) && isTRUE(health$objective_finite) &&
     isTRUE(health$gradient_finite) && is.finite(health$max_gradient) && health$max_gradient <= 0.01 && check_target_ranges(targets)
@@ -569,8 +615,9 @@ campaign_glmm_fit <- function(dataset, replicate, route, sim, reference, control
   common <- list(attempt_id = attempt_id, dataset = dataset, replicate = replicate, route = route,
     elapsed_seconds = elapsed, warnings = paste(unique(warnings), collapse = " | "))
   if (inherits(fit, "error")) {
-    return(list(row = data.frame(common, status = "FAILED", optimizer_convergence = NA_integer_, objective = NA_real_, max_gradient = NA_real_,
-      hessian_computed = FALSE, pd_hessian = FALSE, matrix_checks_pass = FALSE, accepted = FALSE, failure_reason = conditionMessage(fit), stringsAsFactors = FALSE),
+    return(list(row = do.call(campaign_glmm_attempt_row, c(common, list(
+      status = "FAILED", failure_reason = conditionMessage(fit)
+    ))),
       targets = NULL, checks = NULL, fit = NULL))
   }
   mats <- tryCatch(declared_glmm_matrices(fit, dataset, reference$spec$traits), error = function(e) e)
@@ -585,8 +632,13 @@ campaign_glmm_fit <- function(dataset, replicate, route, sim, reference, control
     if (!is.null(targets) && !check_target_ranges(targets)) "target_range_failed"
   )
   if (!is.null(targets)) targets$seed <- NA_character_
-  list(row = data.frame(common, status = "FITTED", optimizer_convergence = health$convergence, objective = health$objective,
-    max_gradient = health$max_gradient, hessian_computed = health$hessian_computed, pd_hessian = health$pd_hessian,
-    matrix_checks_pass = !is.null(checks) && checks$ok, accepted = accepted, failure_reason = paste(reasons[nzchar(reasons)], collapse = " | "), stringsAsFactors = FALSE),
+  list(row = do.call(campaign_glmm_attempt_row, c(common, list(
+    status = "FITTED", optimizer_convergence = health$convergence, objective = health$objective,
+    objective_finite = health$objective_finite, max_gradient = health$max_gradient, gradient_finite = health$gradient_finite,
+    hessian_computed = health$hessian_computed, pd_hessian = health$pd_hessian,
+    boundary_status = if (is.null(checks)) "not_evaluated" else health$boundary_status,
+    matrix_checks_pass = !is.null(checks) && checks$ok, accepted = accepted,
+    failure_reason = paste(reasons[nzchar(reasons)], collapse = " | ")
+  ))),
     targets = if (accepted) targets else NULL, checks = if (is.null(checks)) NULL else transform(checks$rows, attempt_id = attempt_id, dataset = dataset, replicate = replicate, route = route), fit = fit)
 }
