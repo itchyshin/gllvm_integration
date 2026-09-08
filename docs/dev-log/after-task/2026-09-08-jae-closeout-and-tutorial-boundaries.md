@@ -17,9 +17,11 @@ touching the active direct-to-main lane.
 - Added a checked XeLaTeX and PDF-1.6 `xdvipdfmx` route for named, anonymous,
   supporting-information and title-page PDFs. The local blind archive now
   contains the anonymous XeLaTeX-built PDFs.
-- Clarified two public tutorial boundaries: recorded package versions are not a
-  locked environment, and the downloadable bundle requires separately obtained
-  authorised empirical inputs.
+- Clarified the public tutorial's reproducibility boundaries: recorded package
+  versions are not a locked environment; installing `gllvmTMB` today retrieves
+  its current development build rather than the historical 0.7.1 source state;
+  and the downloadable bundle requires separately obtained authorised empirical
+  inputs.
 
 ## 3a. Decisions and Rejected Alternatives
 
@@ -37,7 +39,8 @@ touching the active direct-to-main lane.
 
 - Private ignored manuscript sources, readiness notes and local blind-review
   archive were updated locally only; none were staged.
-- `tutorial/index.qmd` and `tutorial/downloads.qmd` were updated and rendered.
+- `README.md`, `tutorial/index.qmd`, `tutorial/report-reproduce.qmd`, and
+  `tutorial/downloads.qmd` were updated and rendered.
 - This report records the public-facing closeout.
 
 ## 5. Checks Run
@@ -60,8 +63,8 @@ touching the active direct-to-main lane.
 
 - The public-bundle policy test scans the source tree, rendered site and ZIP,
   so its pass tests more than the rendered HTML alone.
-- The rendered HTML was searched for both new reader-facing boundary strings,
-  confirming that the source edits reached the site.
+- The rendered HTML was searched for each reader-facing version and source
+  boundary, confirming that the source edits reached the site.
 - PDF metadata and page counts were inspected independently of LaTeX exit
   status.
 
@@ -109,8 +112,8 @@ would have down-versioned the supplied PDF-1.6 figure; configuring
 Independent manuscript, uncertainty and tutorial audits caught one
 mathematical tautology, a stale private campaign note, misleadingly broad
 bundle wording, and a stale build-record statement. A final Astra review
-confirmed the repaired equation, XeLaTeX route and rendered wording after
-these corrections.
+confirmed the repaired equation, XeLaTeX route and rendered wording; a second
+Astra review then checked the plain-language source-version clarification.
 
 ## 12. Cross-Product Coverage
 
