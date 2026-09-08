@@ -4,7 +4,7 @@ title: "Downloads"
 
 These files are copies of the retained public analysis artifacts used in the site. They are not generated when the site renders.
 
-**Start with the [complete reproducibility bundle](downloads/reproduction.zip).** Unzip it into one directory, obtain authorised empirical inputs as described below, and then run the commands in its README from the repository root. It contains scripts, derived results, figures, and tutorial sources; it deliberately does not contain raw empirical input files. The individual links below are useful for inspecting one result or script.
+**Start with the [reproducibility bundle (authorised empirical inputs required)](downloads/reproduction.zip).** Unzip it into one directory, obtain authorised empirical inputs as described below, and then run the commands in its README from the repository root. It contains scripts, derived results, figures, and tutorial sources; it deliberately does not contain raw empirical input files. The individual links below are useful for inspecting one result or script.
 
 ## Empirical inputs: obtain your own authorised copy
 

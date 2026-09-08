@@ -35,7 +35,7 @@ Read all chapters and use [Report & reproduce](report-reproduce.html) to rerun t
 
 You should be comfortable with R data frames, a univariate mixed model, and the distinction between a variance and a correlation. The [framework](framework.html) explains the notation alongside biological examples, and introduces the multivariate quantities before any package syntax. For the core lessons, allow time to inspect the data and interpret the figures, not only to run the models.
 
-The recorded environment is R 4.6.0, glmmTMB 1.1.14 and gllvmTMB 0.7.1. Install the supporting packages from CRAN and follow the [gllvmTMB source repository](https://github.com/itchyshin/gllvmTMB) for its development build:
+The recorded environment is R 4.6.0, glmmTMB 1.1.14 and gllvmTMB 0.7.1. It is a version record, not a locked software environment. Install the supporting packages from CRAN and follow the [gllvmTMB source repository](https://github.com/itchyshin/gllvmTMB) for its development build:
 
 ```r
 # Installation instructions; not re-executed as part of the retained analyses.
