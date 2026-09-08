@@ -64,7 +64,7 @@ The local [downloads page](downloads.html) contains copies of the analysis scrip
 
 ## Re-run from a clean repository root
 
-The following is the complete entry sequence. It is deliberately separate from rendering the website: rendering reads saved outputs and does not fit a model. The current reference environment used R 4.6.0, `glmmTMB` 1.1.14, `gllvmTMB` 0.7.1, and `readxl` 1.5.0.
+The following is the complete entry sequence. It is deliberately separate from rendering the website: rendering reads saved outputs and does not fit a model. The current reference environment used R 4.6.0, `glmmTMB` 1.1.14, `gllvmTMB` 0.7.1, and `readxl` 1.5.0. We recorded the package version, but not the exact source revision needed to recreate that installation.
 
 ```sh
 # From the repository root, not from tutorial/ or analysis/
