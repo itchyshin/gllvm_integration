@@ -8,7 +8,7 @@ title: "Uncertainty: choose a target, then choose an interval"
 For a chosen trait pair, is the uncertainty about the **between-individual correlation**, the **within-individual correlation**, their **difference**, a **repeatability**, or a **loading**? They are different targets. An interval for one is not an interval for another.
 :::
 
-This lesson explains the uncertainty tools used in the red-knot and dog examples. It is for readers who have a fitted model and want to decide what to report. Start with [Diagnostics](diagnostics.html) if the fit has not passed its numerical and data-suitability checks.
+This lesson explains the uncertainty tools used in the red-knot and dog examples. It is for readers who have a fitted model and want to decide what to report. Start with [Diagnostics](diagnostics.html) if the fit has not passed its numerical and data-suitability checks. Readers preparing a new dataset should first follow [Use your data](use-your-data.html), which supplies an executable audit, first fit, and package-supported bootstrap route.
 
 ## Start with the estimand
 
@@ -95,16 +95,18 @@ The completed campaign attempted 2,000 generated data sets for each example, ret
 
 ## gllvmTMB: fast checks and a matched bootstrap route
 
-For a fitted `gllvmTMB` model using the TMB engine, the code below requests B and W correlations. `method = "wald"` is a documented alias for a Fisher-z heuristic. It is useful as a quick sensitivity display, but its `n_eff` must have a stated rationale.
+For a fitted `gllvmTMB` model using the TMB engine, the code below requests B and W correlations. `method = "wald"` is a documented alias for a Fisher-z heuristic. It is useful as a quick sensitivity display, but its `n_eff` must have a stated rationale. Do not copy a value from these examples: use the bootstrap route when that rationale is unavailable.
 
 ```r
 #| eval: false
+n_eff <- NA_integer_
+if (is.na(n_eff)) stop("Set n_eff only after recording a design-specific rationale; otherwise use bootstrap.")
 cor_wald <- gllvmTMB::extract_correlations(
   fit_gllvm,
   tier = c("unit", "unit_obs"),
   method = "wald",
   level = 0.95,
-  n_eff = 100
+  n_eff = n_eff
 )
 cor_wald[, c("tier", "trait_i", "trait_j", "correlation",
              "lower", "upper", "method", "interval_status")]
@@ -125,7 +127,7 @@ cor_boot[, c("tier", "trait_i", "trait_j", "correlation",
              "lower", "upper", "method", "interval_status")]
 ```
 
-For covariance matrices, repeatability, and communality, `bootstrap_Sigma()` is more direct. It redraws random effects by default for documented tiers and refits the model. Record the seed, `n_failed`, model version, and input version beside any interval.
+For covariance matrices, repeatability, and communality, `bootstrap_Sigma()` is more direct. Its argument names repeatability `ICC`; its `R` entry denotes a correlation matrix. It redraws random effects by default for documented tiers and refits the model. Record the seed, `n_failed`, model version, and input version beside any interval.
 
 ```r
 #| eval: false
@@ -133,7 +135,7 @@ sigma_boot <- gllvmTMB::bootstrap_Sigma(
   fit_gllvm,
   n_boot = 999,
   level = c("unit", "unit_obs"),
-  what = c("Sigma", "R", "communality"),
+  what = c("Sigma", "ICC", "communality"),
   conf = 0.95,
   seed = 20260908,
   n_cores = 1,

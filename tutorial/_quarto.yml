@@ -7,6 +7,7 @@ project:
     - downloads/*.pdf
     - downloads/*.png
     - downloads/*.R
+    - downloads/*.md
     - downloads/*.sh
     - downloads/*.txt
     - downloads/*.zip
@@ -36,6 +37,8 @@ website:
             text: Framework
           - href: preparation.qmd
             text: Prepare data
+          - href: use-your-data.qmd
+            text: Use your data
           - href: red-knots.qmd
             text: Red knots
           - href: dogs.qmd
@@ -66,6 +69,7 @@ website:
       - index.qmd
       - framework.qmd
       - preparation.qmd
+      - use-your-data.qmd
       - red-knots.qmd
       - dogs.qmd
       - uncertainty.qmd

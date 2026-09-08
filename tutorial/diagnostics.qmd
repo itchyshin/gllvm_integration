@@ -110,11 +110,11 @@ knitr::kable(
 )
 ```
 
-## What conditional bootstrap uncertainty would require
+## The completed conditional bootstrap campaign
 
 The retained primary campaign provides conditional 95% percentile intervals for the headline correlation, correlation-contrast, and repeatability summaries in the red-knot and dog lessons. It generated 2,000 nominal data sets per example and retained 1,898 accepted red-knot refits and 1,993 accepted dog refits. All correlation, paired B-minus-W contrast, repeatability, and between-level communality endpoints met the predeclared Monte Carlo endpoint-stability check. Thirteen ancillary covariance or communality endpoints did not; the complete [interval ledger](downloads/bootstrap/intervals/interval_summary.csv) retains them with `stable = FALSE`, rather than suppressing their existence or treating them as decisive. These are model-conditional intervals, not significance markers or calibrated claims across alternative models and study designs.
 
-Such an interval would be **model-conditional**: it would quantify repeated sampling under the selected response likelihood, row filter, transformations, mean design, trait set, B/W grouping, rank, and refit/acceptance rule. It would not establish that the Gaussian response model is adequate, that a different rank gives the same answer, or that the association is causal. The Downloads page links the retained pilot artifacts and the planned full-campaign protocol without presenting either as an interval result.
+These intervals are **model-conditional**: they quantify repeated sampling under the selected response likelihood, row filter, transformations, mean design, trait set, B/W grouping, rank, and refit/acceptance rule. They do not establish that the Gaussian response model is adequate, that a different rank gives the same answer, or that the association is causal. The [Downloads](downloads.html) page links the retained full-campaign ledgers and the smaller engineering pilot separately. Readers with new data should use [Use your data](use-your-data.html) before interpreting any bootstrap output.
 
 ## Inspect marginal residuals in an authorised local run
 

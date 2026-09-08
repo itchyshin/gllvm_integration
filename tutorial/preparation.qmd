@@ -100,10 +100,16 @@ Before fitting: write one sentence for the biological question; make one table o
 
 For a trait-level `glmmTMB` analysis, aim for one row per individual × occasion × trait, with columns such as `value`, `trait`, `individual`, `occasion`, and predictors. For a wide `gllvmTMB` workflow, one row may be an individual × occasion record with multiple trait columns; for long input it uses a trait column and explicit `unit`/`unit_obs` identifiers.
 
+::: {.callout-tip}
+## Start with your own data
+
+The examples above use their documented source columns. To prepare a new long-format CSV without copying their names or expected row counts, use [Use your data](use-your-data.html). Its starter checks identifiers, duplicate trait records, response values, missingness, trait order, repeats, and occasion-level predictors before any model is fitted.
+:::
+
 ::: {.code-guidance}
 The [downloads page](downloads.html) contains the preparation scripts used for these examples. Do not substitute historical top-level scripts: they were exploratory work, not the analysis shown here.
 :::
 
 ::: {.nav-footer}
-Next: [Red knots: apply the plan to a paired analysis.](red-knots.html)
+Next: [Use your data: make a checked first model frame.](use-your-data.html)
 :::

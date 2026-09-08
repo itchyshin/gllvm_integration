@@ -1,0 +1,170 @@
+---
+title: "Use your own data: from a CSV to a checked first fit"
+---
+
+::: {.hero}
+**Question.** I have repeated measurements of several traits. How do I tell whether this workflow fits my data, prepare a model frame without losing the meaning of my sampling design, and obtain a first checked fit?
+:::
+
+This is the practical entry route for your own data. It is deliberately small: it helps you prepare one Gaussian, repeated-trait analysis, fit a rank-one shared-plus-unique model, and obtain a package-supported conditional bootstrap. It does not establish that Gaussian responses, rank one, complete-case retention, or temporal independence are right for your study.
+
+## Before you run code
+
+The data audit is suitable when you have identifiable individuals, at least two recorded occasions for some individuals, and at least two traits measured within an occasion that has a defensible biological meaning. The rank-one shared-plus-unique model taught below is a useful first reduced-rank description only with at least four traits: with two or three traits it does not reduce the covariance parameter count, and the shared--unique decomposition is weakly constrained. For two or three traits, start with a simpler bivariate or full multivariate mixed model, or state a separate structural reason for the restriction. An occasion can be a field visit, assay period, experimental replicate, or year; it should not be a convenient row number. If your responses are censored, bounded with substantial boundary values, counts with many zeros, or recorded on different time scales, read [House sparrows](house-sparrows.html) and [Diagnostics](diagnostics.html) before fitting a Gaussian model.
+
+Write these five decisions in your analysis record before fitting:
+
+1. Which traits form the response suite, in what order, and why?
+2. What identifies an individual?
+3. What is one occasion at which trait departures can be considered jointly?
+4. Which predictors belong in the mean model, and do any need separate individual-mean and within-individual-deviation terms?
+5. Is a rank-one shared structure a transparent first description, or is another candidate needed?
+
+## Make a checked long data frame
+
+Download [the own-data starter](downloads/own_data_starter.R) and [its short guide](downloads/README-own-data.md). It expects a CSV with one row per individual, occasion, and trait measurement. The example below is only a layout; it is not enough data to fit a model.
+
+| animal_id | visit | trait | value | temperature |
+|---|---|---:|---:|---:|
+| bird_01 | first | boldness | 2.3 | 15 |
+| bird_01 | first | activity | 4.1 | 15 |
+| bird_01 | first | exploration | 1.2 | 15 |
+| bird_01 | second | boldness | 2.8 | 18 |
+
+```r
+# Run in your own analysis folder, after downloading own_data_starter.R.
+source("own_data_starter.R")
+
+prepared <- prepare_own_data(
+  csv_path = "my_traits.csv",
+  individual_col = "animal_id",
+  occasion_col = "visit",
+  trait_col = "trait",
+  value_col = "value",
+  traits = c("boldness", "activity", "exploration", "aggression"),
+  predictor_cols = "temperature", # use character() when there are no predictors
+  missing = "stop",               # make complete-case removal an explicit decision
+  standardise = TRUE
+)
+
+my_long <- prepared$data
+prepared$trait_audit
+prepared$repeats
+prepared$scaling
+```
+
+The starter stops on duplicate individual--occasion--trait rows, missing identifiers, non-numeric or infinite responses, constant traits, inconsistent occasion-level predictors, and data without repeat structure. It reports missing trait measurements separately from absent trait rows. It constructs a globally unique occasion key, so a label such as `first` can recur across individuals without silently combining observations.
+
+If you deliberately choose `missing = "complete_occasions"`, an entire occasion is removed when any selected trait or predictor is missing. That is a transparent complete-case analysis, not a missing-data model. The saved audit and scaling record belong beside your fitted result.
+
+## Fit a small first model
+
+The first `glmmTMB` fit below has one shared axis and a trait-specific unique variance at both levels. Replace `temperature` only after deciding that it is an occasion-level predictor with a common meaning across trait rows. With no predictors, remove `trait:temperature` from the formula. Do not add random slopes because they look sophisticated: they answer a different question.
+
+```r
+#| eval: false
+library(glmmTMB)
+
+fit_glmm <- glmmTMB(
+  value ~ 0 + trait + trait:temperature +
+    rr(0 + trait | individual, d = 1) + diag(0 + trait | individual) +
+    rr(0 + trait | occasion, d = 1) + diag(0 + trait | occasion),
+  family = gaussian(), data = my_long, dispformula = ~ 0,
+  control = glmmTMBControl(optCtrl = list(iter.max = 1500, eval.max = 2000))
+)
+```
+
+The corresponding `gllvmTMB` specification uses `unique = TRUE`, which represents the same shared-plus-diagonal target. This is the route used below for an executable package-supported bootstrap.
+
+```r
+#| eval: false
+library(gllvmTMB)
+
+fit_gllvm <- gllvmTMB(
+  value ~ 0 + trait + trait:temperature +
+    latent(0 + trait | individual, d = 1, unique = TRUE) +
+    latent(0 + trait | occasion, d = 1, unique = TRUE),
+  data = my_long, trait = "trait", unit = "individual", unit_obs = "occasion",
+  family = gaussian(), REML = FALSE
+)
+```
+
+## Check the object you fitted
+
+Do this before reading correlations. These are checks of *your fitted object*, not the saved result tables used in the examples.
+
+```r
+#| eval: false
+summary(fit_glmm)
+glmmTMB::diagnose(fit_glmm)
+
+# A positive-definite Hessian is necessary, but it does not validate the model.
+stopifnot(isTRUE(fit_glmm$sdr$pdHess))
+
+# Check the gllvmTMB object separately when using that implementation.
+gllvmTMB::check_gllvmTMB(fit_gllvm)
+```
+
+If either fit reports a boundary estimate, failed Hessian, large gradient, suspicious residual shape, or a response-scale problem, stop and diagnose it. Do not move straight to an interval. [Diagnostics](diagnostics.html) explains what each warning means and the next decision it should trigger.
+
+## Obtain an interval for your declared target
+
+For an executable first bootstrap on your own data, use the fitted `gllvmTMB` object and retain the failure count and draws. The example requests covariance matrices, adjusted repeatability, and communality. In `bootstrap_Sigma()`, repeatability is named `ICC`; `R` instead denotes a correlation matrix. Calculate a B-minus-W contrast within each draw when that is your question; do not compare two marginal intervals.
+
+```r
+#| eval: false
+set.seed(20260908)
+own_boot <- gllvmTMB::bootstrap_Sigma(
+  fit_gllvm,
+  n_boot = 999,
+  level = c("unit", "unit_obs"),
+  what = c("Sigma", "ICC", "communality"),
+  conf = 0.95,
+  seed = 20260908,
+  n_cores = 1,
+  keep_draws = TRUE
+)
+
+own_boot$n_failed
+own_boot$ci_lower
+own_boot$ci_upper
+saveRDS(own_boot, "own-data-bootstrap.rds")
+```
+
+For a direct B-minus-W contrast, extract the same trait pair from both matrices in every successful draw, then take percentiles of their difference. Replace the two trait names below with a pair from your declared suite.
+
+```r
+#| eval: false
+correlation_from_draw <- function(draw, component, trait_1, trait_2) {
+  x <- draw[[component]]
+  if (is.null(x)) return(NA_real_)
+  unname(stats::cov2cor(x)[trait_1, trait_2])
+}
+
+draws <- own_boot$draws
+r_B <- vapply(draws, correlation_from_draw, numeric(1), component = "Sigma_B",
+              trait_1 = "boldness", trait_2 = "activity")
+r_W <- vapply(draws, correlation_from_draw, numeric(1), component = "Sigma_W",
+              trait_1 = "boldness", trait_2 = "activity")
+contrast <- r_B - r_W
+if (sum(is.finite(contrast)) < 0.8 * length(contrast)) {
+  stop("Too few usable bootstrap contrasts: inspect failures before reporting an interval.")
+}
+stats::quantile(contrast, c(0.025, 0.50, 0.975), na.rm = TRUE)
+```
+
+This is a **model-conditional** interval. It remains conditional on your retained rows, transformations, response family, mean model, rank, covariance convention, and refit outcomes. The empirical paper uses `glmmTMB` as its primary bootstrap, but its complete runner is deliberately campaign-specific because it records a frozen specification and every failure. For your own data, use the package-supported route above first, retain its full output, and see [Uncertainty](uncertainty.html) before comparing engines or making a B-minus-W claim.
+
+::: {.callout-warning}
+## Do not choose an effective sample size by copying an example
+
+The faster `extract_correlations(..., method = "wald")` route needs a justified effective sample size. It is a sensitivity display, not a shortcut to a calibrated mixed-model confidence interval. Use the bootstrap first when interval evidence is needed.
+:::
+
+## What you can now report
+
+You now have an auditable long data frame, a declared first covariance target, numerical checks on the fitted objects, and a retained model-conditional bootstrap. [Report and reproduce](report-reproduce.html) gives a reporting template. Before biological interpretation, revisit your response process, rank choice, residual diagnostics, and whether your chosen occasions support a within-individual question.
+
+::: {.nav-footer}
+Next: [Red knots: see the same route applied to a biological example.](red-knots.html) · Then: [Diagnostics](diagnostics.html) and [Uncertainty](uncertainty.html).
+:::
