@@ -148,9 +148,10 @@ awk -F '\t' 'NR == 2 { exit !($2 == "primary" && $3 == 0 && $4 == 0 && $6 == "CO
   exit 1
 }
 
-# A Linux zombie has already released memory, but it can retain a /proc
-# directory until its parent reaps it. It therefore has no VmRSS record and
-# must be treated as normal completion rather than an unreadable live worker.
+# A Linux zombie (Z) or dead (X) task has already released memory, but can
+# retain a /proc directory until its parent reaps it. It therefore has no
+# VmRSS record and must be treated as normal completion rather than an
+# unreadable live worker.
 mkdir -p "$CAMPAIGN_PROC_ROOT/708"
 printf 'Name:\tworker\nState:\tZ (zombie)\n' > "$CAMPAIGN_PROC_ROOT/708/status"
 printf '708 (worker) Z 0 0 0 0 0 0 0 0 0 0 100 20 0 0 0 0 0 0 7008\n' > "$CAMPAIGN_PROC_ROOT/708/stat"
@@ -160,6 +161,18 @@ zombie_status=$?
 set -e
 [[ "$zombie_status" -eq 1 ]] || {
   printf '%s\n' 'A zombie worker was not classified as completed.' >&2
+  exit 1
+}
+
+mkdir -p "$CAMPAIGN_PROC_ROOT/709"
+printf 'Name:\tworker\nState:\tX (dead)\n' > "$CAMPAIGN_PROC_ROOT/709/status"
+printf '709 (worker) X 0 0 0 0 0 0 0 0 0 0 100 20 0 0 0 0 0 0 7009\n' > "$CAMPAIGN_PROC_ROOT/709/stat"
+set +e
+campaign_rss_guard_proc_rss_kib 709
+dead_status=$?
+set -e
+[[ "$dead_status" -eq 1 ]] || {
+  printf '%s\n' 'A dead worker was not classified as completed.' >&2
   exit 1
 }
 

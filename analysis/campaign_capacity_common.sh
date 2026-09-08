@@ -250,7 +250,7 @@ campaign_rss_guard_proc_rss_kib() {
     return 75
   fi
   while IFS= read -r status_line; do
-    if [[ "$status_line" =~ ^State:[[:space:]]+Z ]]; then
+    if [[ "$status_line" =~ ^State:[[:space:]]+[ZX] ]]; then
       zombie=1
     fi
     if [[ "$status_line" =~ ^VmRSS:[[:space:]]+([0-9]+)[[:space:]]+kB$ ]]; then
@@ -259,9 +259,10 @@ campaign_rss_guard_proc_rss_kib() {
     fi
   done < "$proc/status"
   [[ -n "$rss_kib" ]] || {
-    # A zombie has already released its RSS but can remain in /proc until its
-    # parent reaps it. Treat it as a normally completed worker, not an
-    # unaccounted live process. Other missing VmRSS records remain unsafe.
+    # A zombie (Z) or dead (X) task has already released its RSS but can
+    # retain a /proc directory until its parent reaps it. Treat either state
+    # as normal completion, not as an unaccounted live worker. Other missing
+    # VmRSS records remain unsafe.
     (( zombie == 1 )) && return 1
     [[ -d "$proc" ]] || return 1
     printf '%s\n' 'RSS_GUARD_WITHHELD: worker VmRSS record was absent or malformed.' >&2
