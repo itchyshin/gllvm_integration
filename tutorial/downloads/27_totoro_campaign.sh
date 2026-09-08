@@ -13,7 +13,7 @@ resolve_script_root() {
   for candidate in "${CAMPAIGN_ROOT:-}" "$PWD" "$script_dir" "$script_dir/.." "$script_dir/../.." "$script_dir/../../.."; do
     [[ -n "$candidate" && -d "$candidate" ]] || continue
     candidate="$(cd -- "$candidate" && pwd -P)" || continue
-    if [[ -f "$candidate/analysis/campaign_capacity_common.sh" && -f "$candidate/analysis/results/bootstrap/campaign-executor-lock-20260907.sha256" ]]; then
+    if [[ -f "$candidate/analysis/campaign_capacity_common.sh" && -f "$candidate/analysis/results/bootstrap/campaign-executor-lock-20260908.sha256" ]]; then
       printf '%s\n' "$candidate"
       return 0
     fi
@@ -96,7 +96,7 @@ partition_check() {
 check_local_executor_lock() {
   (
     cd "$SCRIPT_ROOT"
-    shasum -a 256 -c analysis/results/bootstrap/campaign-executor-lock-20260907.sha256
+    shasum -a 256 -c analysis/results/bootstrap/campaign-executor-lock-20260908.sha256
   )
 }
 
@@ -194,7 +194,7 @@ cd "$root"
 # the several-hour primary phase must not make a past preflight stand in for a
 # current one.
 check_source_runtime() {
-  shasum -a 256 -c analysis/results/bootstrap/campaign-executor-lock-20260907.sha256
+  shasum -a 256 -c analysis/results/bootstrap/campaign-executor-lock-20260908.sha256
   Rscript - <<'RUNTIME'
 root <- normalizePath(getwd(), mustWork = TRUE)
 source(file.path(root, "analysis", "bootstrap_helpers.R"))
@@ -228,7 +228,7 @@ export MKL_NUM_THREADS=1
 export VECLIB_MAXIMUM_THREADS=1
 base="analysis/results/bootstrap/${campaign}"
 mkdir -p "$base/glmm-shards" "$base/gllvm-shards"
-executor_lock_sha256="$(shasum -a 256 analysis/results/bootstrap/campaign-executor-lock-20260907.sha256 | awk '{print $1}')"
+executor_lock_sha256="$(shasum -a 256 analysis/results/bootstrap/campaign-executor-lock-20260908.sha256 | awk '{print $1}')"
 git_head="$(git rev-parse HEAD 2>/dev/null || printf 'not-a-git-checkout')"
 printf 'executor_lock_sha256=%s\ngit_head=%s\n' "$executor_lock_sha256" "$git_head" > "$base/capacity_receipt.txt"
 printf '%s\n' "$initial_runtime_receipt" > "$base/preflight_receipts.txt"

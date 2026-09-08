@@ -6,7 +6,7 @@ toc: false
 
 This is a reviewed, unexecuted framework for the conditional bootstrap. It
 uses the current source-locked 20-replicate pilot at
-`analysis/results/bootstrap/pilot-20260907T224453.047000-20884` as the frozen
+`analysis/results/bootstrap/pilot-20260908T063457.648164-46370` as the frozen
 seed-table and hash record. Each primary shard refuses to fit if the declared
 inputs no longer match that record. If a correction changes a frozen source,
 the pilot must be rerun and its new manifest reviewed before this framework can
@@ -18,15 +18,16 @@ Before any remote directory or worker is created, the launcher verifies the
 runtime and two source contracts. The frozen pilot remains the lock for the
 scientific inputs: R 4.6.0, `glmmTMB` 1.1.14, the retained model/data hashes,
 and the seed table. The separate
-`analysis/results/bootstrap/campaign-executor-lock-20260907.sha256` lock binds
+`analysis/results/bootstrap/campaign-executor-lock-20260908.sha256` lock binds
 the six actual campaign executors (the common utilities, both primary routes,
 the paired route, shared capacity guard and launcher). R 4.6.0 and `glmmTMB` 1.1.14 come from the
 frozen pilot manifest. `gllvmTMB` 0.7.1 comes from the separately retained
 `analysis/results/software_versions.txt`, whose SHA-256 and parsed value are
 bound by the campaign-specific
 `analysis/results/bootstrap/campaign-runtime-contract-20260907.json` lock.
-The timing smoke did not write a software manifest, so this is deliberately
-not represented as pilot evidence.
+The current timing smoke has its own source-locked manifest and records its
+timing-only boundary. It remains separate from the pilot and is not represented
+as paired-concordance or interval evidence.
 Every canonical shard checkpoint retains its checked runtime receipt. Resume
 and both aggregators independently require that receipt to match the same
 contract and source-lock receipt, so a later matching aggregator cannot conceal

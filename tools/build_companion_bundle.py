@@ -73,6 +73,9 @@ for source in (
 # against the retained result artifacts.
 bootstrap_downloads = downloads / 'bootstrap'
 bootstrap_downloads.mkdir(parents=True, exist_ok=True)
+legacy_executor_lock = bootstrap_downloads / 'campaign-executor-lock-20260907.sha256'
+if legacy_executor_lock.exists():
+    legacy_executor_lock.unlink()
 bootstrap_sources = [
     ROOT / 'analysis/bootstrap_helpers.R',
     ROOT / 'analysis/21_bootstrap_uncertainty.R',
@@ -88,9 +91,12 @@ for source in bootstrap_sources:
     copy2(source, bootstrap_downloads / source.name)
 for source in (ROOT / 'analysis/BOOTSTRAP.md', ROOT / 'analysis/BOOTSTRAP-CAMPAIGN.md'):
     copy2(source, bootstrap_downloads / source.name)
-copy2(ROOT / 'analysis/results/bootstrap/campaign-executor-lock-20260907.sha256',
-      bootstrap_downloads / 'campaign-executor-lock-20260907.sha256')
-for source in (ROOT / 'analysis/tests').glob('test_bootstrap_*.R'):
+for source in (
+    ROOT / 'analysis/results/bootstrap/campaign-executor-lock-20260908.sha256',
+    ROOT / 'analysis/results/bootstrap/campaign-runtime-contract-20260907.json',
+):
+    copy2(source, bootstrap_downloads / source.name)
+for source in (ROOT / 'analysis/tests').glob('test_*.R'):
     copy2(source, bootstrap_downloads / source.name)
     test_target = bootstrap_downloads / 'tests'
     test_target.mkdir(parents=True, exist_ok=True)
@@ -105,7 +111,7 @@ copy2(rss_guard_test, test_target / rss_guard_test.name)
 
 # This is the only pilot that the current campaign utility accepts.  Copy its
 # retained public receipts at the same path the Downloads lesson cites.
-current_pilot = ROOT / 'analysis/results/bootstrap/pilot-20260907T224453.047000-20884'
+current_pilot = ROOT / 'analysis/results/bootstrap/pilot-20260908T063457.648164-46370'
 if not current_pilot.is_dir():
     raise RuntimeError(f'Missing current retained bootstrap pilot: {current_pilot}')
 pilot_target = bootstrap_downloads / current_pilot.name
@@ -113,9 +119,18 @@ pilot_target.mkdir(parents=True, exist_ok=True)
 for source in current_pilot.iterdir():
     if source.is_file() and source.suffix.lower() in {'.csv', '.json'}:
         copy2(source, pilot_target / source.name)
+current_timing = ROOT / 'analysis/results/bootstrap/gllvm_timing_smoke-20260908T064527.700833-63323'
+if not current_timing.is_dir():
+    raise RuntimeError(f'Missing current retained gllvmTMB timing receipt: {current_timing}')
+timing_target = bootstrap_downloads / current_timing.name
+timing_target.mkdir(parents=True, exist_ok=True)
+for source in current_timing.iterdir():
+    if source.is_file() and source.suffix.lower() in {'.csv', '.json'}:
+        copy2(source, timing_target / source.name)
 for source in (
     ROOT / 'analysis/results/bootstrap/SUPERSEDED.md',
     ROOT / 'analysis/results/bootstrap/MEMORY-OBSERVATION.md',
+    ROOT / 'analysis/results/bootstrap/memory-wrapper-time-unsandboxed.txt',
 ):
     copy2(source, bootstrap_downloads / source.name)
 

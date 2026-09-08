@@ -7,8 +7,8 @@ tables, and non-row-level figure sources used to explain the analyses. It does
 not distribute the raw empirical input files or empirical row-level residual
 derivatives. Their local presence during development is not evidence that they
 may be redistributed. They are withheld from the tracked public source tree,
-the public site, and the reproducibility archive while the relevant source
-records and reuse terms are checked.
+the public site, and the reproducibility archive because their source records
+do not all grant public redistribution.
 
 The expected locations below are retained in the code so that a reader who has
 obtained an authorised copy can reproduce the preparation steps. Before doing
@@ -17,8 +17,8 @@ and compare the file structure and row accounting with the public data audits.
 
 | Example | Expected relative input | Source record and reader action |
 |---|---|---|
-| Red knots | `data/bird/knot_data.csv` | The local source note attributes the combined data to red-knot studies by Kok et al. (2019) and Mathot et al. (2020). Request an authorised copy from the data holder or original study contact, then retain the source citation with any reuse. |
-| Dogs | `analysis/data/dogs.csv` | The project record identifies a Swafford et al. (2023) Behaviour Data Commons extract, DOI [10.62291/UBOQ4994](https://doi.org/10.62291/UBOQ4994). Use the access route and reuse terms attached to that record; do not substitute an unverified download. |
+| Red knots | `data/bird/knot_data.csv` | The local source note attributes the combined data to red-knot studies by Kok et al. (2019) and Mathot et al. (2020). No explicit reuse licence was found in the supplied source note. Request an authorised copy from the data holder or original study contact, then retain the source citation with any reuse. |
+| Dogs | `analysis/data/dogs.csv` | The project record identifies a Swafford et al. (2023) Behaviour Data Commons extract, DOI [10.62291/UBOQ4994](https://doi.org/10.62291/UBOQ4994). Its official route requires login and data-use terms; it is not an explicit public redistribution licence. Use that route for an authorised copy and do not re-host the raw rows in a repository or Zenodo archive. |
 | Arctic charr | `data/fish/Data.xlsx` | Dellinger et al. (2025), DOI [10.1016/j.anbehav.2025.123077](https://doi.org/10.1016/j.anbehav.2025.123077), deposited the official source at Dryad, DOI [10.5061/dryad.xgxd254q2](https://doi.org/10.5061/dryad.xgxd254q2), under CC0. This local workbook remains withheld until it is re-downloaded from Dryad and its checksum and contents are verified against the retained analysis. The local composite identifier is an analysis rule, not an assertion about biological identity. |
 | House sparrows | `data/Prospective Datasets/House Sparrows 2023/1-s2.0-S0376635723000955-mmc1.xlsx` | The workbook is associated with Kimball and Lattin (2023), DOI [10.1016/j.beproc.2023.104913](https://doi.org/10.1016/j.beproc.2023.104913). Obtain it through the article's supplementary-material route only after checking the current terms. |
 

@@ -7,7 +7,7 @@
 campaign_root <- function() normalizePath(getwd(), mustWork = TRUE)
 
 campaign_pilot_dir <- function(root = campaign_root()) {
-  file.path(root, "analysis", "results", "bootstrap", "pilot-20260907T224453.047000-20884")
+  file.path(root, "analysis", "results", "bootstrap", "pilot-20260908T063457.648164-46370")
 }
 
 campaign_sha256 <- function(path) {
@@ -58,9 +58,10 @@ campaign_load_frozen <- function(root = campaign_root(), pilot_dir = campaign_pi
 }
 
 # The primary pilot fixes the R and glmmTMB versions that define the Gaussian
-# dispersion convention used for the dog W diagonal. The gllvmTMB timing smoke
-# did not write a manifest, so an adjacent retained campaign lock binds the
-# separately recorded version file without misrepresenting it as pilot evidence.
+# dispersion convention used for the dog W diagonal. The bounded gllvmTMB
+# timing receipt has its own manifest, but it remains timing evidence only;
+# an adjacent retained campaign lock binds the separately recorded version file
+# without misrepresenting timing as paired-concordance evidence.
 campaign_validate_gllvm_runtime_record <- function(record_path, lock) {
   required <- c("gllvmTMB", "software_versions_sha256")
   if (!is.list(lock) || !all(required %in% names(lock))) {
@@ -187,12 +188,18 @@ campaign_check_frozen_hashes <- function(root = campaign_root(), frozen = campai
     `21_bootstrap_uncertainty.R` = file.path(root, "analysis", "21_bootstrap_uncertainty.R"),
     bootstrap_helpers.R = file.path(root, "analysis", "bootstrap_helpers.R"),
     red_knots_glmmTMB_ml.rds = file.path(root, "analysis", "cache", "red_knots_glmmTMB_ml.rds"),
-    dogs_glmmTMB_W_dispersion_BFGS.rds = file.path(root, "analysis", "cache", "dogs_glmmTMB_W_dispersion_BFGS.rds")
+    dogs_glmmTMB_W_dispersion_BFGS.rds = file.path(root, "analysis", "cache", "dogs_glmmTMB_W_dispersion_BFGS.rds"),
+    knot_data.csv = file.path(root, "data", "bird", "knot_data.csv"),
+    dogs.csv = file.path(root, "analysis", "data", "dogs.csv")
   )
   actual <- vapply(paths, campaign_sha256, character(1))
-  expected <- unlist(frozen$manifest$frozen$files_sha256)
-  if (!identical(unname(actual[names(expected)]), unname(expected))) {
-    bad <- names(expected)[actual[names(expected)] != expected]
+  expected <- stats::setNames(as.character(unlist(frozen$manifest$frozen$files_sha256)), names(unlist(frozen$manifest$frozen$files_sha256)))
+  if (length(expected) != length(paths) || !setequal(names(expected), names(paths))) {
+    stop("Frozen hash contract has an unexpected file set. Refuse to fit.", call. = FALSE)
+  }
+  expected <- expected[names(paths)]
+  if (!identical(unname(actual), unname(expected))) {
+    bad <- names(expected)[actual != expected]
     stop("Frozen hash mismatch: ", paste(bad, collapse = ", "), ". Refuse to fit.", call. = FALSE)
   }
   invisible(actual)
@@ -203,7 +210,7 @@ campaign_check_frozen_hashes <- function(root = campaign_root(), frozen = campai
 # separate, reviewed source lock for those scripts.  It deliberately does not
 # replace the pilot lock: both contracts must pass before a refit begins.
 campaign_executor_lock_path <- function(root = campaign_root()) {
-  file.path(root, "analysis", "results", "bootstrap", "campaign-executor-lock-20260907.sha256")
+  file.path(root, "analysis", "results", "bootstrap", "campaign-executor-lock-20260908.sha256")
 }
 
 campaign_executor_paths <- function(root = campaign_root()) c(

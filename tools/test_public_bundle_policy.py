@@ -48,6 +48,9 @@ LOCAL_PATH = re.compile(
 # publish a personal SSH ControlMaster identity/path. Generic host aliases and
 # environment-variable configuration remain acceptable.
 PRIVATE_CONTROLMASTER = re.compile(b"c" + b"m-" + rb"[^\s@]+" + b"@" + rb"[^\s]+")
+CURRENT_PILOT = "pilot-20260908T063457.648164-46370"
+CURRENT_TIMING = "gllvm_timing_smoke-20260908T064527.700833-63323"
+CURRENT_EXECUTOR_LOCK = "campaign-executor-lock-20260908.sha256"
 
 
 def is_withheld_name(name: str) -> bool:
@@ -122,16 +125,43 @@ def check_campaign_download_sync() -> list[str]:
                 errors.append(f"missing public campaign executable: {public.relative_to(ROOT)}")
             elif public.read_bytes() != source.read_bytes():
                 errors.append(f"stale public campaign executable: {public.relative_to(ROOT)}")
-    source_protocol = ROOT / "analysis" / "BOOTSTRAP-CAMPAIGN.md"
-    public_protocol = DOWNLOADS / "bootstrap" / source_protocol.name
-    if not public_protocol.is_file() or public_protocol.read_bytes() != source_protocol.read_bytes():
-        errors.append("stale public deferred-campaign protocol")
-    source_test = ROOT / "analysis" / "tests" / "test_bootstrap_campaign.R"
-    for public in (DOWNLOADS / "bootstrap" / source_test.name, DOWNLOADS / "bootstrap" / "tests" / source_test.name):
-        expected_public[public.relative_to(ROOT).as_posix()] = source_test.read_bytes()
-        if not public.is_file() or public.read_bytes() != source_test.read_bytes():
-            errors.append(f"stale public campaign safeguard test: {public.relative_to(ROOT)}")
-    expected_public[public_protocol.relative_to(ROOT).as_posix()] = source_protocol.read_bytes()
+    for name in ("bootstrap_helpers.R", "21_bootstrap_uncertainty.R", "22_gllvm_refit_timing_smoke.R"):
+        source = ROOT / "analysis" / name
+        public = DOWNLOADS / "bootstrap" / name
+        expected_public[public.relative_to(ROOT).as_posix()] = source.read_bytes()
+        if not public.is_file() or public.read_bytes() != source.read_bytes():
+            errors.append(f"stale public bootstrap source: {public.relative_to(ROOT)}")
+    for source in (
+        ROOT / "analysis" / "BOOTSTRAP.md",
+        ROOT / "analysis" / "BOOTSTRAP-CAMPAIGN.md",
+        ROOT / "analysis" / "results" / "bootstrap" / CURRENT_EXECUTOR_LOCK,
+        ROOT / "analysis" / "results" / "bootstrap" / "campaign-runtime-contract-20260907.json",
+    ):
+        public = DOWNLOADS / "bootstrap" / source.name
+        expected_public[public.relative_to(ROOT).as_posix()] = source.read_bytes()
+        if not public.is_file() or public.read_bytes() != source.read_bytes():
+            errors.append(f"stale public bootstrap record: {public.relative_to(ROOT)}")
+    legacy_lock = DOWNLOADS / "bootstrap" / "campaign-executor-lock-20260907.sha256"
+    if legacy_lock.exists():
+        errors.append(f"superseded public executor lock remains served: {legacy_lock.relative_to(ROOT)}")
+    for source in sorted((ROOT / "analysis" / "tests").glob("test_*.R")):
+        for public in (DOWNLOADS / "bootstrap" / source.name, DOWNLOADS / "bootstrap" / "tests" / source.name):
+            expected_public[public.relative_to(ROOT).as_posix()] = source.read_bytes()
+            if not public.is_file() or public.read_bytes() != source.read_bytes():
+                errors.append(f"stale public bootstrap regression test: {public.relative_to(ROOT)}")
+    for receipt in (CURRENT_PILOT, CURRENT_TIMING):
+        source_dir = ROOT / "analysis" / "results" / "bootstrap" / receipt
+        public_dir = DOWNLOADS / "bootstrap" / receipt
+        if not source_dir.is_dir():
+            errors.append(f"missing retained current receipt: {source_dir.relative_to(ROOT)}")
+            continue
+        for source in source_dir.iterdir():
+            if not source.is_file() or source.suffix.lower() not in {".csv", ".json"}:
+                continue
+            public = public_dir / source.name
+            expected_public[public.relative_to(ROOT).as_posix()] = source.read_bytes()
+            if not public.is_file() or public.read_bytes() != source.read_bytes():
+                errors.append(f"stale public current receipt: {public.relative_to(ROOT)}")
 
     # The generated ZIP and rendered site are public delivery paths too.  The
     # byte checks ensure that a caller cannot rebuild one public form while

@@ -1,0 +1,33 @@
+{
+  "schema_version": 2,
+  "mode": "five_per_dataset_gllvmTMB_timing_smoke",
+  "run_directory": "gllvm_timing_smoke-20260908T064527.700833-63323",
+  "generated_at": "2026-09-08 12:47:15 UTC",
+  "attempted": 10,
+  "completed": 10,
+  "failed": 0,
+  "rng": {
+    "kind": "L'Ecuyer-CMRG",
+    "master_seed": 20260907,
+    "seed_table": "frozen_dataset_replicate_seeds.csv",
+    "seed_table_replicates_per_dataset": 2000
+  },
+  "generator": "explicit Gaussian draws from frozen B/W total covariance; simulate.glmmTMB not used",
+  "frozen": {
+    "files_sha256": {
+      "22_gllvm_refit_timing_smoke.R": "d776fa0059bf7d84a10dbe3aaaf833188feb6f92369de847b8d5af310e727b05",
+      "bootstrap_helpers.R": "f44a86296b2b8d62ab9fdecdd946de56bc6047cdfb3ca1828f8658516ffde8e8",
+      "red_knots_glmmTMB_ml.rds": "31011137786981d7020bcc44a79807c4a516ee6c19e59dcc41ae0b66a1ca4b71",
+      "dogs_glmmTMB_W_dispersion_BFGS.rds": "8beb2efe7a6f777b744135237e30fbc0f19ce7f2c2cfd038ce189ca00656106f",
+      "knot_data.csv": "7f05fd50f7034c166ed96c2af8e95084f555fdb63c956e5d54198b3a4ea95d54",
+      "dogs.csv": "6990e9aa38751a0e19836bfdc3192579685de51d56fcda1dac3c2b8fe3fbecac"
+    },
+    "software": {
+      "R": "R version 4.6.0 (2026-04-24)",
+      "glmmTMB": "1.1.14",
+      "gllvmTMB": "0.7.1"
+    }
+  },
+  "evidence_boundary": "Timing evidence only. Structural covariance checks, boundary assessment and paired concordance were intentionally not evaluated.",
+  "note": "No 100-refit concordance check or interval calculation was executed."
+}

@@ -14,28 +14,42 @@ period (year × replicate for red knots) or one annual score record (dogs).
 
 | Symbol | Read it as | Biological example |
 |---|---|---|
-| $i$, $j$ | individual and occasion | dog 18 in its third annual assessment |
-| $\mathbf y_{ij}$ | the vector of measured traits | that dog's trainability, chasing, excitability, and attachment scores |
-| $\mathbf X_{ij}\mathbf B$ | the part predicted by measured covariates | the expected score after allowing the score-specific linear year trend |
-| $\mathbf b_i$ | the individual's stable deviation from that expectation | a dog that is persistently more chase-prone than expected |
-| $\mathbf s_{ij}$ | the occasion-specific deviation | a particular year when that dog is more chase-prone than its own expected score |
-| $\boldsymbol\Sigma_B$, $\boldsymbol\Sigma_W$ | covariance matrices for stable between-individual (B) and within-individual/occasion (W) variation | the two matrices later displayed as B and W heatmaps |
-| $\boldsymbol\Psi_B$, $\boldsymbol\Psi_W$ | diagonal matrices of trait-specific, or unique, variances at each level | the variance in a dog's chasing score that the shared axes do not represent |
+| $i$, $j$, $t$, $p$ | individual, occasion, trait, and measured covariate | dog 18, its third annual assessment, chasing, and study year |
+| $y_{ijt}$ | observed value of trait $t$ | that dog's chasing score in that year |
+| $\mu_t$, $x_{ijp}$, $\beta_{tp}$ | trait mean, covariate value, and trait-specific covariate coefficient | the expected chasing score after its fitted year adjustment |
+| $u_{it}$ and $\mathbf{u}_i$ | stable between-individual deviation for trait $t$, and the vector of all such deviations | a dog persistently more chase-prone than expected, considered with its other scores |
+| $e_{ijt}$ and $\mathbf{e}_{ij}$ | total within-individual, occasion-level deviation for trait $t$, and its trait vector | a particular year when that dog is more chase-prone than its own expected score |
+| $\boldsymbol{\Sigma}_B$, $\boldsymbol{\Sigma}_W$ | covariance matrices for stable between-individual (B) and within-individual/occasion (W) variation | the two matrices later displayed as B and W heatmaps |
+| $\lambda_{B,tk}$, $\lambda_{W,t\ell}$, $z_{B,ik}$, $z_{W,ij\ell}$ | loadings and latent scores for the shared B and W axes | how chasing contributes to, and an observation scores on, a fitted shared axis |
+| $s_{B,it}$, $s_{W,ijt}$; $\boldsymbol{\Psi}_B$, $\boldsymbol{\Psi}_W$ | trait-specific deviations, and their diagonal unique-variance matrices | chasing variation that the shared axes do not represent |
 
-Here $\mathbf X_{ij}$ contains the measured predictors and $\mathbf B$ their trait-specific regression coefficients. Bold $\mathbf B$ is a coefficient matrix; the subscript B below labels the between-individual level. Bold symbols collect several values into vectors or matrices.
+Bold symbols collect several trait-specific values into vectors or matrices.
+The B and W subscripts label the between- and within-individual levels; they
+do not name an additional predictor or response.
 
-$N(0, \boldsymbol\Sigma)$ means a normal distribution centred at zero with
-covariance matrix $\boldsymbol\Sigma$. With that translation key, a useful
-Gaussian starting point is
+$\mathcal{MVN}(\mathbf{0},\boldsymbol{\Sigma})$ means a multivariate normal
+distribution centred at zero with covariance matrix
+$\boldsymbol{\Sigma}$. With that translation key, the manuscript's Gaussian
+starting point is
 
 $$
-\mathbf y_{ij} = \mathbf X_{ij}\mathbf B + \mathbf b_i + \mathbf s_{ij},
+y_{ijt} = \mu_t + \sum_{p=1}^{P}\beta_{tp}x_{ijp} + u_{it} + e_{ijt},
 \qquad
-\mathbf b_i \sim N(0,\boldsymbol\Sigma_B),\quad
-\mathbf s_{ij} \sim N(0,\boldsymbol\Sigma_W).
+\mathbf{u}_i \sim \mathcal{MVN}(\mathbf{0},\boldsymbol{\Sigma}_B),\quad
+\mathbf{e}_{ij} \sim \mathcal{MVN}(\mathbf{0},\boldsymbol{\Sigma}_W).
 $$ {#eq-two-level}
 
-The fixed part $\mathbf X_{ij}\mathbf B$ handles designed or measured predictors. The between-individual matrix $\boldsymbol\Sigma_B$ says how stable individual deviations co-vary. The within-period matrix $\boldsymbol\Sigma_W$ says how deviations around an individual's expected value co-vary within the recorded period. Here $\mathbf s_{ij}$ is the complete within-period deviation, including short-term state and measurement variation; there is no additional residual covariance term in this specification. Lowercase $s$ means a deviation, whereas uppercase $\boldsymbol\Psi$ below is a variance matrix.
+The fixed part, $\mu_t+\sum_{p=1}^{P}\beta_{tp}x_{ijp}$, handles designed or
+measured predictors. The between-individual matrix
+$\boldsymbol{\Sigma}_B$ says how stable individual deviations co-vary. The
+within-period matrix $\boldsymbol{\Sigma}_W$ says how deviations around an
+individual's expected value co-vary within the recorded period. Here
+$e_{ijt}$ is the complete within-period deviation, including short-term state
+and measurement variation; there is no additional residual covariance term in
+this specification. The symbols $s_{B,it}$ and $s_{W,ijt}$ are reserved below
+for the trait-specific parts of the reduced-rank decomposition. The
+level-specific matrices $\boldsymbol{\Psi}_B$ and $\boldsymbol{\Psi}_W$
+denote their variances.
 
 The broader response-matrix perspective is developed in [Nakagawa et al. (2026), *Choosing the Response Matrix: Generalised Linear Latent Variable Models for Multivariate Ecology and Evolution*](https://doi.org/10.32942/x2wm31) (EcoEvoRxiv preprint). Choosing rows as individuals and columns as traits defines the biological association of interest. Repeated records then allow us to ask how that association separates into between-individual and within-individual components.
 
@@ -124,58 +138,72 @@ tend to deviate in the same direction (positive) or in opposite directions
 (negative). Covariance retains the traits' measurement units.
 
 A **correlation** divides covariance by the two standard deviations, placing
-it on a scale from $-1$ to $1$. For traits $a$ and $b$ at one chosen level,
+it on a scale from $-1$ to $1$. For traits $t$ and $m$ at the
+between-individual level,
 
 $$
-\rho_{ab}=\frac{\Sigma_{ab}}{\sqrt{\Sigma_{aa}\Sigma_{bb}}}.
+r_{B,tm}=\frac{(\boldsymbol{\Sigma}_B)_{tm}}
+{\sigma_{B,t}\sigma_{B,m}}.
 $$
 
-For example, variances of 4 and 9 and covariance of 3 give
-$\rho=3/\sqrt{4\times9}=0.5$. These are constructed numbers, simply to show
-the calculation. Apply it to B to describe differences among animals, and to W
-to describe deviations within an animal. Neither correlation establishes a
-causal effect of one trait on the other.
+The within-individual analogue is
+$r_{W,tm}=(\boldsymbol{\Sigma}_W)_{tm}/(\sigma_{W,t}\sigma_{W,m})$.
+For example, variances of 4 and 9 and covariance of 3 give a correlation of
+$3/\sqrt{4\times9}=0.5$. These are constructed numbers, simply to show the
+calculation. Apply $r_{B,tm}$ to describe differences among animals, and
+$r_{W,tm}$ to describe deviations within an animal. Neither correlation
+establishes a causal effect of one trait on the other.
 
 ## A low-rank representation
 
-When many traits are measured, $\boldsymbol\Lambda$ is a table of trait
-loadings on shared axes and $\boldsymbol\Psi$ (uppercase Greek psi) is a
-diagonal matrix of the remaining trait-specific variances. Its off-diagonal
-entries are zero, so this unique part adds variance to each trait without
-adding covariance between traits. A loading tells us how strongly a trait
-varies along an axis; it is not a correlation by itself. The superscript
+When many traits are measured, $\boldsymbol{\Lambda}_B$ and
+$\boldsymbol{\Lambda}_W$ are tables of trait loadings on shared B and W axes,
+and $\boldsymbol{\Psi}_B$ and $\boldsymbol{\Psi}_W$ (uppercase Greek psi)
+are diagonal matrices of the remaining trait-specific variances. Their
+off-diagonal entries are zero, so each unique part adds variance to a trait
+without adding covariance between traits. A loading tells us how strongly a
+trait varies along an axis; it is not a correlation by itself. The superscript
 $\mathsf{T}$ means transpose: swap the rows and columns before multiplying.
-A covariance matrix can then be represented as
+The manuscript writes the two decompositions as
 
 $$
-\boldsymbol\Sigma = \boldsymbol\Lambda\boldsymbol\Lambda^\mathsf{T} + \boldsymbol\Psi,
+\boldsymbol{\Sigma}_B = \boldsymbol{\Lambda}_B\boldsymbol{\Lambda}_B^\mathsf{T} + \boldsymbol{\Psi}_B,
+\qquad
+\boldsymbol{\Sigma}_W = \boldsymbol{\Lambda}_W\boldsymbol{\Lambda}_W^\mathsf{T} + \boldsymbol{\Psi}_W.
 $$
 
-We use this decomposition separately for $\boldsymbol\Sigma_B$ and
-$\boldsymbol\Sigma_W$, with their own loading matrices and unique-variance
-matrices $\boldsymbol\Psi_B$ and $\boldsymbol\Psi_W$. For example, chasing
-can share variation with other traits among dogs while having a different
-amount of shared variation across years within a dog. The rank is the number
-of shared axes. A rank is a modelling choice, not a discovered number of
-biological mechanisms.
+Equivalently, at the trait level,
+
+$$
+u_{it}=\sum_{k=1}^{d_B}\lambda_{B,tk}z_{B,ik}+s_{B,it},
+\qquad
+e_{ijt}=\sum_{\ell=1}^{d_W}\lambda_{W,t\ell}z_{W,ij\ell}+s_{W,ijt}.
+$$
+
+For example, chasing can share variation with other traits among dogs while
+having a different amount of shared variation across years within a dog. The
+rank is the number of shared axes. A rank is a modelling choice, not a
+discovered number of biological mechanisms.
 
 For trait $t$, **communality** at one level is the fraction of its total variance represented by the shared part. The subscript `tt` selects trait $t$'s diagonal variance from a matrix:
 
 $$
-c_t^2 = \frac{\left[\boldsymbol\Lambda\boldsymbol\Lambda^\mathsf{T}\right]_{tt}}
-{\left[\boldsymbol\Sigma\right]_{tt}},
+c_{B,t}^2 = \frac{\left[\boldsymbol{\Lambda}_B\boldsymbol{\Lambda}_B^\mathsf{T}\right]_{tt}}
+{\left[\boldsymbol{\Sigma}_B\right]_{tt}},
 \qquad
-\psi_t = \frac{\left[\boldsymbol\Psi\right]_{tt}}
-{\left[\boldsymbol\Sigma\right]_{tt}} = 1-c_t^2.
+\psi_{B,t} = \frac{\left[\boldsymbol{\Psi}_B\right]_{tt}}
+{\left[\boldsymbol{\Sigma}_B\right]_{tt}} = 1-c_{B,t}^2.
 $$
 
-Here lowercase $\psi_t$ is the **unique variance fraction** for one trait;
-uppercase $\boldsymbol\Psi$ contains the unique variances themselves. If a
-trait's total variance at one level is 10, with 6 represented by the shared
-axes and 4 remaining unique, its communality is $6/10=0.6$ and its unique
-variance fraction is $\psi_t=4/10=0.4$. The matrix's diagonal entry is 4, not
-0.4. These constructed numbers illustrate the distinction; both fractions
-refer to the same trait and the same level of variation.
+The W-level definitions, $c_{W,t}^2$ and $\psi_{W,t}$, replace B with W in
+the same expressions. Lowercase $\psi_{B,t}$ or $\psi_{W,t}$ is the **unique
+variance fraction** for one trait; uppercase $\boldsymbol{\Psi}_B$ and
+$\boldsymbol{\Psi}_W$ contain the unique variances themselves. If a trait's
+total variance at one level is 10, with 6 represented by the shared axes and
+4 remaining unique, its communality is $6/10=0.6$ and its unique variance
+fraction is $4/10=0.4$. The matrix's diagonal entry is 4, not 0.4. These
+constructed numbers illustrate the distinction; both fractions refer to the
+same trait and the same level of variation.
 
 Communality depends on the chosen level (B or W), rank, trait set and model specification. Consistent linear changes of a trait’s units leave this variance proportion unchanged; nonlinear transformations can change it. A high communality means that the shared axes represent a large proportion of the trait's variance at that level. It tells us how the trait participates in the measured suite, but does not establish the biological mechanism behind that association.
 
@@ -183,12 +211,14 @@ Communality depends on the chosen level (B or W), rank, trait set and model spec
 
 **Repeatability** asks how much of a trait's total modelled variance lies between individuals:
 
-For one trait $t$, $\Sigma_{B,tt}$ and $\Sigma_{W,tt}$ are the diagonal
+For one trait $t$, $(\boldsymbol{\Sigma}_B)_{tt}$ and
+$(\boldsymbol{\Sigma}_W)_{tt}$ are the diagonal
 entries (variances) for that trait in the B and W matrices. Thus the subscript
 `tt` means “this trait's own variance,” not a correlation with another trait.
 
 $$
-R_t = \frac{\Sigma_{B,tt}}{\Sigma_{B,tt}+\Sigma_{W,tt}}.
+R_t = \frac{(\boldsymbol{\Sigma}_B)_{tt}}
+{(\boldsymbol{\Sigma}_B)_{tt}+(\boldsymbol{\Sigma}_W)_{tt}}.
 $$
 
 Here the variances are conditional on the specified fixed effects. A high repeatability means stable individual differences account for a large share of the remaining variation. It does not say that those differences are shared with other traits.
@@ -229,14 +259,17 @@ Sigma_W <- matrix(c(1, -0.4, -0.4, 1), 2)
 draw_normal <- function(n, Sigma) {
   matrix(rnorm(n * ncol(Sigma)), n) %*% chol(Sigma)
 }
-b <- draw_normal(n_individual, Sigma_B)
-s <- draw_normal(n_individual * n_occasions, Sigma_W)
+u <- draw_normal(n_individual, Sigma_B)
+e <- draw_normal(n_individual * n_occasions, Sigma_W)
 individual <- rep(seq_len(n_individual), each = n_occasions)
-y <- b[individual, , drop = FALSE] + s
+y <- u[individual, , drop = FALSE] + e
 # Compare covariance of individual means with covariance of y minus those means.
 ```
 
-The names deliberately match the framework: `b` creates stable among-individual deviations and `s` creates occasion deviations. Changing a covariance changes this one picture, not a performance claim about either package.
+The names deliberately match the framework: `u` creates stable
+among-individual deviations and `e` creates occasion-level deviations.
+Changing a covariance changes this one picture, not a performance claim about
+either package.
 
 ::: {.callout-tip}
 ## Reader checkpoint: use the red-knot figure

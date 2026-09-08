@@ -7,6 +7,12 @@ Deadline 2026-09-06 20:30 MDT; implementation began 18:09. Final checks start 19
 > single-realisation random-slope teaching lesson; the implemented site
 > therefore has eleven lessons. See `COMPLETION.md` and `tutorial/index.qmd`
 > for the current scope. The original plan remains below unchanged.
+>
+> **Later methods-disclosure decision (2026-09-08).** The manuscript now names
+> `glmmTMB` and its `rr()` covariance parameterisation once in the Worked
+> Examples orientation, with citations, and points readers to a matched
+> `gllvmTMB` implementation in the companion. Code, API instruction and
+> package comparison remain in the tutorial.
 
 Complete existing LaTeX paper in Shinichi voice: numbered summary, ecological rationale, prerequisites, Figure 1 from Desktop, theory, two empirical instructional examples (red knots/dogs), pitfalls and future simulation evaluation. No software teaching in manuscript. All manuscript sources/outputs/private reports stay ignored MS/.
 

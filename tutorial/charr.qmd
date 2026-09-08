@@ -25,10 +25,15 @@ The preparation uses `log1p(Velocity)` because velocity includes 50 true zeros, 
 Treatment, morph, and mean temperature belong in the mean structure when they ask whether expected trait values differ across those factors. The retained analysis uses trait-specific additive effects. This does not by itself create evidence that covariance ranks differ by treatment or morph. A covariance-heterogeneity question needs its own design, data support, and pre-specified comparison.
 
 $$
-\mathbf y_{ij} = \underbrace{\mathbf X_{ij}\mathbf B}_{\text{treatment, morph, and mean temperature}} +
-\underbrace{\mathbf b_i}_{\text{between-unit profile}} +
-\underbrace{\mathbf w_{ij}}_{\text{complete within-unit deviation}}.
+y_{ijt}=\underbrace{\mu_t+\sum_{p=1}^{P}\beta_{tp}x_{ijp}}_{\text{treatment, morph, and mean temperature}}+
+\underbrace{u_{it}}_{\text{between-individual deviation for the derived analysis identity}}+
+\underbrace{e_{ijt}}_{\text{complete within-individual, occasion-level deviation}}.
 $$
+
+This uses the manuscript notation: $t$ indexes the response trait and $p$
+indexes the measured predictors. Across traits, $\mathbf{u}_i$ has covariance
+$\boldsymbol{\Sigma}_B$ and $\mathbf{e}_{ij}$ has covariance
+$\boldsymbol{\Sigma}_W$.
 
 ## Build the analysis data from the workbook
 
