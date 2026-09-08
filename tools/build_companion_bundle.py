@@ -95,6 +95,13 @@ for source in (ROOT / 'analysis/tests').glob('test_bootstrap_*.R'):
     test_target = bootstrap_downloads / 'tests'
     test_target.mkdir(parents=True, exist_ok=True)
     copy2(source, test_target / source.name)
+rss_guard_test = ROOT / 'analysis/tests/test_campaign_rss_guard.sh'
+if not rss_guard_test.is_file():
+    raise RuntimeError(f'Missing campaign RSS guard regression: {rss_guard_test}')
+copy2(rss_guard_test, bootstrap_downloads / rss_guard_test.name)
+test_target = bootstrap_downloads / 'tests'
+test_target.mkdir(parents=True, exist_ok=True)
+copy2(rss_guard_test, test_target / rss_guard_test.name)
 
 # This is the only pilot that the current campaign utility accepts.  Copy its
 # retained public receipts at the same path the Downloads lesson cites.

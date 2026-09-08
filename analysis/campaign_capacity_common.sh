@@ -171,3 +171,298 @@ campaign_cpu_sampler_self_test() {
     return 1
   fi
 }
+
+# The primary worker allocation is an aggregate ceiling, distinct from the
+# additional system reserve used only by the pre-launch MemAvailable check.
+# These helpers intentionally read Linux /proc directly: they can be used by
+# a normal account, avoid transient ps output, and retain the exact
+# (PID,start-time) identity that was launched.
+campaign_rss_guard_limit_kib() {
+  [[ "$PRIMARY_MEMORY_GIB" =~ ^[1-9][0-9]*$ ]] || {
+    printf '%s\n' 'RSS_GUARD_WITHHELD: primary memory allocation was malformed.' >&2
+    return 75
+  }
+  printf '%s\n' "$((PRIMARY_MEMORY_GIB * 1024 * 1024))"
+}
+
+# Return 1 only when a worker has exited. Any extant but unreadable or
+# malformed process record is unsafe accounting and therefore returns 75.
+campaign_rss_guard_proc_start_time() {
+  local pid="$1" proc_root="${CAMPAIGN_PROC_ROOT:-/proc}" proc stat rest
+  local -a fields
+  [[ "$pid" =~ ^[1-9][0-9]*$ ]] || {
+    printf '%s\n' 'RSS_GUARD_WITHHELD: worker PID was malformed.' >&2
+    return 75
+  }
+  proc="$proc_root/$pid"
+  [[ -d "$proc" ]] || return 1
+  [[ -r "$proc/stat" ]] || {
+    printf '%s\n' 'RSS_GUARD_WITHHELD: worker stat record was unreadable.' >&2
+    return 75
+  }
+  IFS= read -r stat < "$proc/stat" || {
+    [[ -d "$proc" ]] || return 1
+    printf '%s\n' 'RSS_GUARD_WITHHELD: worker stat record could not be read.' >&2
+    return 75
+  }
+  rest="${stat##*) }"
+  [[ "$rest" != "$stat" ]] || {
+    printf '%s\n' 'RSS_GUARD_WITHHELD: worker stat record was malformed.' >&2
+    return 75
+  }
+  read -r -a fields <<< "$rest"
+  ((${#fields[@]} >= 20)) || {
+    printf '%s\n' 'RSS_GUARD_WITHHELD: worker stat record was incomplete.' >&2
+    return 75
+  }
+  [[ "${fields[19]}" =~ ^[0-9]+$ ]] || {
+    printf '%s\n' 'RSS_GUARD_WITHHELD: worker start time was malformed.' >&2
+    return 75
+  }
+  printf '%s\n' "${fields[19]}"
+}
+
+campaign_rss_guard_proc_rss_kib() {
+  local pid="$1" proc_root="${CAMPAIGN_PROC_ROOT:-/proc}" proc status_line rss_kib=""
+  [[ "$pid" =~ ^[1-9][0-9]*$ ]] || {
+    printf '%s\n' 'RSS_GUARD_WITHHELD: worker PID was malformed.' >&2
+    return 75
+  }
+  proc="$proc_root/$pid"
+  [[ -d "$proc" ]] || return 1
+  [[ -r "$proc/status" ]] || {
+    printf '%s\n' 'RSS_GUARD_WITHHELD: worker status record was unreadable.' >&2
+    return 75
+  }
+  while IFS= read -r status_line; do
+    if [[ "$status_line" =~ ^VmRSS:[[:space:]]+([0-9]+)[[:space:]]+kB$ ]]; then
+      rss_kib="${BASH_REMATCH[1]}"
+      break
+    fi
+  done < "$proc/status"
+  [[ -n "$rss_kib" ]] || {
+    [[ -d "$proc" ]] || return 1
+    printf '%s\n' 'RSS_GUARD_WITHHELD: worker VmRSS record was absent or malformed.' >&2
+    return 75
+  }
+  printf '%s\n' "$rss_kib"
+}
+
+campaign_rss_guard_capture_identity() {
+  local pid="$1" start_time status
+  if start_time="$(campaign_rss_guard_proc_start_time "$pid")"; then
+    printf '%s:%s\n' "$pid" "$start_time"
+    return 0
+  else
+    status=$?
+  fi
+  if (( status == 1 )); then
+    printf '%s\n' 'RSS_GUARD_WITHHELD: a primary worker exited before RSS monitoring began.' >&2
+    return 75
+  fi
+  return "$status"
+}
+
+campaign_rss_guard_init_receipt() {
+  local receipt="$1"
+  [[ -n "$receipt" ]] || {
+    printf '%s\n' 'RSS_GUARD_WITHHELD: RSS receipt path was empty.' >&2
+    return 75
+  }
+  printf 'timestamp_utc\tphase\tactive_workers\taggregate_rss_kib\tlimit_kib\tstatus\tdetail\n' > "$receipt" || {
+    printf '%s\n' 'RSS_GUARD_WITHHELD: could not create the RSS guard receipt.' >&2
+    return 75
+  }
+}
+
+campaign_rss_guard_write_receipt() {
+  local receipt="$1" phase="$2" active_workers="$3" aggregate_rss_kib="$4" limit_kib="$5" status="$6" detail="$7" timestamp
+  [[ -f "$receipt" && -w "$receipt" ]] || {
+    printf '%s\n' 'RSS_GUARD_WITHHELD: RSS guard receipt became unavailable.' >&2
+    return 75
+  }
+  timestamp="$(date -u +%Y-%m-%dT%H:%M:%SZ)" || {
+    printf '%s\n' 'RSS_GUARD_WITHHELD: could not timestamp the RSS guard receipt.' >&2
+    return 75
+  }
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+    "$timestamp" "$phase" "$active_workers" "$aggregate_rss_kib" "$limit_kib" "$status" "$detail" >> "$receipt" || {
+    printf '%s\n' 'RSS_GUARD_WITHHELD: could not append the RSS guard receipt.' >&2
+    return 75
+  }
+}
+
+campaign_rss_guard_gate() {
+  local phase="$1" aggregate_rss_kib="$2" active_workers="$3" limit_kib
+  [[ -n "$phase" ]] || {
+    printf '%s\n' 'RSS_GUARD_WITHHELD: RSS guard phase was empty.' >&2
+    return 75
+  }
+  for value in "$aggregate_rss_kib" "$active_workers"; do
+    [[ "$value" =~ ^[0-9]+$ ]] || {
+      printf '%s\n' 'RSS_GUARD_WITHHELD: RSS guard accounting was malformed.' >&2
+      return 75
+    }
+  done
+  limit_kib="$(campaign_rss_guard_limit_kib)" || return $?
+  (( aggregate_rss_kib <= limit_kib )) || {
+    printf 'RSS_GUARD_WITHHELD: aggregate primary-worker RSS (%s KiB) exceeds the %s KiB allocation.\n' \
+      "$aggregate_rss_kib" "$limit_kib" >&2
+    return 75
+  }
+}
+
+# Sample the exact workers launched for the primary phase. A missing worker is
+# a normal completion; a PID that now names another process, or any unreadable
+# accounting record, is an unsafe state and withholds the campaign.
+campaign_rss_guard_sample() {
+  local phase="$1" receipt="$2" identity pid expected_start observed_start rss_kib status
+  local aggregate_rss_kib=0 active_workers=0 limit_kib
+  shift 2
+  CAMPAIGN_RSS_GUARD_FAILURE_CLASS=WITHHELD
+  (( $# > 0 )) || {
+    printf '%s\n' 'RSS_GUARD_WITHHELD: no primary workers were supplied for RSS monitoring.' >&2
+    return 75
+  }
+  limit_kib="$(campaign_rss_guard_limit_kib)" || return $?
+  CAMPAIGN_RSS_GUARD_ACTIVE=0
+  CAMPAIGN_RSS_GUARD_AGGREGATE_RSS_KIB=0
+  CAMPAIGN_RSS_GUARD_LIMIT_KIB="$limit_kib"
+  for identity in "$@"; do
+    if [[ "$identity" =~ ^([1-9][0-9]*):([0-9]+)$ ]]; then
+      pid="${BASH_REMATCH[1]}"
+      expected_start="${BASH_REMATCH[2]}"
+    else
+      campaign_rss_guard_write_receipt "$receipt" "$phase" "$active_workers" "$aggregate_rss_kib" "$limit_kib" WITHHELD malformed_identity || true
+      printf '%s\n' 'RSS_GUARD_WITHHELD: a primary worker identity was malformed.' >&2
+      return 75
+    fi
+    if observed_start="$(campaign_rss_guard_proc_start_time "$pid")"; then
+      :
+    else
+      status=$?
+      if (( status == 1 )); then continue; fi
+      campaign_rss_guard_write_receipt "$receipt" "$phase" "$active_workers" "$aggregate_rss_kib" "$limit_kib" WITHHELD unreadable_stat || true
+      return "$status"
+    fi
+    if [[ "$observed_start" != "$expected_start" ]]; then
+      campaign_rss_guard_write_receipt "$receipt" "$phase" "$active_workers" "$aggregate_rss_kib" "$limit_kib" WITHHELD identity_changed || true
+      printf '%s\n' 'RSS_GUARD_WITHHELD: a primary worker PID changed identity.' >&2
+      return 75
+    fi
+    if rss_kib="$(campaign_rss_guard_proc_rss_kib "$pid")"; then
+      :
+    else
+      status=$?
+      if (( status == 1 )); then continue; fi
+      campaign_rss_guard_write_receipt "$receipt" "$phase" "$active_workers" "$aggregate_rss_kib" "$limit_kib" WITHHELD unreadable_rss || true
+      return "$status"
+    fi
+    aggregate_rss_kib=$((aggregate_rss_kib + rss_kib))
+    active_workers=$((active_workers + 1))
+  done
+  CAMPAIGN_RSS_GUARD_ACTIVE="$active_workers"
+  CAMPAIGN_RSS_GUARD_AGGREGATE_RSS_KIB="$aggregate_rss_kib"
+  if (( active_workers == 0 )); then
+    campaign_rss_guard_write_receipt "$receipt" "$phase" 0 0 "$limit_kib" COMPLETE no_live_workers
+    return $?
+  fi
+  if campaign_rss_guard_gate "$phase" "$aggregate_rss_kib" "$active_workers"; then
+    if campaign_rss_guard_write_receipt "$receipt" "$phase" "$active_workers" "$aggregate_rss_kib" "$limit_kib" PASS within_allocation; then
+      CAMPAIGN_RSS_GUARD_FAILURE_CLASS=""
+      return 0
+    else
+      status=$?
+      CAMPAIGN_RSS_GUARD_FAILURE_CLASS=WITHHELD
+      return "$status"
+    fi
+  fi
+  campaign_rss_guard_write_receipt "$receipt" "$phase" "$active_workers" "$aggregate_rss_kib" "$limit_kib" BREACH allocation_exceeded || true
+  CAMPAIGN_RSS_GUARD_FAILURE_CLASS=BREACH
+  return 75
+}
+
+# Kept as a small overridable wrapper so the deterministic fake-/proc test can
+# prove that a breach requests both graceful and forced worker termination.
+campaign_rss_guard_kill() {
+  local signal="$1" pid="$2"
+  kill "-$signal" "$pid" 2>/dev/null || true
+}
+
+campaign_rss_guard_terminate_workers() {
+  local identity pid expected_start observed_start status grace_seconds has_valid_identity=0
+  grace_seconds="${CAMPAIGN_RSS_GUARD_TERMINATE_GRACE_SECONDS:-2}"
+  [[ "$grace_seconds" =~ ^[0-9]+$ ]] || grace_seconds=2
+  for identity in "$@"; do
+    [[ "$identity" =~ ^([1-9][0-9]*):([0-9]+)$ ]] || continue
+    has_valid_identity=1
+    pid="${BASH_REMATCH[1]}"
+    expected_start="${BASH_REMATCH[2]}"
+    if observed_start="$(campaign_rss_guard_proc_start_time "$pid")"; then
+      [[ "$observed_start" == "$expected_start" ]] && campaign_rss_guard_kill TERM "$pid"
+    else
+      status=$?
+      (( status == 1 )) || true
+    fi
+  done
+  (( has_valid_identity > 0 )) || return 0
+  (( grace_seconds > 0 )) && sleep "$grace_seconds"
+  for identity in "$@"; do
+    [[ "$identity" =~ ^([1-9][0-9]*):([0-9]+)$ ]] || continue
+    pid="${BASH_REMATCH[1]}"
+    expected_start="${BASH_REMATCH[2]}"
+    if observed_start="$(campaign_rss_guard_proc_start_time "$pid")"; then
+      [[ "$observed_start" == "$expected_start" ]] && campaign_rss_guard_kill KILL "$pid"
+    else
+      status=$?
+      (( status == 1 )) || true
+    fi
+  done
+}
+
+# The loop runs in its own background process while the parent reaps workers.
+# It therefore keeps checking during long fits rather than treating the
+# admission snapshot as a continuing memory guarantee. A measured allocation
+# breach can terminate only identities revalidated immediately before each
+# signal. Unreadable or identity-changed /proc accounting instead withholds
+# the phase without signaling a potentially stale PID.
+campaign_rss_guard_loop() {
+  local phase="$1" receipt="$2" sample_seconds="$3" status
+  shift 3
+  [[ "$sample_seconds" =~ ^[1-9][0-9]*$ ]] || {
+    printf '%s\n' 'RSS_GUARD_WITHHELD: RSS guard sample interval was malformed.' >&2
+    return 75
+  }
+  while :; do
+    if campaign_rss_guard_sample "$phase" "$receipt" "$@"; then
+      status=0
+    else
+      status=$?
+    fi
+    if (( status != 0 )); then
+      if [[ "${CAMPAIGN_RSS_GUARD_FAILURE_CLASS:-WITHHELD}" == "BREACH" ]]; then
+        campaign_rss_guard_terminate_workers "$@"
+      fi
+      return "$status"
+    fi
+    (( CAMPAIGN_RSS_GUARD_ACTIVE > 0 )) || return 0
+    if sleep "$sample_seconds"; then
+      :
+    else
+      campaign_rss_guard_write_receipt "$receipt" "$phase" "${CAMPAIGN_RSS_GUARD_ACTIVE:-0}" \
+        "${CAMPAIGN_RSS_GUARD_AGGREGATE_RSS_KIB:-unknown}" "${CAMPAIGN_RSS_GUARD_LIMIT_KIB:-unknown}" WITHHELD sleep_interrupted || true
+      printf '%s\n' 'RSS_GUARD_WITHHELD: RSS guard sleep was interrupted.' >&2
+      return 75
+    fi
+  done
+}
+
+campaign_rss_guard_self_test() {
+  local limit_kib
+  limit_kib="$(campaign_rss_guard_limit_kib)" || return $?
+  campaign_rss_guard_gate self_test "$limit_kib" 32 >/dev/null
+  if campaign_rss_guard_gate self_test "$((limit_kib + 1))" 32 >/dev/null 2>&1; then
+    printf '%s\n' 'RSS guard self-test did not reject unsafe aggregate memory.' >&2
+    return 1
+  fi
+}

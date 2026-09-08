@@ -294,7 +294,7 @@ incomplete_aggregate <- suppressWarnings(system2(rscript, c(shQuote(file.path(ro
 stopifnot(!is.null(attr(incomplete_aggregate, "status")), any(grepl("paired status", incomplete_aggregate, fixed = TRUE)))
 
 # The same complete, no-fit ledger is internally coherent and exercises the
-# aggregate path without claiming a paired comparison.  It proves that the
+# aggregate path without claiming paired concordance.  It proves that the
 # preceding rejection is due to missing pair coverage rather than a brittle
 # fixture or a hidden fit dependency.
 complete_input <- tempfile("complete-concordance-"); dir.create(complete_input); complete_shard <- file.path(complete_input, "shard"); dir.create(complete_shard)
@@ -315,7 +315,20 @@ for (name in names(complete_ledgers)) utils::write.csv(complete_ledgers[[name]],
 write_paired_runtime_checkpoint(complete_shard)
 complete_aggregate <- system2(rscript, c(shQuote(file.path(root, "analysis", "26_gllvm_paired_concordance.R")), "--mode=aggregate",
   paste0("--input-dir=", shQuote(complete_input)), paste0("--output-dir=", shQuote(file.path(complete_input, "out")))), stdout = TRUE, stderr = TRUE)
-stopifnot(any(grepl("GLLVM_CONCORDANCE_PASS", complete_aggregate, fixed = TRUE)))
+stopifnot(any(grepl("GLLVM_CONCORDANCE_WITHHELD", complete_aggregate, fixed = TRUE)),
+          !any(grepl("GLLVM_CONCORDANCE_PASS", complete_aggregate, fixed = TRUE)))
+complete_out <- file.path(complete_input, "out")
+complete_receipt <- utils::read.csv(file.path(complete_out, "concordance_evidence_receipt.csv"), stringsAsFactors = FALSE)
+stopifnot(
+  all(file.exists(file.path(complete_out, c("all_attempts.csv", "all_matrix_checks.csv", "all_targets.csv", "all_nominal_status.csv",
+    "simulator_receipts.csv", "glmm_simulator_receipts.csv", "glmm_targets.csv", "glmm_provenance.csv", "all_paired_status.csv",
+    "paired_target_differences.csv", "concordance_summary.csv", "concordance_denominators.csv", "paired_status_denominators.csv",
+    "concordance_evidence_receipt.csv")))),
+  identical(sort(as.character(complete_receipt$dataset)), sort(as.character(unique(full_status$dataset)))),
+  all(complete_receipt$paired_target_grids == 0L),
+  all(complete_receipt$evidence_status == "WITHHELD"),
+  all(complete_receipt$withholding_reason == "zero_paired_target_grids")
+)
 
 # A nominal status cannot stand in for an omitted raw-attempt record.
 missing_attempt_input <- tempfile("missing-attempt-concordance-"); dir.create(missing_attempt_input); missing_attempt_shard <- file.path(missing_attempt_input, "shard"); dir.create(missing_attempt_shard)
@@ -326,36 +339,47 @@ missing_attempt_aggregate <- suppressWarnings(system2(rscript, c(shQuote(file.pa
   paste0("--input-dir=", shQuote(missing_attempt_input)), paste0("--output-dir=", shQuote(file.path(missing_attempt_input, "out")))), stdout = TRUE, stderr = TRUE))
 stopifnot(!is.null(attr(missing_attempt_aggregate, "status")), any(grepl("raw attempt ledger", missing_attempt_aggregate, fixed = TRUE)))
 
-# One synthetic accepted pair exercises the strict reconstruction branch.  Its
-# two target grids use the same declared matrices, so every retained difference
-# is exactly zero; this is a ledger test, not an empirical result.
+# A synthetic accepted pair for each example exercises the strict
+# reconstruction branch.  Its target grids use the same declared matrices, so
+# every retained difference is exactly zero; this is a ledger test, not an
+# empirical result.
 paired_input <- tempfile("paired-concordance-"); dir.create(paired_input); paired_shard <- file.path(paired_input, "shard"); dir.create(paired_shard)
 paired_ledgers <- complete_ledgers
-pair_index <- which(full_status$dataset == "dogs" & full_status$replicate == 1L)
-gllvm_attempt_id <- campaign_attempt_id("dogs", 1L, "gllvm_primary")
-glmm_attempt_id <- campaign_attempt_id("dogs", 1L, "primary")
-gllvm_grid <- target_rows(reference$mats, "dogs", 1L, gllvm_attempt_id, dog_seed)
-glmm_grid <- target_rows(reference$mats, "dogs", 1L, glmm_attempt_id, dog_seed)
 target_key <- c("dataset", "replicate", "metric", "tier", "trait_row", "trait_col")
-paired_differences <- merge(gllvm_grid, glmm_grid, by = target_key, suffixes = c("_gllvm", "_glmm"), all = TRUE)
-paired_differences$estimate_difference_gllvm_minus_glmm <- paired_differences$estimate_gllvm - paired_differences$estimate_glmm
 paired_attempts <- minimal_attempts
-paired_attempts[pair_index, c("attempt_id", "route", "status", "optimizer_convergence", "optimizer_converged", "converged", "objective", "objective_finite", "max_gradient", "gradient_finite", "sdreport_ok", "hessian_computed", "pd_hessian", "hessian_status", "matrix_checks_pass", "accepted", "failure_reason")] <- list(
-  gllvm_attempt_id, "gllvm_primary", "FITTED", 0L, TRUE, TRUE, 1, TRUE, 0, TRUE, TRUE, TRUE, TRUE, "computed", TRUE, TRUE, ""
-)
 paired_status <- full_status
-paired_status$accepted[[pair_index]] <- TRUE; paired_status$selected_attempt_id[[pair_index]] <- gllvm_attempt_id
-paired_checks <- transform(matrix_validation(reference$mats)$rows, attempt_id = gllvm_attempt_id, dataset = "dogs", replicate = 1L, route = "gllvm_primary")
-paired_simulator <- minimal_simulator; paired_receipt <- campaign_simulator_receipt(glmm_route_sim, "dogs", 1L, dog_seed)
-paired_simulator[pair_index, names(paired_receipt)] <- paired_receipt
 paired_pair_status <- complete_pairs
-paired_pair_status[pair_index, c("gllvm_accepted", "glmm_target_available", "paired_target_grid_complete", "glmm_response_sha256", "gllvm_response_sha256", "response_digest_matches_glmm", "paired_status")] <- list(
-  TRUE, TRUE, TRUE, receipt_hash, receipt_hash, TRUE, "PAIRED"
-)
-paired_ledgers[["attempts.csv"]] <- paired_attempts; paired_ledgers[["targets.csv"]] <- gllvm_grid; paired_ledgers[["matrix_checks.csv"]] <- paired_checks
+paired_checks <- campaign_empty_matrix_checks(); paired_simulator <- minimal_simulator
+paired_targets <- campaign_empty_targets(); paired_glmm_targets <- campaign_empty_targets(); paired_differences <- empty_pair_differences()
+paired_grid_sizes <- integer()
+for (dataset in names(campaign_spec(root))) {
+  pair_index <- which(full_status$dataset == dataset & full_status$replicate == 1L)
+  pair_seed <- full_status$seed[[pair_index]]
+  pair_reference <- campaign_reference(dataset, root)
+  gllvm_attempt_id <- campaign_attempt_id(dataset, 1L, "gllvm_primary")
+  glmm_attempt_id <- campaign_attempt_id(dataset, 1L, "primary")
+  gllvm_grid <- target_rows(pair_reference$mats, dataset, 1L, gllvm_attempt_id, pair_seed)
+  glmm_grid <- target_rows(pair_reference$mats, dataset, 1L, glmm_attempt_id, pair_seed)
+  pair_differences <- merge(gllvm_grid, glmm_grid, by = target_key, suffixes = c("_gllvm", "_glmm"), all = TRUE)
+  pair_differences$estimate_difference_gllvm_minus_glmm <- pair_differences$estimate_gllvm - pair_differences$estimate_glmm
+  pair_simulator <- campaign_generate_from_frozen(pair_reference, frozen, dataset, 1L)
+  pair_receipt <- campaign_simulator_receipt(pair_simulator, dataset, 1L, pair_seed)
+  paired_attempts[pair_index, c("attempt_id", "route", "status", "optimizer_convergence", "optimizer_converged", "converged", "objective", "objective_finite", "max_gradient", "gradient_finite", "sdreport_ok", "hessian_computed", "pd_hessian", "hessian_status", "matrix_checks_pass", "accepted", "failure_reason")] <- list(
+    gllvm_attempt_id, "gllvm_primary", "FITTED", 0L, TRUE, TRUE, 1, TRUE, 0, TRUE, TRUE, TRUE, TRUE, "computed", TRUE, TRUE, ""
+  )
+  paired_status$accepted[[pair_index]] <- TRUE; paired_status$selected_attempt_id[[pair_index]] <- gllvm_attempt_id
+  paired_checks <- rbind(paired_checks, transform(matrix_validation(pair_reference$mats)$rows, attempt_id = gllvm_attempt_id, dataset = dataset, replicate = 1L, route = "gllvm_primary"))
+  paired_simulator[pair_index, names(pair_receipt)] <- pair_receipt
+  paired_pair_status[pair_index, c("gllvm_accepted", "glmm_target_available", "paired_target_grid_complete", "glmm_response_sha256", "gllvm_response_sha256", "response_digest_matches_glmm", "paired_status")] <- list(
+    TRUE, TRUE, TRUE, pair_receipt$response_sha256[[1L]], pair_receipt$response_sha256[[1L]], TRUE, "PAIRED"
+  )
+  paired_targets <- rbind(paired_targets, gllvm_grid); paired_glmm_targets <- rbind(paired_glmm_targets, glmm_grid); paired_differences <- rbind(paired_differences, pair_differences)
+  paired_grid_sizes[[dataset]] <- campaign_target_grid_size(length(pair_reference$spec$traits))
+}
+paired_ledgers[["attempts.csv"]] <- paired_attempts; paired_ledgers[["targets.csv"]] <- paired_targets; paired_ledgers[["matrix_checks.csv"]] <- paired_checks
 paired_ledgers[["paired_target_differences.csv"]] <- paired_differences; paired_ledgers[["paired_status.csv"]] <- paired_pair_status
 paired_ledgers[["nominal_status.csv"]] <- paired_status; paired_ledgers[["simulator_receipts.csv"]] <- paired_simulator
-paired_ledgers[["glmm_targets.csv"]] <- glmm_grid; paired_ledgers[["glmm_simulator_receipts.csv"]] <- paired_simulator
+paired_ledgers[["glmm_targets.csv"]] <- paired_glmm_targets; paired_ledgers[["glmm_simulator_receipts.csv"]] <- paired_simulator
 for (name in names(paired_ledgers)) utils::write.csv(paired_ledgers[[name]], file.path(paired_shard, name), row.names = FALSE)
 write_paired_runtime_checkpoint(paired_shard)
 paired_out <- file.path(paired_input, "out")
@@ -363,7 +387,9 @@ paired_aggregate <- system2(rscript, c(shQuote(file.path(root, "analysis", "26_g
   paste0("--input-dir=", shQuote(paired_input)), paste0("--output-dir=", shQuote(paired_out))), stdout = TRUE, stderr = TRUE)
 stopifnot(any(grepl("GLLVM_CONCORDANCE_PASS", paired_aggregate, fixed = TRUE)))
 paired_summary <- utils::read.csv(file.path(paired_out, "concordance_summary.csv"), stringsAsFactors = FALSE)
-stopifnot(sum(paired_summary$n) == campaign_target_grid_size(length(reference$spec$traits)), all(paired_summary$max_abs == 0))
+paired_receipt <- utils::read.csv(file.path(paired_out, "concordance_evidence_receipt.csv"), stringsAsFactors = FALSE)
+stopifnot(sum(paired_summary$n) == sum(paired_grid_sizes), all(paired_summary$max_abs == 0),
+          all(paired_receipt$paired_target_grids == 1L), all(paired_receipt$evidence_status == "PASS"))
 
 script <- file.path(root, "analysis", "27_totoro_campaign.sh")
 mock_ssh_dir <- tempfile("campaign-mock-ssh-"); dir.create(mock_ssh_dir)

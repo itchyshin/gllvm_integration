@@ -29,6 +29,18 @@ touching the active direct-to-main lane.
 - Made the core empirical lessons explicit that their preparation and fit code
   is recorded rather than run while the site renders, and made the reporting
   page's output table legible at narrow mobile widths.
+- Hardened the unexecuted bootstrap executor. A paired `gllvmTMB` check now
+  withholds concordance when either example has no retained paired target grid;
+  the primary RSS guard is source-locked, retains a timestamped breach or
+  withholding receipt, signals only a freshly revalidated PID/start-time pair
+  after a measured breach, and fails closed if its receipt cannot be written.
+- Added the no-fit, no-network RSS regression to the public bundle, including
+  tests for an unreadable or changed process identity, a sampled memory breach,
+  and a failed audit-receipt write.
+- Made the Downloads and deferred-campaign pages easier to use with distinct
+  PDF link labels, named supersession links, short campaign sections, a
+  body-level Downloads contents list, and no empty breadcrumb or decorative
+  download icon.
 
 ## 3a. Decisions and Rejected Alternatives
 
@@ -41,6 +53,9 @@ touching the active direct-to-main lane.
 - Kept the tutorial as a reproducible record rather than representing it as a
   turnkey rerun, because the empirical inputs are intentionally absent and the
   recorded development build has no immutable source SHA.
+- Kept the deferred campaign unlaunched. The hardened launcher is an
+  approval-gated execution framework, not bootstrap evidence or a substitute
+  for a dedicated coverage and recovery study.
 
 ## 4. Files Touched
 
@@ -49,6 +64,10 @@ touching the active direct-to-main lane.
 - `README.md`, `tutorial/index.qmd`, `tutorial/report-reproduce.qmd`,
   `tutorial/red-knots.qmd`, `tutorial/dogs.qmd`, `tutorial/charr.qmd`,
   `tutorial/downloads.qmd`, and `tutorial/styles.css` were updated and rendered.
+- `analysis/26_gllvm_paired_concordance.R`,
+  `analysis/campaign_capacity_common.sh`, `analysis/27_totoro_campaign.sh`,
+  `analysis/BOOTSTRAP-CAMPAIGN.md`, their locked public copies, and the
+  companion-bundle builder now retain the reviewed deferred-campaign boundary.
 - This report records the public-facing closeout.
 
 ## 5. Checks Run
@@ -67,6 +86,10 @@ touching the active direct-to-main lane.
   `python3 tools/test_public_bundle_policy.py`,
   `python3 tools/verify_completion.py --check all`, and the bootstrap framework
   regression checks.
+- Recomputed and checked the six-file executor SHA-256 lock; ran the shell
+  syntax check, no-fit RSS guard regression, capacity self-test, no-network
+  partition dry run, structural extraction regression, retained-pilot
+  verification, and campaign-framework regression.
 
 ## 6. Tests of the Tests
 
@@ -78,6 +101,10 @@ touching the active direct-to-main lane.
   confirmed the empirical-code status labels in every affected core lesson.
 - PDF metadata and page counts were inspected independently of LaTeX exit
   status.
+- The RSS regression substitutes a fake `/proc` tree and a fake signal sink,
+  so it proves the critical withholding paths without touching a live worker,
+  fitting a model, or contacting Totoro. Astra independently reproduced the
+  receipt-write failure and confirmed the repaired status is 75 with no signal.
 
 ## 7a. Issue Ledger
 
@@ -88,6 +115,8 @@ touching the active direct-to-main lane.
 | Current JAE format record | Resolved locally | The Summary label and current guideline link/word-count rule are recorded; article type remains author/editor-confirmed. |
 | Tutorial wording | Resolved locally | Rendered index and downloads pages contain the new language. |
 | Tutorial mobile/status clarity | Resolved locally | The narrow report table wraps and empirical-code labels distinguish retained analysis from site rendering. |
+| Deferred campaign safety | Resolved as framework only | Locked no-fit regressions cover breach, identity change, unreadable accounting and audit-receipt withholding; no campaign has run. |
+| Downloads accessibility | Resolved locally | Descriptive link labels, section hierarchy, no breadcrumb landmark and no unlabelled download icon are present in the rendered pages. |
 | Full uncertainty intervals | Deferred by gate | Pilot passes; the approval-gated campaign remains unlaunched. |
 | Current GitHub Pages deployment | Pending merge/deploy | Pages deploys from `main`; this branch must not merge across the active direct-main lane. |
 
@@ -98,7 +127,9 @@ the same claim boundary: empirical summaries are point estimates; any future
 bootstrap intervals would be conditional on the specified model and do not
 establish coverage. The tutorial wording now also agrees with the public-data
 policy: source code and retained summaries are supplied, while authorised
-empirical inputs are not.
+empirical inputs are not. The deferred campaign documentation uses the same
+boundary: source-locked safeguards are public, but its intervals, paired
+concordance results and resource use remain unexecuted.
 
 ## 9. What Did Not Go Smoothly
 
@@ -107,6 +138,12 @@ It was rerun with the required elevated local-render authorization and then
 completed successfully. The initial XeLaTeX route defaulted to PDF 1.5, which
 would have down-versioned the supplied PDF-1.6 figure; configuring
 `xdvipdfmx -V 6` produced the verified PDF-1.6 outputs.
+
+The first Astra campaign review found two safety defects: a stored PID could
+be reused before a cleanup signal, and an audit-receipt write failure could be
+masked. Both were repaired before the executor lock and all public mirrors
+were regenerated. The first visual review found ambiguous PDF links and a
+dense campaign page; these were repaired and checked in the rendered HTML.
 
 ## 10. Known Residuals
 
@@ -119,6 +156,10 @@ would have down-versioned the supplied PDF-1.6 figure; configuring
   source-owner confirmation.
 - A real clean-clone rerun with authorised empirical inputs and a pinned
   development-build source SHA is not yet retained.
+- A second live-browser screenshot after the final text-only accessibility
+  changes was unavailable because the local Mac locked. The initial 1440 px
+  and 390 px audit found no overflow; the final rendered DOM check confirms
+  the repaired labels, hierarchy and navigation semantics.
 - The tutorial source is checked on this branch, but the `main` deployment
   remains pending the active lane's safe integration decision.
 
@@ -130,12 +171,15 @@ bundle wording, and a stale build-record statement. A final Astra review
 confirmed the repaired equation, XeLaTeX route and rendered wording; a second
 Astra review then checked the plain-language source-version clarification. An
 independent visual audit caught and confirmed the mobile table and code-status
+repairs. In the deferred campaign, Astra's adversarial review caught the
+PID-reuse and receipt-withholding defects before they reached the public
+launcher; the Florence/Tufte visual audit caught the link-label and hierarchy
 repairs.
 
 ## 12. Cross-Product Coverage
 
 This slice covers the manuscript's notation/build boundary and the tutorial's
-reader-facing reproducibility boundary. It does NOT cover a completed
-simulation study, implementation-concordance campaign, journal submission,
-Overleaf synchronization, public deployment, or broad recovery/coverage
-validation.
+reader-facing reproducibility boundary, including an approval-gated bootstrap
+executor. It does NOT cover a completed simulation study,
+implementation-concordance campaign, journal submission, Overleaf
+synchronization, public deployment, or broad recovery/coverage validation.

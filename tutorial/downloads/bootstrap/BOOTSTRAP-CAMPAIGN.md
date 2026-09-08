@@ -1,3 +1,7 @@
+---
+toc: false
+---
+
 # Deferred full bootstrap campaign
 
 This is a reviewed, unexecuted framework for the conditional bootstrap. It
@@ -7,6 +11,8 @@ seed-table and hash record. Each primary shard refuses to fit if the declared
 inputs no longer match that record. If a correction changes a frozen source,
 the pilot must be rerun and its new manifest reviewed before this framework can
 be used.
+
+## Frozen inputs and provenance
 
 Before any remote directory or worker is created, the launcher verifies the
 runtime and two source contracts. The frozen pilot remains the lock for the
@@ -28,6 +34,8 @@ a shard produced under another covariance parameterisation or executor source.
 The primary aggregate also carries its R and `glmmTMB` receipt and the executor
 lock digest into `glmm_provenance.csv`; the paired phase validates them before
 it uses the primary target grids.
+
+## Primary bootstrap and interval gates
 
 The fixed design has 2,000 nominal generated data sets for each example. Every
 primary and retry attempt remains in its shard ledger. At most one acceptable
@@ -59,6 +67,8 @@ communalities; covariance endpoints use five percent of the full-draw IQR,
 with a floor of `1e-8`. A failure writes denominators, endpoint receipts and an
 explicit withholding file, never an interval-success file.
 
+## Paired implementation check
+
 The paired `gllvmTMB` phase regenerates the exact first 100 data sets per
 example using the same frozen seeds. Before any target comparison, it verifies
 that its response-vector digest is identical to the retained `glmmTMB`
@@ -72,7 +82,12 @@ simulator receipts and provenance used by the comparison. At aggregation,
 the paired phase independently reconstructs selected-fit eligibility, verifies
 the response digests, validates every target grid and rebuilds the displayed
 differences from the two retained grids. It does not generate a second
-interval.
+interval. If either example retains no validated paired target grid, the
+aggregate writes a per-example withholding receipt and does not report paired
+concordance as passed; any available comparison reports its retained
+denominators.
+
+## Approval-gated launch
 
 After explicit user approval, use these commands from the repository root:
 
@@ -84,6 +99,8 @@ bash analysis/27_totoro_campaign.sh --approve-campaign --launch \
   --remote-root=/absolute/path/to/gllvm_integration \
   --campaign-id=campaign-YYYYMMDD
 ```
+
+## Resource safeguards
 
 The dry run makes no network call. The launcher resolves the repository root
 from the extracted bundle; if it is launched elsewhere, set `CAMPAIGN_ROOT` to
@@ -98,8 +115,18 @@ before creating an outcome directory. The CPU sampler tracks each PID and its
 Linux start time, and withholds capacity if the observed process set changes
 during the sample. The launch records that capacity receipt, worker exit
 statuses and the remote Git revision. It uses 24 dog and eight
-red-knot primary shards, each single-threaded with `OPENBLAS_NUM_THREADS=1`,
-hence 32 workers and a planned 40 GiB allocation plus an 8 GiB memory reserve.
+red-knot primary shards, each single-threaded with `OPENBLAS_NUM_THREADS=1`.
+This gives 32 workers and a planned 40 GiB allocation plus an 8 GiB memory reserve.
+During the primary phase, a one-second sampled guard records the summed
+`VmRSS` of the exact direct `Rscript` worker PIDs, identified by PID and Linux
+start time. Unreadable or changed process identity writes a timestamped
+withholding receipt and prevents the campaign from advancing; it never sends a
+signal to a stored PID. A measured sum above 40 GiB writes a breach receipt and
+signals only workers whose PID and start time are revalidated immediately
+before each signal; the launcher then reaps every worker and records its exit
+status. This is a conservative sampled circuit breaker rather than a
+cgroup-level or instantaneous memory cap. It covers the current direct-worker
+design and must be upgraded if a shard later launches child processes.
 Immediately before the later paired `gllvmTMB` phase, it repeats the
 source/runtime and live-capacity checks for its 12 workers and appends both
 receipts to the outcome. The measured pilot implies roughly 30--40 minutes of

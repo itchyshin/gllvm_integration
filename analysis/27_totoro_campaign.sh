@@ -123,6 +123,7 @@ if (( self_test_capacity )); then
   fi
   campaign_capacity_self_test
   campaign_cpu_sampler_self_test
+  campaign_rss_guard_self_test
   printf '%s\n' 'CAPACITY_GATE_SELF_TEST_PASS'
   exit 0
 fi
@@ -232,16 +233,26 @@ git_head="$(git rev-parse HEAD 2>/dev/null || printf 'not-a-git-checkout')"
 printf 'executor_lock_sha256=%s\ngit_head=%s\n' "$executor_lock_sha256" "$git_head" > "$base/capacity_receipt.txt"
 printf '%s\n' "$initial_runtime_receipt" > "$base/preflight_receipts.txt"
 printf '%s\n' "$primary_capacity_receipt" >> "$base/capacity_receipt.txt"
+rss_guard_receipt="$base/rss_guard_receipts.tsv"
+rss_guard_pid=""
+rss_guard_identity=""
+primary_rss_guard_status=0
 printf 'phase\tlabel\tpid\texit_status\n' > "$base/worker_exit_status.tsv"
-declare -a worker_pids=() worker_labels=()
+declare -a worker_pids=() worker_labels=() worker_identities=() primary_worker_identities=()
 cleanup_workers() {
   local pid
+  if [[ -n "${rss_guard_pid:-}" ]]; then
+    [[ -z "${rss_guard_identity:-}" ]] || campaign_rss_guard_terminate_workers "$rss_guard_identity"
+    wait "$rss_guard_pid" 2>/dev/null || true
+    rss_guard_pid=""
+    rss_guard_identity=""
+  fi
+  campaign_rss_guard_terminate_workers "${worker_identities[@]:-}"
   for pid in "${worker_pids[@]:-}"; do
-    if kill -0 "$pid" 2>/dev/null; then kill "$pid" 2>/dev/null || true; fi
-  done
-  for pid in "${worker_pids[@]:-}"; do
+    [[ "$pid" =~ ^[1-9][0-9]*$ ]] || continue
     wait "$pid" 2>/dev/null || true
   done
+  worker_pids=(); worker_labels=(); worker_identities=()
 }
 # A disconnect or interrupt must not strand the background refits on a shared
 # machine. Ordinary worker failures still follow the retained exit-status path
@@ -249,10 +260,14 @@ cleanup_workers() {
 trap 'cleanup_workers; exit 130' HUP INT TERM
 trap 'cleanup_workers' EXIT
 launch_glmm() {
-  local dataset="$1" start="$2" end="$3" name="$4"
+  local dataset="$1" start="$2" end="$3" name="$4" pid identity
   mkdir -p "$base/glmm-shards/$name"
   Rscript analysis/24_glmm_campaign_shard.R --dataset="$dataset" --start="$start" --end="$end" --output-dir="$base/glmm-shards/$name" --execute >"$base/glmm-shards/$name/worker.log" 2>&1 &
-  worker_pids+=("$!"); worker_labels+=("$name")
+  pid="$!"
+  worker_pids+=("$pid"); worker_labels+=("$name")
+  identity="$(campaign_rss_guard_capture_identity "$pid")" || return $?
+  worker_identities+=("$identity")
+  primary_worker_identities+=("$identity")
 }
 wait_workers() {
   local phase="$1" i status=0 any_failed=0
@@ -262,21 +277,57 @@ wait_workers() {
     printf '%s\t%s\t%s\t%s\n' "$phase" "${worker_labels[$i]}" "${worker_pids[$i]}" "$status" >> "$base/worker_exit_status.tsv"
     (( status == 0 )) || any_failed=1
   done
-  worker_pids=(); worker_labels=()
-  (( any_failed == 0 ))
+  if [[ "$phase" == "primary" && -n "${rss_guard_pid:-}" ]]; then
+    if wait "$rss_guard_pid"; then
+      primary_rss_guard_status=0
+    else
+      primary_rss_guard_status=$?
+    fi
+    rss_guard_pid=""
+    rss_guard_identity=""
+  fi
+  worker_pids=(); worker_labels=(); worker_identities=()
+  (( primary_rss_guard_status == 0 && any_failed == 0 ))
 }
 for ((i=0; i<24; ++i)); do start=$((i * 2000 / 24 + 1)); end=$(((i + 1) * 2000 / 24)); launch_glmm dogs "$start" "$end" "dogs-$(printf '%02d' "$i")"; done
 for ((i=0; i<8; ++i)); do start=$((i * 2000 / 8 + 1)); end=$(((i + 1) * 2000 / 8)); launch_glmm red_knots "$start" "$end" "red-knots-$(printf '%02d' "$i")"; done
+if (( ${#primary_worker_identities[@]} != PRIMARY_WORKERS )); then
+  printf '%s\n' 'RSS_GUARD_WITHHELD: the primary worker identity set was incomplete.' >&2
+  cleanup_workers
+  exit 75
+fi
+if campaign_rss_guard_init_receipt "$rss_guard_receipt"; then
+  campaign_rss_guard_loop primary "$rss_guard_receipt" 1 "${primary_worker_identities[@]}" &
+  rss_guard_pid="$!"
+  if rss_guard_identity="$(campaign_rss_guard_capture_identity "$rss_guard_pid")"; then
+    :
+  else
+    primary_rss_guard_status=$?
+    cleanup_workers
+    exit "$primary_rss_guard_status"
+  fi
+else
+  primary_rss_guard_status=$?
+  cleanup_workers
+  exit "$primary_rss_guard_status"
+fi
 if ! wait_workers primary; then
+  if (( primary_rss_guard_status != 0 )); then
+    printf '%s\n' 'CAMPAIGN_PRIMARY_RSS_GUARD_FAILURE: primary phase was withheld; workers were reaped; see rss_guard_receipts.tsv and worker_exit_status.tsv.' >&2
+    exit "$primary_rss_guard_status"
+  fi
   printf '%s\n' 'CAMPAIGN_PRIMARY_WORKER_FAILURE: all primary workers were reaped; see worker_exit_status.tsv and worker.log files.' >&2
   exit 1
 fi
 Rscript analysis/25_aggregate_glmm_campaign.R --input-dir="$base/glmm-shards" --output-dir="$base/glmm-aggregate"
 launch_gllvm() {
-  local dataset="$1" start="$2" end="$3" name="$4"
+  local dataset="$1" start="$2" end="$3" name="$4" pid identity
   mkdir -p "$base/gllvm-shards/$name"
   Rscript analysis/26_gllvm_paired_concordance.R --mode=shard --dataset="$dataset" --start="$start" --end="$end" --output-dir="$base/gllvm-shards/$name" --glmm-targets="$base/glmm-aggregate/accepted_targets.csv" --glmm-simulator-receipts="$base/glmm-aggregate/simulator_receipts.csv" --glmm-provenance="$base/glmm-aggregate/glmm_provenance.csv" --execute >"$base/gllvm-shards/$name/worker.log" 2>&1 &
-  worker_pids+=("$!"); worker_labels+=("$name")
+  pid="$!"
+  worker_pids+=("$pid"); worker_labels+=("$name")
+  identity="$(campaign_rss_guard_capture_identity "$pid")" || return $?
+  worker_identities+=("$identity")
 }
 # The paired check starts after primary fitting and aggregation, so refresh the
 # reviewed source/runtime receipt and live capacity at the actual launch time.

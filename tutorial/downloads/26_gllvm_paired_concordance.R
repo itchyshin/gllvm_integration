@@ -382,9 +382,30 @@ aggregate_concordance <- function(args) {
   denominators <- aggregate(accepted ~ dataset, status, sum); names(denominators)[2L] <- "accepted_nominal_replicates"; denominators$attempted_nominal_replicates <- 100L
   denominators$paired_nominal_replicates <- vapply(denominators$dataset, function(dataset) sum(pairs$dataset == dataset & pairs$paired_status == "PAIRED"), integer(1))
   pair_counts <- as.data.frame(table(pairs$dataset, pairs$paired_status), stringsAsFactors = FALSE); names(pair_counts) <- c("dataset", "paired_status", "nominal_replicates")
-  dir.create(output_dir, recursive = TRUE, showWarnings = FALSE); campaign_atomic_csv(attempts, file.path(output_dir, "all_attempts.csv")); campaign_atomic_csv(checks, file.path(output_dir, "all_matrix_checks.csv")); campaign_atomic_csv(targets, file.path(output_dir, "all_targets.csv")); campaign_atomic_csv(status, file.path(output_dir, "all_nominal_status.csv")); campaign_atomic_csv(simulator_receipts, file.path(output_dir, "simulator_receipts.csv")); campaign_atomic_csv(glmm_simulator_receipts, file.path(output_dir, "glmm_simulator_receipts.csv")); campaign_atomic_csv(glmm_targets, file.path(output_dir, "glmm_targets.csv")); campaign_atomic_csv(glmm_provenance, file.path(output_dir, "glmm_provenance.csv")); campaign_atomic_csv(pairs, file.path(output_dir, "all_paired_status.csv")); campaign_atomic_csv(diffs, file.path(output_dir, "paired_target_differences.csv")); campaign_atomic_csv(summary, file.path(output_dir, "concordance_summary.csv")); campaign_atomic_csv(denominators, file.path(output_dir, "concordance_denominators.csv")); campaign_atomic_csv(pair_counts, file.path(output_dir, "paired_status_denominators.csv"))
+  expected_datasets <- names(traits)
+  if (!setequal(as.character(denominators$dataset), expected_datasets)) stop("Concordance denominators do not retain every frozen example.", call. = FALSE)
+  evidence_receipt <- data.frame(
+    dataset = as.character(denominators$dataset),
+    paired_target_grids = as.integer(denominators$paired_nominal_replicates),
+    required_paired_target_grids = 1L,
+    evidence_status = ifelse(denominators$paired_nominal_replicates > 0L, "PASS", "WITHHELD"),
+    withholding_reason = ifelse(denominators$paired_nominal_replicates > 0L, "", "zero_paired_target_grids"),
+    stringsAsFactors = FALSE
+  )
+  evidence_passes <- all(evidence_receipt$evidence_status == "PASS")
+  dir.create(output_dir, recursive = TRUE, showWarnings = FALSE); campaign_atomic_csv(attempts, file.path(output_dir, "all_attempts.csv")); campaign_atomic_csv(checks, file.path(output_dir, "all_matrix_checks.csv")); campaign_atomic_csv(targets, file.path(output_dir, "all_targets.csv")); campaign_atomic_csv(status, file.path(output_dir, "all_nominal_status.csv")); campaign_atomic_csv(simulator_receipts, file.path(output_dir, "simulator_receipts.csv")); campaign_atomic_csv(glmm_simulator_receipts, file.path(output_dir, "glmm_simulator_receipts.csv")); campaign_atomic_csv(glmm_targets, file.path(output_dir, "glmm_targets.csv")); campaign_atomic_csv(glmm_provenance, file.path(output_dir, "glmm_provenance.csv")); campaign_atomic_csv(pairs, file.path(output_dir, "all_paired_status.csv")); campaign_atomic_csv(diffs, file.path(output_dir, "paired_target_differences.csv")); campaign_atomic_csv(summary, file.path(output_dir, "concordance_summary.csv")); campaign_atomic_csv(denominators, file.path(output_dir, "concordance_denominators.csv")); campaign_atomic_csv(pair_counts, file.path(output_dir, "paired_status_denominators.csv")); campaign_atomic_csv(evidence_receipt, file.path(output_dir, "concordance_evidence_receipt.csv"))
   writeLines("Paired gllvmTMB concordance only. These differences are not a second bootstrap interval.", file.path(output_dir, "SCOPE.txt"))
-  cat("GLLVM_CONCORDANCE_PASS\n")
+  if (evidence_passes) {
+    cat("GLLVM_CONCORDANCE_PASS\n")
+  } else {
+    withheld_datasets <- evidence_receipt$dataset[evidence_receipt$evidence_status == "WITHHELD"]
+    writeLines(c(
+      "Paired gllvmTMB concordance withheld.",
+      paste0("No paired target grid was retained for: ", paste(withheld_datasets, collapse = ", "), "."),
+      "See concordance_evidence_receipt.csv for the per-example evidence status."
+    ), file.path(output_dir, "CONCORDANCE_WITHHELD.txt"))
+    cat(sprintf("GLLVM_CONCORDANCE_WITHHELD missing_paired_target_grids=%s\n", paste(withheld_datasets, collapse = ",")))
+  }
 }
 
 main <- function(args = commandArgs(trailingOnly = TRUE)) {
