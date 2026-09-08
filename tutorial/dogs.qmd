@@ -10,6 +10,10 @@ This paired Gaussian example uses a local dog extract associated with the [Behav
 
 The scores are treated as Gaussian teaching responses after standardisation. This is a stated model choice for these supplied scores, not a claim that every questionnaire score or every bounded ordinal measure should receive a Gaussian likelihood.
 
+::: {.code-guidance}
+**Status of empirical fit code.** The preparation and model-fitting code below was used in the retained analysis, but it is not run while this site renders. The displayed figures and tables read retained outputs; rerun the code only after obtaining the authorised input file.
+:::
+
 Before reading code, fix the question in place. B asks whether dogs with persistently higher adjusted scores on one trait also tend to have persistently higher scores on another. W asks whether a dog's annual departures from its own expected scores move together. Repeatability asks how a single score's fitted variance divides between B and W; communality asks how much of one level's variance belongs to the prescribed shared rank-one component. Neither quantity is a behavioural mechanism.
 
 This lesson extends the dog teaching example associated with [Nakagawa et al. (2026), *Choosing the Response Matrix: Generalised Linear Latent Variable Models for Multivariate Ecology and Evolution*](https://doi.org/10.32942/x2wm31) (EcoEvoRxiv preprint) and its [companion tutorial](https://santiago-0rtega.github.io/GLLVM_overview/). Here we retain annual records to estimate both covariance levels. The original data attribution remains the Behaviour Data Commons citation above; the response-matrix paper provides the methodological context.

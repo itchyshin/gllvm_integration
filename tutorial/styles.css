@@ -21,4 +21,19 @@ mjx-container[display="true"] { min-width: 0 !important; max-width: 100%; overfl
 
 @media (max-width: 767px) { main table { display: block; max-width: 100%; overflow-x: auto; } }
 
+.output-purpose-table { max-width: 100%; }
+.output-purpose-table table { width: 100%; table-layout: fixed; }
+.output-purpose-table th,
+.output-purpose-table td { white-space: normal; overflow-wrap: anywhere; vertical-align: top; }
+.output-purpose-table th:first-child,
+.output-purpose-table td:first-child { width: 40%; }
+.output-purpose-table code { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+  .output-purpose-table table { display: table; overflow: visible; font-size: .86rem; }
+  .output-purpose-table th,
+  .output-purpose-table td { padding: .45rem .35rem; }
+  .output-purpose-table th:first-child,
+  .output-purpose-table td:first-child { width: 44%; }
+}
+
 .figure-tools { font-size: .88rem; margin-top: -.45rem; margin-bottom: 1.5rem; }

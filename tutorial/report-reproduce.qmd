@@ -66,6 +66,10 @@ The local [downloads page](downloads.html) contains copies of the analysis scrip
 
 The following is the complete entry sequence. It is deliberately separate from rendering the website: rendering reads saved outputs and does not fit a model. The current reference environment used R 4.6.0, `glmmTMB` 1.1.14, `gllvmTMB` 0.7.1, and `readxl` 1.5.0. We recorded the package version, but not the exact source revision needed to recreate that installation.
 
+::: {.code-guidance}
+**Status of these commands.** They are recorded reconstruction commands and are not run while this site renders.
+:::
+
 ```sh
 # From the repository root, not from tutorial/ or analysis/
 Rscript "analysis/run_all.R"
@@ -92,6 +96,7 @@ Rscript analysis/extensions/random-slopes.R
 
 ## What each output is for
 
+::: {.output-purpose-table}
 | File | Use it for |
 |---|---|
 | `analysis/results/acceptance.csv` | Decide whether an engine-dataset fit can be interpreted. |
@@ -100,6 +105,7 @@ Rscript analysis/extensions/random-slopes.R
 | `communalities.csv` | Report the share of fitted trait variance represented by the selected shared component. |
 | `engine_comparison.csv` | Check matched B/W covariance agreement after both fits pass the gate. |
 | `house_sparrow_descriptive_audit.csv` | Keep censoring/non-event coding visible before selecting a response model. |
+:::
 
 ## Provenance and access
 
@@ -115,7 +121,7 @@ The website render reads saved artifacts; it does not refit models. To reproduce
 
 1. Every reported number has a retained source table.
 2. Every figure has descriptive alternative text and a caption that identifies its level and target.
-3. Every code example says whether it ran for this render.
+3. Each empirical lesson identifies whether its preparation and fit code ran during this render.
 4. Failed fits and suitability boundaries are visible.
 5. No manuscript-only source or private project link has entered the public teaching surface.
 
