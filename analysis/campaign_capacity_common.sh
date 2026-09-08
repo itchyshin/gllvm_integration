@@ -233,7 +233,7 @@ campaign_rss_guard_status_file_available() {
 }
 
 campaign_rss_guard_proc_rss_kib() {
-  local pid="$1" proc_root="${CAMPAIGN_PROC_ROOT:-/proc}" proc status_line rss_kib="" status
+  local pid="$1" proc_root="${CAMPAIGN_PROC_ROOT:-/proc}" proc status_line rss_kib="" status zombie=0
   [[ "$pid" =~ ^[1-9][0-9]*$ ]] || {
     printf '%s\n' 'RSS_GUARD_WITHHELD: worker PID was malformed.' >&2
     return 75
@@ -250,12 +250,19 @@ campaign_rss_guard_proc_rss_kib() {
     return 75
   fi
   while IFS= read -r status_line; do
+    if [[ "$status_line" =~ ^State:[[:space:]]+Z ]]; then
+      zombie=1
+    fi
     if [[ "$status_line" =~ ^VmRSS:[[:space:]]+([0-9]+)[[:space:]]+kB$ ]]; then
       rss_kib="${BASH_REMATCH[1]}"
       break
     fi
   done < "$proc/status"
   [[ -n "$rss_kib" ]] || {
+    # A zombie has already released its RSS but can remain in /proc until its
+    # parent reaps it. Treat it as a normally completed worker, not an
+    # unaccounted live process. Other missing VmRSS records remain unsafe.
+    (( zombie == 1 )) && return 1
     [[ -d "$proc" ]] || return 1
     printf '%s\n' 'RSS_GUARD_WITHHELD: worker VmRSS record was absent or malformed.' >&2
     return 75

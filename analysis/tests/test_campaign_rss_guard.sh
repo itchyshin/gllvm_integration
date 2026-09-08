@@ -148,6 +148,21 @@ awk -F '\t' 'NR == 2 { exit !($2 == "primary" && $3 == 0 && $4 == 0 && $6 == "CO
   exit 1
 }
 
+# A Linux zombie has already released memory, but it can retain a /proc
+# directory until its parent reaps it. It therefore has no VmRSS record and
+# must be treated as normal completion rather than an unreadable live worker.
+mkdir -p "$CAMPAIGN_PROC_ROOT/708"
+printf 'Name:\tworker\nState:\tZ (zombie)\n' > "$CAMPAIGN_PROC_ROOT/708/status"
+printf '708 (worker) Z 0 0 0 0 0 0 0 0 0 0 100 20 0 0 0 0 0 0 7008\n' > "$CAMPAIGN_PROC_ROOT/708/stat"
+set +e
+campaign_rss_guard_proc_rss_kib 708
+zombie_status=$?
+set -e
+[[ "$zombie_status" -eq 1 ]] || {
+  printf '%s\n' 'A zombie worker was not classified as completed.' >&2
+  exit 1
+}
+
 # A PID whose start-time no longer matches is likewise withheld without any
 # signal; it could now identify an unrelated process.
 make_worker 705 1 7005
