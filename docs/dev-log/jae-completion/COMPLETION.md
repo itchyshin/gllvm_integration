@@ -29,7 +29,7 @@ See FILES.txt for a local-source inventory, not a public release manifest. It in
 - Deferred campaign runtime-contract regression: `BOOTSTRAP_CAMPAIGN_FRAMEWORK_PASS` and the structural-extraction regression pass. The checks reject a changed R/package runtime, missing or incompatible checkpoint receipt, and a tampered primary-runtime provenance record before any model fit. The separately retained gllvmTMB version record is bound by a public SHA-256 lock.
 
 - Post-closeout campaign outcome, 8 September 2026: the approved source-locked primary Totoro campaign completed 2,000 nominal generated data sets for each example under R 4.5.3 and `glmmTMB` 1.1.14. It retained 1,898 accepted red-knot refits from 3,116 raw calls and 1,993 accepted dog refits from 2,000 raw calls. Both examples passed nominal-coverage and usable-draw gates, but 13 predeclared endpoint comparisons failed endpoint stability. `INTERVALS_WITHHELD.txt` was therefore issued; no interval claim, interval figure, or between-level inference is reported. The first 100 paired `gllvmTMB` refits completed, but the original locked aggregation rejected a 5e-16 CSV round-trip difference in a stored subtraction. The fixed checker and regression test are retained for a future locked campaign; the paired aggregate remains withheld.
-- Current Pages deployment: commit `22eaed2` completed GitHub Actions run 34189727498 successfully. The live homepage, Downloads page, diagnostics page and current pilot manifest all return HTTP 200; the removed raw-dog-data URL returns HTTP 404.
+- Current Pages deployment: merge commit `20a9f43` completed GitHub Actions run 34250377968 successfully. The build reconstructed the public bundle, rendered the tutorial, passed public-output verification, and deployed Pages. The live framework and Downloads pages contain the manuscript-aligned notation and current bootstrap-withholding statement.
 
 - Final revised-code `run_all.R` rerun: six healthy selected fits, successful run/hash receipts and unchanged displayed summaries; see final-rerun.json. Candidate slots were invalidated before fitting, so old fits could not be reused.
 - Failure regressions: stale same-name fits, wrong hashes, missing/corrupt run receipts and diagnostic table/fit mismatches are rejected. Independent Sol review approved the final safeguards.
@@ -49,7 +49,7 @@ Resolved: missing dog warm start; incomplete raw-data/extraction teaching; stale
 
 ## 8. Consistency Audit
 
-Current acceptance and covariance outputs agree across all three paired examples. The final framework audit added the missing explicit repeatability definition and its contrast with communality; the chasing illustration matches accepted outputs and passed independent scientific review. Tutorial source, rendered pages, figure inputs and downloads were checked together. The manuscript transparently names the cited `glmmTMB`/`rr()` analysis once in the Worked Examples orientation and points to the matched `gllvmTMB` companion; package teaching remains in the companion. No private manuscript source or project link enters the website. The redacted Pages/bundle release began at `ea8b286`; the current checked uncertainty update at `22eaed2` deployed successfully in GitHub Actions run 34189727498 after its build, render and policy checks passed. Live checks returned HTTP 200 for the homepage, Downloads page, diagnostics page, current pilot manifest and linked dog-screen figure/code/PDF; the removed raw-dog-data URL returned HTTP 404. The policy covers the Pages artifact and bundle. Repository source-tree visibility is a separate access-control boundary; the GitHub repository was observed private immediately before deployment.
+Current acceptance and covariance outputs agree across all three paired examples. The final framework audit added the missing explicit repeatability definition and its contrast with communality; the chasing illustration matches accepted outputs and passed independent scientific review. Tutorial source, rendered pages, figure inputs and downloads were checked together. The manuscript transparently names the cited `glmmTMB`/`rr()` analysis once in the Worked Examples orientation and points to the matched `gllvmTMB` companion; package teaching remains in the companion. No private manuscript source or project link enters the website. The redacted Pages/bundle release began at `ea8b286`; the current update at `20a9f43` deployed successfully in GitHub Actions run 34250377968 after its build, render and policy checks passed. The public framework page contains the manuscript-aligned notation, and the Downloads page states that the bootstrap intervals are withheld after the endpoint-stability gate failed. The policy covers the Pages artifact and bundle. Repository source-tree visibility is a separate access-control boundary; the GitHub repository was observed private immediately before deployment.
 
 ## 9. What Did Not Go Smoothly
 
@@ -61,8 +61,8 @@ These are conditional descriptive Gaussian examples, without empirical confidenc
 
 Conditional-bootstrap preparation, including the verified 20-replicate pilot,
 is recorded separately in `UNCERTAINTY-PREPARATION-2026-09-07.md`. The full
-campaign remains unlaunched and neither manuscript nor tutorial makes an
-interval claim.
+campaign subsequently completed, but its endpoint-stability gate failed; neither
+manuscript nor tutorial makes an interval claim.
 
 ## 11. Team Learning
 
