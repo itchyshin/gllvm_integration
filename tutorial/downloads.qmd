@@ -11,6 +11,12 @@ These files are copies of the retained public analysis artifacts used in the sit
 
 The tracked public source tree, tutorial, and reproducibility bundle provide code, derived outputs, and figure sources, but deliberately withhold raw empirical input files because their source records do not all grant public redistribution. A file being present in a local analyst checkout is not a public reuse permission. The expected paths, source records, and acquisition steps are listed in the [data-availability note](downloads/DATA-AVAILABILITY.html). Before running a workflow, obtain an authorised copy from the original record or data owner, place it at the stated relative path, and retain its citation and data-use terms.
 
+::: {.callout-important}
+## Before reporting an empirical result
+
+Record the source citation and access terms, the supplied version or accession where one exists, the derivation of any teaching subset, the preprocessing script, and a hash of the frozen input. A public script is not a substitute for permission to redistribute an input file. Resolve those items before submission or archive deposit; do not invent an accession or imply that a local checkout is a public dataset.
+:::
+
 ## Available now
 
 - [Frozen analysis specification](downloads/SPEC.html)

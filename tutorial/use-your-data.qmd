@@ -57,16 +57,35 @@ The starter stops on duplicate individual--occasion--trait rows, missing identif
 
 If you deliberately choose `missing = "complete_occasions"`, an entire occasion is removed when any selected trait or predictor is missing. That is a transparent complete-case analysis, not a missing-data model. The saved audit and scaling record belong beside your fitted result.
 
+## Separate predictor effects before fitting
+
+A predictor such as temperature, food availability or body condition can vary both among animals and across an animal's visits. A single `trait:temperature` term combines those two sources of association. Use it only when that combined effect is your stated target. If the biology distinguishes animals that usually experience warmer conditions from a particular warmer-than-usual visit, create an individual mean and an individual-centred deviation before fitting. The starter has already checked that an occasion-level predictor has the same value on every trait row from that occasion.
+
+```r
+#| eval: false
+add_within_between <- function(data, predictor, individual = "individual") {
+  stopifnot(is.numeric(data[[predictor]]), !anyNA(data[[predictor]]))
+  between <- ave(data[[predictor]], data[[individual]], FUN = mean)
+  data[[paste0(predictor, "_between")]] <- between
+  data[[paste0(predictor, "_within")]] <- data[[predictor]] - between
+  data
+}
+
+my_long <- add_within_between(my_long, "temperature")
+```
+
+`temperature_between` compares individuals with different average temperatures. `temperature_within` compares each visit with that individual's own average. This changes the mean model, and therefore the covariance described after adjustment. Do not split a predictor merely by default; state which scientific question needs the separation.
+
 ## Fit a small first model
 
-The first `glmmTMB` fit below has one shared axis and a trait-specific unique variance at both levels. Replace `temperature` only after deciding that it is an occasion-level predictor with a common meaning across trait rows. With no predictors, remove `trait:temperature` from the formula. Do not add random slopes because they look sophisticated: they answer a different question.
+The first `glmmTMB` fit below has one shared axis and a trait-specific unique variance at both levels. It uses separate between- and within-individual temperature effects because the preceding example created them. If your question deliberately uses one combined occasion-level effect, replace both terms by `trait:temperature`; with no predictors, remove them all. Do not add random slopes because they look sophisticated: they answer a different question.
 
 ```r
 #| eval: false
 library(glmmTMB)
 
 fit_glmm <- glmmTMB(
-  value ~ 0 + trait + trait:temperature +
+  value ~ 0 + trait + trait:temperature_between + trait:temperature_within +
     rr(0 + trait | individual, d = 1) + diag(0 + trait | individual) +
     rr(0 + trait | occasion, d = 1) + diag(0 + trait | occasion),
   family = gaussian(), data = my_long, dispformula = ~ 0,
@@ -74,14 +93,14 @@ fit_glmm <- glmmTMB(
 )
 ```
 
-The corresponding `gllvmTMB` specification uses `unique = TRUE`, which represents the same shared-plus-diagonal target. This is the route used below for an executable package-supported bootstrap.
+The corresponding `gllvmTMB` specification uses `unique = TRUE`, which represents the same shared-plus-diagonal target as the `rr()` plus `diag()` terms above. This is the route used below for an executable package-supported bootstrap.
 
 ```r
 #| eval: false
 library(gllvmTMB)
 
 fit_gllvm <- gllvmTMB(
-  value ~ 0 + trait + trait:temperature +
+  value ~ 0 + trait + trait:temperature_between + trait:temperature_within +
     latent(0 + trait | individual, d = 1, unique = TRUE) +
     latent(0 + trait | occasion, d = 1, unique = TRUE),
   data = my_long, trait = "trait", unit = "individual", unit_obs = "occasion",
