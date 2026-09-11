@@ -112,7 +112,7 @@ fit_gllvm <- gllvmTMB::gllvmTMB(
 
 ## Extract the quantities readers interpret
 
-Use reconstructed total covariance rather than loading signs. Each tab constructs the same four matrices; then the shared code calculates the biological summaries. Matrix rows follow the frozen trait order.
+Use reconstructed total covariance rather than loading signs. Each tab constructs the same four matrices; then the shared code calculates the biological summaries. Matrix rows follow the frozen trait order. The selected dog model is rank one at both levels; the [Ordination lesson](ordination.html) explains what a one-axis B/W display can show and why it does not replace these covariance summaries.
 
 ::: {.panel-tabset}
 ### glmmTMB

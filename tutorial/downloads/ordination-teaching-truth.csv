@@ -1,0 +1,13 @@
+"level","trait","axis_1","axis_2","unique_variance"
+"B","mass",0.8,0.05,0.28
+"B","gizzard",0.7,0.2,0.3
+"B","BMR",0.45,0.65,0.32
+"B","activity",0.1,0.8,0.25
+"B","feeding",-0.35,0.7,0.35
+"B","exploration",-0.65,-0.2,0.3
+"W","mass",0.35,0.7,0.55
+"W","gizzard",0.2,0.65,0.5
+"W","BMR",-0.25,0.7,0.55
+"W","activity",0.75,0.2,0.48
+"W","feeding",0.65,-0.25,0.52
+"W","exploration",-0.55,0.3,0.58

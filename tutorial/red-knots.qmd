@@ -149,7 +149,7 @@ Start with the between-bird covariance or correlation matrix. Its signs and magn
 ::: {.callout-warning}
 ## Do not overread a loading
 
-Latent-axis signs can reverse without changing the fitted covariance. Interpret reconstructed covariances, correlations, and their uncertainty; use loadings as a compact description of a selected representation.
+Latent-axis signs can reverse without changing the fitted covariance. Interpret reconstructed covariances, correlations, and their uncertainty; use loadings as a compact description of a selected representation. The selected red-knot model has one B axis and one W axis. [Ordination: seeing the fitted shared structure](ordination.html) shows how to plot that one-dimensional result and why any vertical position is only visual jitter.
 :::
 
 ## What the output shows

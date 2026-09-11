@@ -1,0 +1,155 @@
+---
+title: "Ordination: seeing the fitted shared structure"
+---
+
+::: {.hero}
+**Question.** Once a two-level latent-variable model has been fitted, what can an ordination show without making the latent axes look more certain or more biological than they are?
+:::
+
+An ordination is a view of the *shared* part of a fitted covariance model. It can help us see which traits move together and where individuals or occasions lie along those fitted directions. It does not replace the B and W covariance matrices, their correlations, or their uncertainty. Read those first; use an ordination to make the selected low-rank representation easier to inspect.
+
+## Start with the model, not the picture
+
+For the Gaussian starting point used in these lessons,
+
+$$
+\mathbf y_{ij}=\mathbf X_{ij}\mathbf B+\mathbf u_i+\mathbf e_{ij},
+\qquad
+\mathbf u_i\sim N(\mathbf0,\boldsymbol\Sigma_B),
+\qquad
+\mathbf e_{ij}\sim N(\mathbf0,\boldsymbol\Sigma_W).
+$$
+
+At each level, a low-rank model writes the covariance as
+
+$$
+\boldsymbol\Sigma_B=\boldsymbol\Lambda_B\boldsymbol\Lambda_B^{\mathsf T}+\boldsymbol\Psi_B,
+\qquad
+\boldsymbol\Sigma_W=\boldsymbol\Lambda_W\boldsymbol\Lambda_W^{\mathsf T}+\boldsymbol\Psi_W.
+$$
+
+The columns of $\boldsymbol\Lambda_B$ and $\boldsymbol\Lambda_W$ are the fitted shared axes. The diagonal matrices $\boldsymbol\Psi_B$ and $\boldsymbol\Psi_W$ retain trait-specific variation that those axes do not represent. An ordination shows the axes and associated scores. A covariance or correlation matrix shows the *total* fitted association, including the effect of the unique variances on its scale.
+
+This is why “GLLVM = GLMM + PCA” is a useful first intuition but not a literal identity. A GLLVM combines a mixed-model structure with a factor-analytic latent structure. PCA is familiar because it also displays directions of shared multivariate variation, but it does not by itself separate B and W variation, fit the mean model, or retain the same response-model assumptions.
+
+::: {.callout-note}
+## Use the manuscript notation
+
+This page uses the same notation as the manuscript: $\boldsymbol\Sigma_B$ and $\boldsymbol\Sigma_W$ are B and W covariance matrices; $\boldsymbol\Lambda_B$ and $\boldsymbol\Lambda_W$ are loading matrices; and uppercase $\boldsymbol\Psi_B$ and $\boldsymbol\Psi_W$ are unique-variance matrices. Lowercase $s$ denotes a random deviation, not a variance matrix.
+:::
+
+## A rank-one ordination has one axis
+
+The red-knot and dog examples deliberately use rank one at each level. Thus each has one B score per individual and one W score per recorded occasion. A one-dimensional display has no meaningful vertical latent coordinate: any vertical spread is only visual jitter so that points do not cover each other.
+
+![Known one-dimensional B and W scores with their known loadings from a six-trait teaching simulation. The two score strips have one horizontal latent coordinate only; vertical spread is visual jitter. B loadings differ from W loadings because they describe separate covariance structures.](figures/ordination-rank-one.png){#fig-ordination-rank-one fig-alt="Four-panel known-truth simulation. Top-left is a strip of 80 individual scores on one between-individual axis; top-right is a lollipop plot of six between-individual trait loadings. Bottom-left is a denser strip of 480 occasion scores on one within-individual axis; bottom-right is a lollipop plot of six within-individual trait loadings. The y-position of all score points is jitter only."}
+
+::: {.figure-tools}
+[Open full-size figure](figures/ordination-rank-one.png){target="_blank"} · [Download vector PDF](figures/ordination-rank-one.pdf)
+:::
+
+In a fitted empirical model, B scores are model-based estimates of stable individual deviations after the specified covariates have been accounted for. W scores are model-based estimates of shared departures at an observation or occasion. They are shrunken estimates, not direct measurements of personality, state, or a biological mechanism. The B and W plots should be interpreted separately.
+
+After fitting either empirical example yourself, the following code makes the rank-one displays. It is shown for reproduction and is not executed while the website renders, because the authorized empirical input data are not bundled here.
+
+```r
+#| eval: false
+# `fit_gllvm` is the selected rank-one fit from the Red knots or Dogs lesson.
+ordination_B <- gllvmTMB::extract_ordination(fit_gllvm, level = "unit")
+ordination_W <- gllvmTMB::extract_ordination(fit_gllvm, level = "unit_obs")
+
+# One dimension: the score panel is a horizontal strip and the other panel
+# gives the trait loadings. `rotation = "none"` keeps the reported orientation.
+plot(fit_gllvm, type = "ordination", level = "unit", rotation = "none")
+plot(fit_gllvm, type = "ordination", level = "unit_obs", rotation = "none")
+
+# The returned objects make the contents explicit.
+head(ordination_B$scores)       # one row per individual
+ordination_B$loadings           # one row per trait
+head(ordination_W$scores)       # one row per recorded occasion
+ordination_W$loadings
+```
+
+The plotted sign can reverse with no change to the fitted covariance. In rank two or higher, axes can rotate as well. These representations make the same $\boldsymbol\Lambda\boldsymbol\Lambda^{\mathsf T}$, so compare reconstructed $\boldsymbol\Sigma_B$, $\boldsymbol\Sigma_W$, correlations, and uncertainty rather than interpreting an arrow direction in isolation. When $\boldsymbol\Psi$ is nonzero, arrow angles do not equal total trait correlations.
+
+## Why a separate two-axis teaching example
+
+The four-trait empirical examples are rank one. A rank-two model with free unique variances would have
+
+$$
+T(d+1)-d(d-1)/2=4(2+1)-2(2-1)/2=11
+$$
+
+covariance parameters at each level, but a four-trait covariance matrix has only $4(4+1)/2=10$ distinct entries. This basic count already rules out that parameterisation before considering the amount and balance of real data. Drawing two axes for the red-knots or dog models would therefore add visual complexity without representing the selected empirical analysis.
+
+The following example instead simulates six Gaussian traits, 80 individuals, and six occasions per individual with two known B axes and two known W axes. With $T=6$ and $d=2$, the same count is 17 parameters, below the 21 entries of an unstructured covariance matrix. This is only a necessary counting check; healthy diagnostics, suitable design, and sensitivity analyses are still required for real data.
+
+![Known B and W two-axis score spaces from the six-trait teaching simulation. Each point is a known simulated latent score. Each arrow is a known loading rescaled only to fit the display. The B and W spaces are separate, so their axes and point clouds should not be compared as if they share one coordinate system.](figures/ordination-rank-two.png){#fig-ordination-rank-two fig-alt="Two side-by-side biplots from a six-trait simulation. The left plot displays known individual scores and six between-individual loading arrows on two latent axes. The right plot displays known occasion scores and six within-individual loading arrows on two latent axes. Trait arrows point in different directions in the two plots."}
+
+::: {.figure-tools}
+[Open full-size figure](figures/ordination-rank-two.png){target="_blank"} · [Download vector PDF](figures/ordination-rank-two.pdf)
+:::
+
+The arrows point toward increasing values of the displayed shared axes. Traits that have similar arrows load similarly on those axes. This is a compact description of the shared component; it does not establish that those traits have the same total correlation, causal relation, or biological function. The point cloud is also not a hypothesis test. For this reason, a manuscript should normally lead with covariance summaries and interval evidence, then use ordination as an explanatory or supplementary display.
+
+## Reproduce the teaching example
+
+The [symbolic alignment sheet](downloads/ORDINATION-SYMBOLIC-ALIGNMENT.md) records the exact relation between every symbol, simulation draw, model term, and plotted truth. The complete source below uses a fixed seed and writes both figures, the simulated long-format data, and its known loadings and unique variances.
+
+::: {.callout-collapse collapse="true"}
+## Complete figure and data source
+
+```r
+{{< include downloads/make-ordination-teaching.R >}}
+```
+:::
+
+Download the [simulated long-format data](downloads/ordination-teaching-data.csv), [known loading and uniqueness values](downloads/ordination-teaching-truth.csv), and [source script](downloads/make-ordination-teaching.R). These are simulated teaching data, so they may be freely inspected and modified.
+
+To fit the rank-two simulation, first reshape the six trait columns to the long format used in the other lessons. The following complete example does that and then fits the matching `gllvmTMB` covariance specification. It is an optional exercise, not a recovery claim: the displayed figures above show known simulation values, not fitted output.
+
+```r
+#| eval: false
+teaching_wide <- read.csv("downloads/ordination-teaching-data.csv")
+trait_names <- c("mass", "gizzard", "BMR", "activity", "feeding", "exploration")
+teaching_long <- data.frame(
+  individual = rep(teaching_wide$individual, each = length(trait_names)),
+  occasion_id = rep(teaching_wide$occasion_id, each = length(trait_names)),
+  trait = rep(trait_names, times = nrow(teaching_wide)),
+  value = as.vector(t(as.matrix(teaching_wide[, trait_names])))
+)
+teaching_long$trait <- factor(teaching_long$trait, levels = trait_names)
+
+fit_two_axis <- gllvmTMB::gllvmTMB(
+  value ~ 0 + trait +
+    latent(0 + trait | individual, d = 2, unique = TRUE) +
+    latent(0 + trait | occasion_id, d = 2, unique = TRUE),
+  data = teaching_long,
+  trait = "trait", unit = "individual", unit_obs = "occasion_id",
+  family = stats::gaussian(), REML = FALSE
+)
+
+# A two-dimensional view. Varimax changes the displayed orientation, not the
+# reconstructed covariance matrix; sign anchoring makes repeated figures easier
+# to compare but does not make a sign biologically identified.
+plot(fit_two_axis, type = "ordination", level = "unit", axes = c(1, 2),
+     rotation = "varimax", sign_anchor = "auto")
+plot(fit_two_axis, type = "ordination", level = "unit_obs", axes = c(1, 2),
+     rotation = "varimax", sign_anchor = "auto")
+```
+
+## Put uncertainty on the quantities people will interpret
+
+Bootstrap uncertainty is most useful for reconstructed correlations, covariance contrasts, repeatabilities, and communalities. Those quantities have an unambiguous scientific scale. Bootstrapping point locations or loading arrows also requires each replicate to be aligned for sign and, with two or more axes, rotation; otherwise an interval can reflect equivalent reorientations rather than uncertainty about the covariance.
+
+For the empirical examples, start with the retained model-conditional intervals in the [Uncertainty lesson](uncertainty.html), then use the ordination as a secondary guide. If individual score uncertainty is central to a new biological claim, say how scores and axes were aligned across the bootstrap replicates and show that alignment method.
+
+::: {.callout-warning}
+## Do not name an axis too quickly
+
+“Boldness”, “pace of life”, “integration”, or “plasticity” are biological interpretations. A fitted loading pattern alone is insufficient evidence for any of them. State the trait pattern first, then connect it to external design or theory if that connection is justified.
+:::
+
+::: {.nav-footer}
+Next: [Choosing latent rank](complexity.html) explains why rank is a modelling choice; [Uncertainty](uncertainty.html) shows how to attach conditional intervals to the reported quantities.
+:::

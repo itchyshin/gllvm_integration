@@ -1,3 +1,3 @@
 # Phase snapshot
 
-2026-09-06: approved manuscript and tutorial implementation completed locally. See jae-completion/COMPLETION.md and its linked check receipts; private manuscript completion notes remain in ignored MS/. Publication and submission are separate.
+2026-09-11: public ordination teaching extension rendered and verified locally. It adds rank-one B/W interpretation, a known-truth six-trait rank-two example, complete source and data downloads, and manuscript-notation cross-checks. The private manuscript remains ignored and unchanged; deployment remains the next public-state check.

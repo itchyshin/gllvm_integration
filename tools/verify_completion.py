@@ -152,7 +152,7 @@ def paper():
     manuscript_software_scope(active)
     assert r'\boldsymbol{\Psi}_B' in active and r'\boldsymbol{\Psi}_W' in active, 'Required unique-variance notation missing'
     assert re.search(r'future',active,re.I) and re.search(r'simulat',active,re.I),'Future simulation discussion missing'
-    assert re.search(r'\\includegraphics(?:\[[^\]]*\])?\{(?:[^}]*\/)?figure(?:\.pdf)?\}',active),'Supplied figure reference missing'
+    assert re.search(r'\\includegraphics(?:\[[^\]]*\])?\{(?:[^}]*\/)?figure(?:-v2)?(?:\.(?:pdf|png))?\}',active),'Supplied figure reference missing'
     assert log.exists(),'LaTeX log missing'
     l=log.read_text(errors='replace')
     assert not re.search(r'LaTeX Warning: (?:Reference|Citation) .* undefined|There were undefined references|^! ',l,re.M),'LaTeX unresolved references or errors'

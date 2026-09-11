@@ -55,6 +55,8 @@ website:
             text: House sparrows
           - href: complexity.qmd
             text: Model complexity
+          - href: ordination.qmd
+            text: Ordination
           - href: report-reproduce.qmd
             text: Report and reproduce
           - href: random-slopes.qmd
@@ -77,6 +79,7 @@ website:
       - charr.qmd
       - house-sparrows.qmd
       - complexity.qmd
+      - ordination.qmd
       - report-reproduce.qmd
       - random-slopes.qmd
 

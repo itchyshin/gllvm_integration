@@ -185,6 +185,10 @@ having a different amount of shared variation across years within a dog. The
 rank is the number of shared axes. A rank is a modelling choice, not a
 discovered number of biological mechanisms.
 
+The [Ordination lesson](ordination.html) shows how to display this selected
+shared structure without confusing a latent-axis picture with the complete
+covariance matrix or with a biological mechanism.
+
 ## One covariance target, two ways to write it
 
 Readers need to distinguish the scientific target from the package syntax.
