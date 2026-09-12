@@ -209,7 +209,7 @@ model:
 latent(0 + trait | individual, d = 1, unique = TRUE)
 ```
 
-`glmmTMB` separates the same two pieces. `rr()` supplies the shared
+`glmmTMB` [@brooks2017glmmtmb; @mcgillycuddy2025parsimoniously] separates the same two pieces. `rr()` supplies the shared
 $\boldsymbol{\Lambda}\boldsymbol{\Lambda}^{\mathsf T}$ term and `diag()`
 supplies $\boldsymbol{\Psi}$, so both lines are needed:
 

@@ -4,11 +4,11 @@ Add the package's stated citation consistently to the private manuscript and the
 
 ## 2. Implemented
 
-Added the `gllvmtmb2026` manual entry from the package citation page. The private manuscript cites it in the worked-examples implementation sentence, marked with the manuscript's violet `\\rev{}` convention. The public tutorial cites it where the package is introduced, where its `latent(..., unique = TRUE)` construction is explained, and on a dedicated Downloads-page citation note.
+Added the `gllvmtmb2026` manual entry from the package citation page. The private manuscript cites it in the worked-examples implementation sentence, marked with the manuscript's violet `\\rev{}` convention. The public tutorial cites it where its `latent(..., unique = TRUE)` construction is explained and gives `glmmTMB`, its `rr()` extension, and `gllvmTMB` parallel citations where the matched implementations are introduced.
 
 ## 3a. Decisions and Rejected Alternatives
 
-The tutorial has one shared bibliography rather than repeating a full bibliographic entry on every page. Its introduction, framework, and Downloads page give readers an immediate package citation at the places where they choose, understand, or reuse the implementation. The manuscript retains `glmmTMB` as the primary empirical implementation and describes `gllvmTMB` as the matched companion implementation.
+The tutorial has one shared bibliography rather than repeating a full bibliographic entry on every page. Its introduction and framework give readers a citation at the places where they choose and understand the two matched implementations. Downloads stays focused on inputs, code, retained outputs, and reproducibility. The manuscript retains `glmmTMB` as the primary empirical implementation and describes `gllvmTMB` as the matched companion implementation.
 
 ## 4. Files Touched
 
@@ -31,7 +31,7 @@ The source citation key is resolved by both BibTeX and Quarto's bibliography pro
 
 ## 7a. Issue Ledger
 
-Resolved: the tutorial had package mentions but lacked the package's formal citation. The manuscript now uses the citation supplied by the package itself.
+Resolved: the tutorial had package mentions but lacked the package's formal citation. An initial Downloads-page citation note was removed because it gave one engine undue prominence; the manuscript and tutorial now cite `gllvmTMB` alongside the `glmmTMB` implementation and its reduced-rank extension.
 
 Deferred: the separate, source-locked paired `gllvmTMB` bootstrap concordance run and broader methodological validation remain separate work.
 
