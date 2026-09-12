@@ -22,16 +22,17 @@ The tutorial has one shared bibliography rather than repeating a full bibliograp
 - visual inspection of the revised worked-examples page: citation readable and violet revision marker has no collision
 - native `quarto render`: PASS; 24 sources rendered
 - rendered HTML scan: package citation and bibliography present on Start, Framework, and Downloads pages
+- Start-page/sidebar inventory check: PASS; 13 teaching chapters agree, including Ordination
 - `git diff --check`: PASS
 - `python3 tools/verify_completion.py --check privacy`: PASS
 
 ## 6. Tests of the Tests
 
-The source citation key is resolved by both BibTeX and Quarto's bibliography processor. The rendered PDF and HTML were inspected, so a source-level key without a visible reference would not pass this check.
+The source citation key is resolved by both BibTeX and Quarto's bibliography processor. The rendered PDF and HTML were inspected, so a source-level key without a visible reference would not pass this check. The site verifier extracts the sidebar chapter set and Start-page lesson links, then requires the same ordered set and chapter count; an isolated temporary copy with Ordination removed from the Start-page list is rejected.
 
 ## 7a. Issue Ledger
 
-Resolved: the tutorial had package mentions but lacked the package's formal citation. An initial Downloads-page citation note was removed because it gave one engine undue prominence; the manuscript and tutorial now cite `gllvmTMB` alongside the `glmmTMB` implementation and its reduced-rank extension.
+Resolved: the tutorial had package mentions but lacked the package's formal citation. An initial Downloads-page citation note was removed because it gave one engine undue prominence; the manuscript and tutorial now cite `gllvmTMB` alongside the `glmmTMB` implementation and its reduced-rank extension. The cross-product audit also found that the Start-page lesson inventory omitted the Ordination extension already present in the sidebar. The inventory, count, model-building route, and README are now aligned, and the site verifier fails when they diverge.
 
 Deferred: the separate, source-locked paired `gllvmTMB` bootstrap concordance run and broader methodological validation remain separate work.
 

@@ -22,7 +22,7 @@ Read [Framework](framework.html), [Prepare data](preparation.html), [Use your da
 
 ::: {.cell}
 **Model-building path**  
-Add [Model complexity](complexity.html) before fitting a rank grid. It explains why an apparently flexible model may answer less than a smaller one.
+Add [Model complexity](complexity.html) before fitting a rank grid. It explains why an apparently flexible model may answer less than a smaller one. Then use [Ordination](ordination.html) to see what the selected shared structure can and cannot show.
 :::
 
 ::: {.cell}
@@ -61,10 +61,11 @@ Empirical numerical results and figures come from saved analysis outputs. The si
 
 ## Lessons
 
-There are twelve teaching chapters, plus this start page, using four real datasets. Red knots, dogs
+There are thirteen teaching chapters, plus this start page, using four real datasets. Red knots, dogs
 and charr demonstrate paired fits; house sparrows demonstrate when the proposed
-Gaussian workflow is unsuitable. The final chapter alone contains the fitted
-single-realisation teaching illustrations.
+Gaussian workflow is unsuitable. Two optional extensions use simulated teaching
+data: Ordination explains a selected shared structure, and the final reaction-norm
+lesson demonstrates one fitted realisation. Neither is a recovery or performance claim.
 
 1. **Start**, this page: choose a learning path and state the question.
 2. [**Framework**](framework.html): translate repeated traits into covariance components.
@@ -77,8 +78,9 @@ single-realisation teaching illustrations.
 9. [**Arctic charr**](charr.html): a companion analysis with matched estimates and an explicitly documented composite identity.
 10. [**House sparrows**](house-sparrows.html): censoring, an upper bound of 3600, and suitability before Gaussian convenience.
 11. [**Model complexity**](complexity.html): choose ranks without confusing fit with insight.
-12. [**Report and reproduce**](report-reproduce.html): preserve a result someone else can audit.
-13. [**Final lesson: simulated random slopes**](random-slopes.html): a univariate reaction norm and a multivariate illustration of changing covariance.
+12. [**Ordination**](ordination.html): see the fitted shared structure without mistaking an axis for the whole covariance model.
+13. [**Report and reproduce**](report-reproduce.html): preserve a result someone else can audit.
+14. [**Final lesson: simulated random slopes**](random-slopes.html): a univariate reaction norm and a multivariate illustration of changing covariance.
 
 ::: {.nav-footer}
 Next: [Framework: what exactly covaries?](framework.html)

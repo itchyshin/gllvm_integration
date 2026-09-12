@@ -138,6 +138,39 @@ def privacy():
         if f.suffix.lower() in {'.html','.qmd','.md','.yml','.yaml','.json','.r','.tex'} and f.is_file():
             assert not private_hits(f.read_text(errors='replace')),f'Private manuscript link in {f.relative_to(ROOT)}'
     print('PRIVACY_PASS: MS ignored/untracked; no private manuscript links in tutorial')
+
+def lesson_inventory(root):
+    """Check the Start-page lesson list against the authoritative sidebar."""
+    config = (root/'_quarto.yml').read_text()
+    sidebar_match = re.search(r'^  sidebar:\n(.*?)(?=^\S|\Z)', config, re.M | re.S)
+    assert sidebar_match, 'Tutorial sidebar configuration missing'
+    sidebar = re.findall(r'^\s+-\s+([\w-]+\.qmd)\s*$', sidebar_match.group(1), re.M)
+    assert sidebar and sidebar[0] == 'index.qmd', 'Sidebar must begin with the Start page'
+    chapters = sidebar[1:]
+    assert len(chapters) == len(set(chapters)), 'Sidebar repeats a teaching chapter'
+    assert all((root / chapter).exists() for chapter in chapters), 'Sidebar names a missing teaching chapter'
+
+    index = (root/'index.qmd').read_text()
+    inventory_match = re.search(r'^## Lessons\n(.*?)(?=^::: \{\.nav-footer\})', index, re.M | re.S)
+    assert inventory_match, 'Start-page lesson inventory missing'
+    inventory = inventory_match.group(1)
+    listed = [Path(path).with_suffix('.qmd').name
+              for path in re.findall(r'\]\(([^)#]+)\.html\)', inventory)]
+    assert listed == chapters, (
+        'Start-page lesson list and sidebar disagree: '
+        f'sidebar={chapters}; start-page={listed}'
+    )
+    names = {
+        11: 'eleven', 12: 'twelve', 13: 'thirteen', 14: 'fourteen',
+        15: 'fifteen', 16: 'sixteen', 17: 'seventeen', 18: 'eighteen',
+        19: 'nineteen', 20: 'twenty'
+    }
+    expected_count = names.get(len(chapters), str(len(chapters)))
+    assert re.search(
+        rf'\b{expected_count}\s+teaching chapters, plus this start page\b',
+        inventory, re.I
+    ), 'Start-page chapter count does not match the sidebar'
+    return len(chapters)
 def paper():
     # The dated revision is the active private manuscript.  Retain the older
     # fallback so the verifier remains usable on historical checkouts.
@@ -179,7 +212,8 @@ def site():
         for copy in (root/'downloads'/script.name, out/'downloads'/script.name):
             assert copy.exists() and copy.read_bytes()==script.read_bytes(),f'Missing or stale downloadable script: {script.name}'
     assert (out/'index.html').exists(),'Homepage absent'
-    print(f'SITE_PASS: {len(htmls)} substantive rendered pages, local resources resolve')
+    chapters=lesson_inventory(root)
+    print(f'SITE_PASS: {len(htmls)} substantive rendered pages, {chapters} teaching chapters match sidebar and Start-page inventory, local resources resolve')
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--check',choices=['selftest','privacy','paper','site','analysis','all'],default='all');a=p.parse_args()
     try:

@@ -2,7 +2,7 @@
 
 A practical guide to separating associations between individuals from associations within individuals using generalised linear latent variable models.
 
-The companion tutorial is a Quarto website in `tutorial/`. Its core examples use repeated red-knot and dog observations, with matched `glmmTMB` and `gllvmTMB` workflows. Additional lessons cover Arctic charr, censored house-sparrow latencies, and single-realisation simulated random slopes for teaching.
+The companion tutorial is a Quarto website in `tutorial/`. Its core examples use repeated red-knot and dog observations, with matched `glmmTMB` and `gllvmTMB` workflows. Additional lessons cover Arctic charr, censored house-sparrow latencies, ordination with known teaching data, and single-realisation simulated random slopes.
 
 Use R with `glmmTMB`, `gllvmTMB`, `readxl`, `ggplot2`, `jsonlite` and `MASS` installed. The recorded reference environment is R 4.6.0, glmmTMB 1.1.14 and gllvmTMB 0.7.1. This is a version record, not a locked software environment: `pak::pak("itchyshin/gllvmTMB")` installs the repository's current development build and does not recreate the recorded 0.7.1 source state. Newer builds may differ. Installation guidance (run in R):
 
@@ -29,6 +29,7 @@ Rscript tutorial/figures/make-house-sparrow-latency-figure.R
 Rscript tutorial/figures/make-red-knot-variance-shares.R
 Rscript tutorial/make-marginal-diagnostics.R
 Rscript tools/render_teaching_diagram.R
+Rscript tutorial/downloads/make-ordination-teaching.R
 
 # Refresh downloadable artifacts, then build and preview the website.
 python3 tools/build_companion_bundle.py

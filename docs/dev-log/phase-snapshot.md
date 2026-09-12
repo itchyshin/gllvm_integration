@@ -1,3 +1,3 @@
 # Phase snapshot
 
-2026-09-12: the private manuscript and public tutorial cite gllvmTMB as Nakagawa (2026), version 0.7.1. The manuscript remains ignored; the public tutorial citation has been rendered and is ready for deployment verification.
+2026-09-12: the public tutorial inventory is reconciled: its sidebar, Start-page list, learning route, README, and rendered site contain the same 13 teaching chapters, plus Start. The verifier now rejects divergence. The private manuscript remains ignored.
