@@ -200,7 +200,7 @@ $$
 +\boldsymbol{\Psi}.
 $$
 
-`gllvmTMB` writes that target in one `latent()` term. Its ordinary default is
+`gllvmTMB` [@gllvmtmb2026] writes that target in one `latent()` term. Its ordinary default is
 `unique = TRUE`; the tutorials state that argument explicitly so that readers
 can see that the trait-specific diagonal $\boldsymbol{\Psi}$ is part of the
 model:

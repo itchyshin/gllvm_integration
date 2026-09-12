@@ -9,7 +9,7 @@ subtitle: "A route from a biological question to interpreting multivariate behav
 
 **Democratizing complex analysis for everybody.** The aim is to make each biological question, modelling choice and plotted result understandable and reproducible with open R code.
 
-We work through behavioural and physiological measurements from red knots, behavioural scores from dogs, and a further example with Arctic charr. For these examples, we fit models that assume normally distributed variation after accounting for the fitted predictors and random effects. House sparrows illustrate why a different observation model may be needed when a trial ends before the behaviour occurs. Each fitted empirical example includes code for `glmmTMB` and `gllvmTMB`, so you can follow the same biological question through either implementation. Agreement between packages checks the calculation; it does not provide independent biological evidence.
+We work through behavioural and physiological measurements from red knots, behavioural scores from dogs, and a further example with Arctic charr. For these examples, we fit models that assume normally distributed variation after accounting for the fitted predictors and random effects. House sparrows illustrate why a different observation model may be needed when a trial ends before the behaviour occurs. Each fitted empirical example includes code for `glmmTMB` and `gllvmTMB` [@gllvmtmb2026], so you can follow the same biological question through either implementation. Agreement between packages checks the calculation; it does not provide independent biological evidence.
 
 ## Choose a route
 

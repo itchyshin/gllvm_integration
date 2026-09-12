@@ -13,3 +13,5 @@
 - 2026-09-08: the private manuscript revision and public tutorial branch passed fresh local compilation/render, privacy, notation, receipt, and browser checks. The tutorial now uses the manuscript notation and accessible correlation labels; its source branch awaits review/merge because Pages deploys only from `main`, where another lane is active. The full 2,000-refit bootstrap campaign remains approval-gated. See `docs/dev-log/after-task/2026-09-08-final-manuscript-tutorial-verification.md` and `docs/dev-log/jae-completion/COMPLETION.md`.
 
 - 2026-09-06: approved manuscript and tutorial implementation completed locally. See jae-completion/COMPLETION.md and its linked check receipts; private manuscript completion notes remain in ignored MS/. Publication and submission are separate.
+
+- 2026-09-11: public ordination teaching extension rendered and verified locally. It adds rank-one B/W interpretation, a known-truth six-trait rank-two example, complete source and data downloads, and manuscript-notation cross-checks. The private manuscript remains ignored and unchanged; deployment remains the next public-state check.

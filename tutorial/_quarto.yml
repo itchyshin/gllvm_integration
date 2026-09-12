@@ -21,6 +21,8 @@ project:
     - "!downloads/charr-input-preview*"
     - "!downloads/house-sparrow-latencies*"
 
+bibliography: references.bib
+
 website:
   title: "Behavioural syndromes"
   site-url: "https://itchyshin.github.io/gllvm_integration/"
