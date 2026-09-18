@@ -272,5 +272,5 @@ This compact display uses `glmmTMB` as the primary presentation. The matched `gl
 [Download the accepted covariance, correlation, repeatability, communality, selected-script, and diagnostic artifacts.](downloads.html)
 
 ::: {.nav-footer}
-Next: [House sparrows: when the response process changes the model before the covariance does.](house-sparrows.html)
+Next: [Model complexity: choosing a rank without confusing fit with insight.](complexity.html)
 :::

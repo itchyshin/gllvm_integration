@@ -34,7 +34,7 @@ WITHHELD_BASENAMES = {"dogs.csv", "knot_data.csv"}
 WITHHELD_DERIVED_BASENAMES = {"marginal_residuals.csv"}
 WITHHELD_DERIVED_PREFIXES = (
     "marginal-qq", "marginal-residuals", "red-knot-input-preview",
-    "charr-input-preview", "house-sparrow-latencies",
+    "charr-input-preview",
 )
 
 # Detect personal/workstation paths, not portable relative paths in documented
@@ -79,7 +79,7 @@ def scan_public_links(name: str, data: bytes) -> list[str]:
     if Path(name).suffix.lower() != ".html":
         return []
     if re.search(
-        rb"(?:href|src)=[\"'][^\"']*(?:downloads/data/|marginal_residuals\.csv|marginal-(?:qq|residuals)[^\"']*\.(?:csv|pdf|png)|(?:red-knot-input-preview|charr-input-preview|house-sparrow-latencies)\.(?:pdf|png))",
+        rb"(?:href|src)=[\"'][^\"']*(?:downloads/data/|marginal_residuals\.csv|marginal-(?:qq|residuals)[^\"']*\.(?:csv|pdf|png)|(?:red-knot-input-preview|charr-input-preview)\.(?:pdf|png))",
         data,
     ):
         return [f"rendered site links directly to withheld empirical material: {name}"]

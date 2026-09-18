@@ -21,7 +21,7 @@ WITHHELD_INPUT_BASENAMES = {'dogs.csv', 'knot_data.csv'}
 WITHHELD_DERIVED_BASENAMES = {'marginal_residuals.csv'}
 WITHHELD_DERIVED_PREFIXES = (
     'marginal-qq', 'marginal-residuals', 'red-knot-input-preview',
-    'charr-input-preview', 'house-sparrow-latencies',
+    'charr-input-preview',
 )
 LOCAL_PATH_SIGNATURE = re.compile(
     b'(?:/(?:Users|private|var/folders|Volumes|home)/|[A-Za-z]:\\\\(?:Users|home)\\\\)'

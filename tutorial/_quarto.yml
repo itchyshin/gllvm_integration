@@ -19,7 +19,6 @@ project:
     - "!downloads/marginal-residuals*"
     - "!downloads/red-knot-input-preview*"
     - "!downloads/charr-input-preview*"
-    - "!downloads/house-sparrow-latencies*"
 
 bibliography: references.bib
 
@@ -53,8 +52,6 @@ website:
         menu:
           - href: charr.qmd
             text: Arctic charr
-          - href: house-sparrows.qmd
-            text: House sparrows
           - href: complexity.qmd
             text: Model complexity
           - href: ordination.qmd
@@ -79,7 +76,6 @@ website:
       - diagnostics.qmd
       - uncertainty.qmd
       - charr.qmd
-      - house-sparrows.qmd
       - complexity.qmd
       - ordination.qmd
       - report-reproduce.qmd

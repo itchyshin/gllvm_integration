@@ -110,6 +110,36 @@ fit_gllvm <- gllvmTMB::gllvmTMB(
 ```
 :::
 
+## Read the mean model before the covariance model
+
+The covariance matrices are not correlations in the unadjusted annual scores. They describe covariance after fitting a separate linear year-in-study trend for each score. Because the four scores were centred and scaled before fitting, an intercept is the expected standardised score at study year zero and a slope is the average change in standardised-score units per study year. These are population-average trends, not evidence that every dog follows the same trajectory; estimating dog-specific trajectories requires random slopes.
+
+The full retained mean-model output is below. The intervals are ordinary Wald 95% intervals from the accepted `glmmTMB` fit. They document the adjustment model; the bootstrap intervals elsewhere in this lesson concern the declared covariance targets.
+
+| Score | Expected score at year 0 (95% CI) | Change per study year (95% CI) |
+|---|---:|---:|
+| Trainability | -0.597 (-0.734, -0.460) | 0.149 (0.130, 0.169) |
+| Chasing | 0.105 (-0.073, 0.283) | -0.026 (-0.039, -0.013) |
+| Excitability | 0.149 (-0.018, 0.316) | -0.037 (-0.054, -0.021) |
+| Attachment/attention-seeking | 0.098 (-0.073, 0.269) | -0.024 (-0.040, -0.009) |
+
+For a fitted `glmmTMB` object, extract the mean-model coefficients and their Wald intervals as follows. The downloadable script also checks that the selected-fit provenance is intact before exporting the table.
+
+```r
+beta <- glmmTMB::fixef(fit_glmm)$cond
+V <- as.matrix(stats::vcov(fit_glmm)$cond)
+year_terms <- grep(":year_in_study$", names(beta), value = TRUE)
+mean_model <- data.frame(
+  term = year_terms,
+  estimate = beta[year_terms],
+  lower_95_wald = beta[year_terms] - stats::qnorm(0.975) * sqrt(diag(V)[year_terms]),
+  upper_95_wald = beta[year_terms] + stats::qnorm(0.975) * sqrt(diag(V)[year_terms])
+)
+mean_model
+```
+
+[Download all intercepts and year effects (CSV)](downloads/dogs_fixed_effects.csv) · [Download the checked export script](downloads/30_export_dogs_fixed_effects.R)
+
 ## Extract the quantities readers interpret
 
 Use reconstructed total covariance rather than loading signs. Each tab constructs the same four matrices; then the shared code calculates the biological summaries. Matrix rows follow the frozen trait order. The selected dog model is rank one at both levels; the [Ordination lesson](ordination.html) explains what a one-axis B/W display can show and why it does not replace these covariance summaries.
@@ -207,6 +237,32 @@ After `Rscript analysis/run_all.R` has written the retained CSV tables, this scr
 The data contain 25 exact zero chasing scores, 14 exact zero excitability scores, and two exact zero attachment/attention-seeking scores. Standardisation does not erase that measurement fact. Inspect score definitions, residual behaviour, and an alternative response model before transporting these point summaries to a stronger behavioural or clinical claim.
 
 The retained parametric bootstrap provides conditional 95% percentile intervals for these B/W correlations, their paired B-minus-W contrasts, repeatabilities, and communalities. For example, repeatability is 0.32 (0.23--0.39) for trainability, 0.73 (0.66--0.78) for chasing, 0.57 (0.48--0.64) for excitability, and 0.63 (0.54--0.69) for attachment/attention-seeking. The [correlation ledger](downloads/bootstrap/intervals/dogs_correlation_intervals.csv) and [trait-summary ledger](downloads/bootstrap/intervals/dogs_trait_intervals.csv) give all estimates and bounds. Every attempted refit and the retained draw denominators are recorded in the [campaign note](downloads/bootstrap/BOOTSTRAP-CAMPAIGN.html). The [Uncertainty lesson](uncertainty.html) explains the primary `glmmTMB` bootstrap and the matched `gllvmTMB` Wald, bootstrap, and loading-profile routes. These intervals are conditional on the Gaussian approximation, the supplied dogs, the four selected scores, the linear year adjustment, the prescribed rank, and the retained-refit rule; they do not validate a broader behavioural interpretation.
+
+## Complete interval results
+
+The figures show the covariance pattern compactly. The tables below give the complete record formerly kept apart from the worked example: each value is the fitted point estimate followed by its model-conditional 95% percentile-bootstrap interval. These intervals are conditional on the supplied dogs, selected scores, standardisation, score-specific linear year adjustment, Gaussian approximation, prescribed rank, and retained-refit rule.
+
+### Trait-level summaries
+
+| Score | Adjusted repeatability, \(R\) | Between-dog communality, \(c_B^2\) | Within-year communality, \(c_W^2\) |
+|---|---:|---:|---:|
+| Trainability | 0.316 (0.229, 0.389) | 0.004 (0.000, 0.124) | 0.033 (0.003, 0.101) |
+| Chasing | 0.728 (0.657, 0.780) | 0.105 (0.005, 0.339) | 0.108 (0.034, 0.237) |
+| Excitability | 0.572 (0.485, 0.643) | 0.530 (0.141, 1.000) | 0.156 (0.056, 0.360) |
+| Attachment/attention seeking | 0.627 (0.540, 0.690) | 0.363 (0.100, 1.000) | 0.110 (0.035, 0.246) |
+
+### Correlations and the direct level contrast
+
+| Score pair | Between dogs, \(r_B\) | Within years, \(r_W\) | Difference, \(r_B-r_W\) |
+|---|---:|---:|---:|
+| Attachment/attention seeking–chasing | 0.195 (0.041, 0.386) | 0.109 (0.045, 0.170) | 0.086 (-0.083, 0.295) |
+| Attachment/attention seeking–excitability | 0.438 (0.248, 0.601) | 0.131 (0.064, 0.193) | 0.308 (0.114, 0.490) |
+| Chasing–excitability | 0.236 (0.042, 0.435) | 0.130 (0.064, 0.194) | 0.105 (-0.106, 0.322) |
+| Attachment/attention seeking–trainability | 0.036 (-0.176, 0.246) | -0.060 (-0.116, -0.015) | 0.097 (-0.111, 0.309) |
+| Chasing–trainability | 0.019 (-0.082, 0.126) | -0.060 (-0.114, -0.016) | 0.080 (-0.032, 0.194) |
+| Excitability–trainability | 0.044 (-0.174, 0.272) | -0.072 (-0.133, -0.020) | 0.116 (-0.104, 0.349) |
+
+[Download the complete dog trait ledger](downloads/bootstrap/intervals/dogs_trait_intervals.csv) and [correlation ledger](downloads/bootstrap/intervals/dogs_correlation_intervals.csv). The direct B-minus-W interval is calculated inside each bootstrap refit; do not replace it with an informal comparison of the two marginal intervals.
 
 This model adjusts only score-specific linear year trends. It is not a random-slope model: it does not estimate whether dogs differ in their individual year trajectories. The advanced [random-slopes extension](random-slopes.html) explains the distinct design and covariance target required for that question.
 

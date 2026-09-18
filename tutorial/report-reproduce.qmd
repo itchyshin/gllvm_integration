@@ -75,7 +75,6 @@ The following is the complete entry sequence. It is deliberately separate from r
 Rscript "analysis/run_all.R"
 # Recreate the additional teaching and diagnostic figures:
 Rscript tutorial/figures/make-input-previews.R
-Rscript tutorial/figures/make-house-sparrow-latency-figure.R
 Rscript tutorial/figures/make-red-knot-variance-shares.R
 Rscript tutorial/make-marginal-diagnostics.R
 Rscript tools/render_teaching_diagram.R
@@ -84,7 +83,7 @@ quarto render "tutorial"
 Rscript -e 'sessionInfo()'
 ```
 
-`analysis/run_all.R` is the portable complete reconstruction entry point for red knots, dogs, charr, and the house-sparrow audit. It writes `analysis/results/acceptance.csv`, covariance/correlation/repeatability/communality tables, diagnostics, figures, `RESULTS.md`, a manifest, and software versions; rendering then creates `tutorial/_site/index.html`. The quoted paths remain safe if the repository is moved into a directory with spaces. The bundle-building step refreshes the downloadable scripts, result tables and figures from the analysis outputs, so the rendered pages use the same results as the rerun. Compare those results with the reference tables before sharing a revised site.
+`analysis/run_all.R` is the portable complete reconstruction entry point for red knots, dogs, and charr. It writes `analysis/results/acceptance.csv`, covariance/correlation/repeatability/communality tables, diagnostics, figures, `RESULTS.md`, a manifest, and software versions; rendering then creates `tutorial/_site/index.html`. The quoted paths remain safe if the repository is moved into a directory with spaces. The bundle-building step refreshes the downloadable scripts, result tables and figures from the analysis outputs, so the rendered pages use the same results as the rerun. Compare those results with the reference tables before sharing a revised site.
 
 A clean-directory reconstruction on the recorded environment completed in approximately 283 seconds without cached fits. The red-knot and dog numerical tables reproduced identically. Charr's seeded multistart rerun changed covariance entries by at most $7.2\times10^{-6}$ and communalities by $2.1\times10^{-5}$; every displayed three-decimal summary was unchanged. These checks establish numerical reproduction at the displayed precision, not inferential calibration.
 
@@ -104,12 +103,11 @@ Rscript analysis/extensions/random-slopes.R
 | `repeatability.csv` | Report point repeatability by trait. |
 | `communalities.csv` | Report the share of fitted trait variance represented by the selected shared component. |
 | `engine_comparison.csv` | Check matched B/W covariance agreement after both fits pass the gate. |
-| `house_sparrow_descriptive_audit.csv` | Keep censoring/non-event coding visible before selecting a response model. |
 :::
 
 ## Provenance and access
 
-The public site is reproducible as a record of the displayed scripts, derived tables, figures, and settings. It is not a turnkey rerun of the empirical analyses because the raw inputs have different access, reuse, and provenance conditions. Obtain an authorised source file through its dataset-specific route and place them at the paths named in [Prepare data](preparation.html); see [the data-availability instructions](downloads.html#empirical-inputs-obtain-your-own-authorised-copy). The red-knot source note attributes the combined data to work by Kok et al. (2019) and Mathot et al. (2020); the house-sparrow workbook is associated with Kimball and Lattin (2023). If you receive different source files, do not assume the cached objects or figures still apply; rerun preparation and re-check every row and key decision.
+The public site is reproducible as a record of the displayed scripts, derived tables, figures, and settings. It is not a turnkey rerun of the empirical analyses because the raw inputs have different access, reuse, and provenance conditions. Obtain an authorised source file through its dataset-specific route and place them at the paths named in [Prepare data](preparation.html); see [the data-availability instructions](downloads.html#empirical-inputs-obtain-your-own-authorised-copy). The red-knot source note attributes the combined data to work by Kok et al. (2019) and Mathot et al. (2020). If you receive different source files, do not assume the cached objects or figures still apply; rerun preparation and re-check every row and key decision.
 
 ::: {.callout-important}
 ## Re-run, do not silently refresh

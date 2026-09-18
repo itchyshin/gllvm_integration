@@ -7,7 +7,6 @@ acc <- read_csv("acceptance.csv")
 comparison <- read_csv("engine_comparison.csv")
 audit <- read_csv("data_audit.csv")
 dogs_audit <- read_csv("dogs_data_audit.csv")
-sparrow <- read_csv("house_sparrow_descriptive_audit.csv")
 
 format_table <- function(x) paste(capture.output(print(x, row.names = FALSE)), collapse = "\n")
 pair_text <- function(dataset) {
@@ -41,10 +40,6 @@ lines <- c(
   "- acceptance.csv: the numerical gate and selected-attempt provenance.",
   "- engine_comparison.csv: likelihood/objective and B/W covariance agreement checks.",
   "- *_correlation_matrix_B_upper_W_lower.png and *_repeatability.png: point-summary figures.",
-  "- fit_attempts.csv, charr_repair_attempts.csv, and dogs_*attempt*.csv: retained optimizer and warning history.", "",
-  "## House sparrow descriptive caution", "",
-  "No model was fitted to the house-sparrow workbook. The source is Kimball and Lattin (2023), *Behavioural Processes* 210:104913, DOI 10.1016/j.beproc.2023.104913. The audit makes the censoring/nonresponse issue concrete:", "",
-  "```text", format_table(sparrow), "```", "",
-  "Approach and feeding times recorded at 3,600 seconds, and `Status = 0`, should not be silently treated as ordinary uncensored continuous response values."
+  "- fit_attempts.csv, charr_repair_attempts.csv, and dogs_*attempt*.csv: retained optimizer and warning history."
 )
 writeLines(lines, file.path(root, "analysis", "results", "RESULTS.md"))

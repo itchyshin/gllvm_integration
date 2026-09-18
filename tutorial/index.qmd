@@ -9,7 +9,7 @@ subtitle: "A route from a biological question to interpreting multivariate behav
 
 **Democratizing complex analysis for everybody.** The aim is to make each biological question, modelling choice and plotted result understandable and reproducible with open R code.
 
-We work through behavioural and physiological measurements from red knots, behavioural scores from dogs, and a further example with Arctic charr. For these examples, we fit models that assume normally distributed variation after accounting for the fitted predictors and random effects. House sparrows illustrate why a different observation model may be needed when a trial ends before the behaviour occurs. Each fitted empirical example includes code for `glmmTMB` [@brooks2017glmmtmb; @mcgillycuddy2025parsimoniously] and `gllvmTMB` [@gllvmtmb2026], so you can follow the same biological question through either implementation. Agreement between packages checks the calculation; it does not provide independent biological evidence.
+We work through behavioural and physiological measurements from red knots, behavioural scores from dogs, and a further example with Arctic charr. For these examples, we fit models that assume normally distributed variation after accounting for the fitted predictors and random effects. Each fitted empirical example includes code for `glmmTMB` [@brooks2017glmmtmb; @mcgillycuddy2025parsimoniously] and `gllvmTMB` [@gllvmtmb2026], so you can follow the same biological question through either implementation. Agreement between packages checks the calculation; it does not provide independent biological evidence.
 
 ## Choose a route
 
@@ -61,11 +61,7 @@ Empirical numerical results and figures come from saved analysis outputs. The si
 
 ## Lessons
 
-There are thirteen teaching chapters, plus this start page, using four real datasets. Red knots, dogs
-and charr demonstrate paired fits; house sparrows demonstrate when the proposed
-Gaussian workflow is unsuitable. Two optional extensions use simulated teaching
-data: Ordination explains a selected shared structure, and the final reaction-norm
-lesson demonstrates one fitted realisation. Neither is a recovery or performance claim.
+There are twelve teaching chapters, plus this start page, using three real datasets. Red knots, dogs and charr demonstrate paired fits. Two optional extensions use simulated teaching data: Ordination explains a selected shared structure, and the final reaction-norm lesson demonstrates one fitted realisation. Neither is a recovery or performance claim.
 
 1. **Start**, this page: choose a learning path and state the question.
 2. [**Framework**](framework.html): translate repeated traits into covariance components.
@@ -76,11 +72,10 @@ lesson demonstrates one fitted realisation. Neither is a recovery or performance
 7. [**Diagnostics**](diagnostics.html): decide what a fit can support.
 8. [**Uncertainty**](uncertainty.html): choose, calculate, compare, and report a target-specific interval.
 9. [**Arctic charr**](charr.html): a companion analysis with matched estimates and an explicitly documented composite identity.
-10. [**House sparrows**](house-sparrows.html): censoring, an upper bound of 3600, and suitability before Gaussian convenience.
-11. [**Model complexity**](complexity.html): choose ranks without confusing fit with insight.
-12. [**Ordination**](ordination.html): see the fitted shared structure without mistaking an axis for the whole covariance model.
-13. [**Report and reproduce**](report-reproduce.html): preserve a result someone else can audit.
-14. [**Final lesson: simulated random slopes**](random-slopes.html): a univariate reaction norm and a multivariate illustration of changing covariance.
+10. [**Model complexity**](complexity.html): choose ranks without confusing fit with insight.
+11. [**Ordination**](ordination.html): see the fitted shared structure without mistaking an axis for the whole covariance model.
+12. [**Report and reproduce**](report-reproduce.html): preserve a result someone else can audit.
+13. [**Final lesson: simulated random slopes**](random-slopes.html): a univariate reaction norm and a multivariate illustration of changing covariance.
 
 ::: {.nav-footer}
 Next: [Framework: what exactly covaries?](framework.html)

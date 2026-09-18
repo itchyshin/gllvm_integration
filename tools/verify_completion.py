@@ -121,6 +121,14 @@ def analysis():
         assert all(math.isfinite(float(r[key])) for key in ('mean_residual','sd_residual','minimum_residual','maximum_residual')),'Dog temporal annual summary is nonfinite'
     assert len(lag_one)==4 and all(int(float(r['n_lag_pairs']))==800 for r in lag_one),'Dog lag-one grid is incomplete'
     assert all(math.isfinite(float(r['lag1_correlation'])) and abs(float(r['lag1_correlation']))<=1 for r in lag_one),'Dog lag-one summary is invalid'
+    fixed=rows('dogs_fixed_effects.csv')
+    fixed_traits={'score_trainability','score_chasing','score_excitability','score_attachment_attention_seeking'}
+    assert len(fixed)==8 and {r['trait'] for r in fixed}==fixed_traits,'Dog fixed-effect table is incomplete'
+    assert {r['effect'] for r in fixed}=={'expected_score_at_study_year_0','linear_change_per_study_year'},'Dog fixed-effect table is missing intercepts or year slopes'
+    for r in fixed:
+        estimate=float(r['estimate']); lower=float(r['lower_95_wald']); upper=float(r['upper_95_wald'])
+        assert math.isfinite(estimate) and math.isfinite(lower) and math.isfinite(upper) and lower<estimate<upper,'Dog fixed-effect interval is invalid'
+        assert r['engine']=='glmmTMB' and r['selected_attempt']=='glmmTMB_W_dispersion_BFGS','Dog fixed-effect provenance is wrong'
     with (ROOT/'analysis/results/dogs_temporal_diagnostic_manifest.json').open() as f:
         temporal_manifest=json.load(f)
     assert temporal_manifest['record_type']=='descriptive_temporal_residual_screen','Dog temporal diagnostic has the wrong record type'

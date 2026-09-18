@@ -91,3 +91,6 @@ R/.DS_Store
 /tutorial/figures/red-knot-input-preview*
 /tutorial/figures/charr-input-preview*
 /tutorial/figures/house-sparrow-latencies*
+
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/
