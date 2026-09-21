@@ -12,37 +12,28 @@ A fit is accepted only when its optimizer reports convergence, its Hessian is po
  red_knots gllvmTMB     TRUE             NA                TRUE       TRUE
       dogs  glmmTMB     TRUE              0                TRUE       TRUE
       dogs gllvmTMB     TRUE             NA                TRUE       TRUE
-     charr  glmmTMB     TRUE              0                TRUE       TRUE
-     charr gllvmTMB     TRUE             NA                TRUE       TRUE
- raw_max_gradient             boundary_note            selected_attempt
-     0.0029530364 near-zero unique variance                  glmmTMB_ml
-     0.0008221625            near_zero_sd_B                 gllvmTMB_ml
-     0.0016045096                      none   glmmTMB_W_dispersion_BFGS
-     0.0053994563                      none               gllvmTMB_BFGS
-     0.0037096672                      none        glmmTMB_W_dispersion
-     0.0037604098                      none gllvmTMB_nlminb_multistart3
+ raw_max_gradient             boundary_note          selected_attempt
+     0.0029530364 near-zero unique variance                glmmTMB_ml
+     0.0008221625            near_zero_sd_B               gllvmTMB_ml
+     0.0016045096                      none glmmTMB_W_dispersion_BFGS
+     0.0053994563                      none             gllvmTMB_BFGS
                       run_id                          fit_md5
  20260907T222753.521558-5508 ba1473d0f4e2d243bca303f29ace535e
  20260907T222753.521558-5508 4a898905b092229fe90f78d8e51422d1
  20260907T222753.521558-5508 9a15233394adc17cce40aed758a5f42d
  20260907T222753.521558-5508 415b30c53a5b7fad46b7065aa2719a4d
- 20260907T222753.521558-5508 ebcbe2d34665c651b132627ffa37428c
- 20260907T222753.521558-5508 bc3d8532e3b9814f438961a480db5433
 ```
 
 ```text
-   dataset           glmmTMB_attempt            gllvmTMB_attempt glmmTMB_logLik
- red_knots                glmmTMB_ml                 gllvmTMB_ml      -1803.354
-      dogs glmmTMB_W_dispersion_BFGS               gllvmTMB_BFGS      -3919.809
-     charr      glmmTMB_W_dispersion gllvmTMB_nlminb_multistart3      -7861.601
+   dataset           glmmTMB_attempt gllvmTMB_attempt glmmTMB_logLik
+ red_knots                glmmTMB_ml      gllvmTMB_ml      -1803.354
+      dogs glmmTMB_W_dispersion_BFGS    gllvmTMB_BFGS      -3919.809
  gllvmTMB_logLik glmmTMB_objective gllvmTMB_objective
        -1803.354          1803.354           1803.354
        -3919.809          3919.809           3919.809
-       -7861.601          7861.601           7861.601
  max_abs_covariance_difference_B max_abs_covariance_difference_W
                     3.570746e-06                    4.479115e-06
                     3.572817e-06                    1.555085e-06
-                    3.763725e-06                    2.841540e-06
 ```
 
 The main matched teaching examples are red knots and dogs. 
@@ -51,43 +42,14 @@ red_knots: objective difference 1.68e-07; maximum total-covariance differences B
 dogs: objective difference 8.31e-08; maximum total-covariance differences B 3.57e-06 and W 1.56e-06.
  The dogs glmmTMB fit uses trait-specific Gaussian dispersion as the W diagonal and an `rr()` W component; this is the same marginal rank-one-plus-diagonal W covariance target as `unique = TRUE` in gllvmTMB, adopted after the observation-level diagonal representation produced a near-zero-noise numerical problem. Comparisons use B/W latent-plus-unique components and exclude gllvmTMB's separate tiny Gaussian epsilon residual; a maximum covariance difference below `1e-4` is the declared numerical agreement tolerance.
 
-Charr is an additional accepted, matched tutorial example under the equivalent trait-specific W-dispersion parameterization. Its local composite identity is still pending source-owner confirmation before publication; the earlier failed, non-positive-Hessian, and bad-local-optimum candidates remain in the retained attempt files.
- 
-charr: objective difference 1.41e-07; maximum total-covariance differences B 3.76e-06 and W 2.84e-06.
-
 ## Frozen data decisions
 
 ```text
-   dataset                        item       value
- red_knots                 source_rows  464.000000
- red_knots      retained_complete_rows  387.000000
- red_knots                 individuals   58.000000
- red_knots                   occasions  387.000000
-     charr                 source_rows 2370.000000
-     charr              composite_keys 1185.000000
-     charr            keys_one_A_one_B 1185.000000
-     charr      retained_complete_rows 2312.000000
-     charr       temperature_transform    1.000000
-     charr                 individuals 1184.000000
-     charr                   occasions 2312.000000
-     charr   Dtot_Velocity_correlation    0.962139
-     charr  Center_duration_exact_zero  502.000000
-     charr Shelter_duration_exact_1200   49.000000
-                                               detail
-                                        knot_data.csv
-                    mass, gizzard, BMR_W, exploration
-                                                  RNR
-                                   RNR:year:replicate
-                                            Data.xlsx
-                           Indiv:Treatment:Morph:Tank
-                                verified raw workbook
-               log1p_Velocity, Exit.time, log_Ang.vel
- Tmean centered and scaled after complete-case filter
-                 Indiv:Treatment:Morph:Tank composite
-                              composite key:Replicate
-                                            raw scale
-                                    excluded response
-                                    excluded response
+   dataset                   item value                            detail
+ red_knots            source_rows   464                     knot_data.csv
+ red_knots retained_complete_rows   387 mass, gizzard, BMR_W, exploration
+ red_knots            individuals    58                               RNR
+ red_knots              occasions   387                RNR:year:replicate
 ```
 
 ```text
@@ -113,7 +75,7 @@ charr: objective difference 1.41e-07; maximum total-covariance differences B 3.7
                                                                              score_attachment_attention_seeking
 ```
 
-Red knots use mass, gizzard mass, BMR, and exploration. The period key is `RNR:year:replicate`; BMR is measured separately from the exploration observation, so W is within-period covariance, not an assertion that all traits are simultaneous. Dogs use four supplied C-BARQ scores on all 900 repeated records (100 dogs by nine annual observations), with score-specific linear year trends. Charr uses the verified local composite `Indiv:Treatment:Morph:Tank` as the analysis identity because raw `Indiv` labels recur across composites. Its three responses are log1p velocity, raw exit time, and log angular velocity, with standardized temperature in the fixed design. The composite identity needs source-owner confirmation before publication.
+Red knots use mass, gizzard mass, BMR, and exploration. The period key is `RNR:year:replicate`; BMR is measured separately from the exploration observation, so W is within-period covariance, not an assertion that all traits are simultaneous. Dogs use four supplied C-BARQ scores on all 900 repeated records (100 dogs by nine annual observations), with score-specific linear year trends.
 
 ## Outputs for the manuscript and tutorial
 
@@ -123,4 +85,4 @@ Red knots use mass, gizzard mass, BMR, and exploration. The period key is `RNR:y
 - acceptance.csv: the numerical gate and selected-attempt provenance.
 - engine_comparison.csv: likelihood/objective and B/W covariance agreement checks.
 - *_correlation_matrix_B_upper_W_lower.png and *_repeatability.png: point-summary figures.
-- fit_attempts.csv, charr_repair_attempts.csv, and dogs_*attempt*.csv: retained optimizer and warning history.
+- fit_attempts.csv and dogs_*attempt*.csv: retained optimizer and warning history.

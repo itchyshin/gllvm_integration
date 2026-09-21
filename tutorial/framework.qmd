@@ -210,8 +210,9 @@ latent(0 + trait | individual, d = 1, unique = TRUE)
 ```
 
 `glmmTMB` [@brooks2017glmmtmb; @mcgillycuddy2025parsimoniously] separates the same two pieces. `rr()` supplies the shared
-$\boldsymbol{\Lambda}\boldsymbol{\Lambda}^{\mathsf T}$ term and `diag()`
-supplies $\boldsymbol{\Psi}$, so both lines are needed:
+$\boldsymbol{\Lambda}\boldsymbol{\Lambda}^{\mathsf T}$ term. At each level,
+the model also needs one declared source of the trait-specific diagonal
+$\boldsymbol{\Psi}$. The usual construction places it in `diag()`:
 
 ```r
 rr(0 + trait | individual, d = 1) +
@@ -220,10 +221,18 @@ rr(0 + trait | individual, d = 1) +
 
 Writing `rr()` alone removes the trait-specific component; it is therefore a
 different covariance model. Conversely, `latent(..., unique = FALSE)` requests
-the corresponding loadings-only subset in `gllvmTMB`. The dog example has one
-purposeful implementation detail: its within-occasion $\boldsymbol{\Psi}_W$
-is supplied by trait-specific Gaussian dispersion rather than a `diag()`
-random-effect term. The two implementations can be compared only after their
+the corresponding loadings-only subset in `gllvmTMB`.
+
+For Gaussian data, the within-occasion diagonal can instead be placed in a
+trait-specific dispersion model. In that formulation, use `rr()` for the
+within-occasion shared covariance and `dispformula = ~ 0 + trait` for
+$\boldsymbol{\Psi}_W$; do **not** add a W-level `diag()` as well. The dog
+lesson uses this equivalent parameterisation because its explicit W-level
+`diag()` fit was numerically unstable. The red-knot lesson
+uses the more transparent `rr() + diag()` construction at both levels and
+sets `dispformula = ~ 0`, which fixes the ordinary Gaussian residual variance
+near zero. Thus the two empirical lessons have the same rank-one-plus-diagonal B/W covariance targets; only the location used to write the W diagonal differs. In `gllvmTMB`, `unique = TRUE` supplies the level-specific
+$\boldsymbol{\Psi}$ automatically. The two implementations can be compared only after their
 traits, rows, mean model, grouping keys, rank, distribution, and residual
 convention have been aligned. Compare reconstructed $\boldsymbol{\Sigma}_B$
 and $\boldsymbol{\Sigma}_W$, not loading signs.

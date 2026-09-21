@@ -1,7 +1,7 @@
 "term","estimate"
-"intercept_variance",0.28492645965742
-"slope_variance",0.120611797569714
-"intercept_slope_covariance",-0.0626482912889545
-"intercept_slope_correlation",-0.337946493249874
-"residual_variance",0.311801639014398
-"fit_seconds",0.077
+"intercept_variance",0.284926459641518
+"slope_variance",0.120611797582716
+"intercept_slope_covariance",-0.0626482912975992
+"intercept_slope_correlation",-0.33794649328772
+"residual_variance",0.311801639022152
+"fit_seconds",0.0820000000000001

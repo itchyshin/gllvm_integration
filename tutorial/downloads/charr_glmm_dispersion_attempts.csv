@@ -1,6 +1,0 @@
-"candidate","status","seconds","convergence","pd_hessian","gradient","objective","note"
-"glmmTMB_W_dispersion","FAILED",0.169532060623169,NA,NA,NA,NA,"subscript out of bounds"
-"glmmTMB_W_dispersion","FITTED",4.4272129535675,0,TRUE,0.0037096671961808,7861.60138482342,""
-"glmmTMB_W_dispersion","FITTED",4.29186201095581,0,TRUE,0.0037096671961808,7861.60138482342,""
-"glmmTMB_W_dispersion","FITTED",4.40631699562073,0,TRUE,0.0037096671961808,7861.60138482342,""
-"glmmTMB_W_dispersion","FITTED",4.34533405303955,0,TRUE,0.0037096671961808,7861.60138482342,""

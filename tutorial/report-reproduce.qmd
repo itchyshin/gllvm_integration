@@ -83,9 +83,9 @@ quarto render "tutorial"
 Rscript -e 'sessionInfo()'
 ```
 
-`analysis/run_all.R` is the portable complete reconstruction entry point for red knots, dogs, and charr. It writes `analysis/results/acceptance.csv`, covariance/correlation/repeatability/communality tables, diagnostics, figures, `RESULTS.md`, a manifest, and software versions; rendering then creates `tutorial/_site/index.html`. The quoted paths remain safe if the repository is moved into a directory with spaces. The bundle-building step refreshes the downloadable scripts, result tables and figures from the analysis outputs, so the rendered pages use the same results as the rerun. Compare those results with the reference tables before sharing a revised site.
+`analysis/run_all.R` is the recorded reconstruction entry point for the underlying research analyses. The public companion uses its red-knot and dog outputs: acceptance, covariance/correlation/repeatability/communality tables, diagnostics, figures, a manifest, and software versions. The quoted paths remain safe if the repository is moved into a directory with spaces. The bundle-building step refreshes the downloadable scripts, result tables and figures from the analysis outputs, so the rendered pages use the same results as the rerun. Compare those results with the reference tables before sharing a revised site.
 
-A clean-directory reconstruction on the recorded environment completed in approximately 283 seconds without cached fits. The red-knot and dog numerical tables reproduced identically. Charr's seeded multistart rerun changed covariance entries by at most $7.2\times10^{-6}$ and communalities by $2.1\times10^{-5}$; every displayed three-decimal summary was unchanged. These checks establish numerical reproduction at the displayed precision, not inferential calibration.
+A clean-directory reconstruction on the recorded environment completed in approximately 283 seconds without cached fits. The red-knot and dog numerical tables reproduced identically. These checks establish numerical reproduction at the displayed precision, not inferential calibration.
 
 The tutorial-only extension has its own complete entry point:
 

@@ -1,0 +1,7 @@
+"sex","trait_1","trait_2","correlation"
+"female","traitboldness","traitexploration",0.446825850417408
+"female","traitboldness","traitactivity",0.249433056873236
+"female","traitexploration","traitactivity",0.2743730248102
+"male","traitboldness","traitexploration",-0.276993220893379
+"male","traitboldness","traitactivity",0.0160531230465781
+"male","traitexploration","traitactivity",0.46962956768139

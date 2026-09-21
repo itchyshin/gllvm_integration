@@ -1,19 +1,21 @@
 ---
-title: "Reaction norms: random slopes and changing covariance"
+title: "Random slopes: reaction norms and group-specific covariance"
 execute:
   echo: false
 ---
 
 ::: {.hero}
-**Question.** Do individuals differ only in their behaviour at a reference temperature, or also in how their behaviour changes with temperature?
+**Question.** Which predictors vary within individuals and define a reaction norm, and which instead define groups with different covariance patterns?
 :::
 
 **Final lesson.** This optional chapter comes after the empirical workflows, diagnostics and reporting guidance.
 
-This advanced extension uses simulated Gaussian observations so that every
-input, truth, fit, and plotted result is inspectable.  It is a teaching
-example, not an empirical result and not a simulation study supporting a
-minimum sample size, interval calibration, or a temperature mechanism.
+This advanced extension uses two simulated Gaussian examples so that every
+input, fit, and plotted result is inspectable. Temperature varies within each
+animal and therefore defines a continuous reaction norm. Sex is fixed within
+an animal and instead defines female and male covariance targets. These are
+teaching examples, not empirical results or simulation studies supporting a
+minimum sample size, interval calibration, or a biological mechanism.
 
 ## Start with the model
 
@@ -202,6 +204,87 @@ how do two traits vary together among individuals at the same temperature?
 
 All figures in this lesson use **ggplot2**, with the complete plotting code below. Individual reaction norms use labelled panels, and trait curves use both colour and line type so the message does not depend on colour alone. Each plotting function writes a PNG for the page and a vector PDF for reuse.
 
+## Group-specific covariance: female and male animals
+
+Sex is a 0/1 grouping attribute, rather than a reaction-norm covariate: an
+animal does not change sex from one recorded occasion to the next. It can
+therefore enter the mean model, but a sex coefficient must **not** be called
+plasticity. The relevant question is whether the among-individual covariance
+matrix differs between females and males.
+
+For a trait \(t\), code female as \(\mathrm{sex}_i=0\) and male as
+\(\mathrm{sex}_i=1\):
+
+$$
+y_{ijt} = \mu_t + \beta_{t,\mathrm{sex}}\mathrm{sex}_i +
+\nu_{it} + \omega_{it}\mathrm{sex}_i+e_{ijt}.
+$$
+
+This provides a compact way to write the target. The group-specific
+between-individual deviations are \(\nu_{it}\) for females and
+\(\nu_{it}+\omega_{it}\) for males, so
+
+$$
+\boldsymbol{\Sigma}^{(F)}_B=\mathrm{Var}(\boldsymbol{\nu}_i), \qquad
+\boldsymbol{\Sigma}^{(M)}_B=\mathrm{Var}(\boldsymbol{\nu}_i+\boldsymbol{\omega}_i).
+$$
+
+The corresponding trait-specific repeatabilities are
+
+$$
+R_t^{(g)}=\frac{(\boldsymbol{\Sigma}^{(g)}_B)_{tt}}
+{(\boldsymbol{\Sigma}^{(g)}_B)_{tt}+(\boldsymbol{\Sigma}^{(g)}_W)_{tt}},
+\qquad g\in\{F,M\}.
+$$
+
+A person sees only one sex for each animal. Thus the data directly identify
+female and male covariance matrices, but do not by themselves uniquely
+identify every separate intercept--sex-coefficient covariance in the equation
+above. For this reason the runnable example fits one covariance model per sex;
+it reports the direct group-specific targets. A joint 0/1 random-slope model
+can be a parsimonious constrained parameterisation, but it should be used only
+when its constraints and identifiability are made explicit.
+
+The simulated example has 60 females and 60 males, each measured on seven
+occasions for boldness, exploration, and activity. It uses unstructured
+three-trait B and W covariance matrices so that the group comparison is
+transparent. With more traits, each group can instead use the manuscript's
+rank-one-plus-\(\boldsymbol{\Psi}\) representation, provided the data support
+that reduction.
+
+~~~r
+#| eval: false
+fit_female <- glmmTMB::glmmTMB(
+  value ~ 0 + trait + (0 + trait | individual) + (0 + trait | occasion_id),
+  family = gaussian(), dispformula = ~ 0,
+  data = subset(sex_data, sex == "female")
+)
+fit_male <- update(fit_female, data = subset(sex_data, sex == "male"))
+~~~
+
+The script uses a BFGS polish from each first fit and retains the convergence,
+curvature, and gradient record. It then reconstructs
+\(\boldsymbol{\Sigma}^{(F)}_B\), \(\boldsymbol{\Sigma}^{(M)}_B\), the two
+within-individual matrices, and their repeatabilities. The points below are
+point estimates from one simulated data set; they are not confidence intervals.
+
+![Female and male simulated trait-specific repeatabilities. Each trait has a pink female point and blue male point between zero and one.](figures/extensions/sex-group-repeatability.png){fig-alt="A point plot compares simulated female and male repeatability for boldness, exploration, and activity. Pink circles indicate females and blue triangles males. The three traits show different repeatability patterns by sex."}
+
+::: {.figure-tools}
+[Open full-size figure](figures/extensions/sex-group-repeatability.png){target="_blank"} · [Download vector PDF](figures/extensions/sex-group-repeatability.pdf)
+:::
+
+![Female and male simulated among-individual correlations for the three trait pairs.](figures/extensions/sex-group-correlations.png){fig-alt="A point plot compares female and male among-individual correlations for boldness-exploration, boldness-activity, and exploration-activity. A dashed horizontal rule marks zero. Pink circles represent females and blue triangles males."}
+
+::: {.figure-tools}
+[Open full-size figure](figures/extensions/sex-group-correlations.png){target="_blank"} · [Download vector PDF](figures/extensions/sex-group-correlations.pdf)
+:::
+
+The comparison concerns sex-specific behavioural syndrome patterns: it does
+not describe personality--plasticity covariance, and it does not show that
+sex caused the difference. The same distinction applies to morph, population,
+or any other individual-level grouping attribute.
+
 ## Reproduce without fitting during site render
 
 Run the downloadable script from the repository root. It writes the two
@@ -219,7 +302,8 @@ Rscript analysis/extensions/random-slopes.R
 [first-fit diagnostics](downloads/extensions/univariate-fit-health.csv),
 [multivariate input](downloads/extensions/multivariate-input.csv),
 [multivariate fit health](downloads/extensions/multivariate-fit-health.csv),
-and [temperature-specific summaries](downloads/extensions/multivariate-curves.csv).
+[temperature-specific summaries](downloads/extensions/multivariate-curves.csv),
+and the [sex-group input, diagnostics, repeatability, and correlation summaries](downloads/extensions/sex-group-input.csv).
 
 ## Complete code
 
@@ -235,10 +319,10 @@ rendering the site never refits a model.
 ::: {.callout-warning}
 ## Limits of this lesson
 
-The examples are Gaussian and simulated. They need repeated within-individual
-coverage of temperature; lines inferred from different individuals observed at
-different narrow temperature ranges do not identify the same reaction norm.
-Temperature associations are not causal effects. These single realisations
-explain a model and its extracted quantities; they do not establish
+The examples are Gaussian and simulated. The temperature example needs repeated
+within-individual temperature coverage; lines inferred from different animals
+observed at different narrow temperature ranges do not identify the same
+reaction norm. The sex example identifies group-specific covariance targets,
+not within-animal plasticity. Neither example supports causal claims,
 performance, interval calibration, a sample size, or a design rule.
 :::

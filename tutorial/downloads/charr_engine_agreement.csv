@@ -1,7 +1,0 @@
-"dataset","tier","trait_1","trait_2","glmmTMB_correlation","gllvmTMB_correlation","absolute_difference"
-"charr","B","velocity (log1p)","exit time",-0.734847108986703,-0.734845186516923,1.92246978047983e-06
-"charr","B","exit time","angular velocity (log)",0.680700847349795,0.680685649026129,1.51983236659214e-05
-"charr","B","velocity (log1p)","angular velocity (log)",-0.824781254974549,-0.824790770704607,9.51573005847361e-06
-"charr","W","velocity (log1p)","exit time",-0.206887113879726,-0.206887359498908,2.45619181854506e-07
-"charr","W","exit time","angular velocity (log)",0.224619570106084,0.224624850482658,5.28037657410163e-06
-"charr","W","velocity (log1p)","angular velocity (log)",-0.672315930143847,-0.672314468925154,1.46121869248894e-06

@@ -33,10 +33,9 @@ display_trait <- function(x) {
 orders <- list(
   red_knots = c("mass", "gizzard", "BMR_W", "exploration"),
   dogs = c("score_trainability", "score_chasing", "score_excitability",
-           "score_attachment_attention_seeking"),
-  charr = c("log1p_Velocity", "Exit.time", "log_Ang.vel")
+           "score_attachment_attention_seeking")
 )
-dataset_labels <- c(red_knots = "red knots", dogs = "dogs", charr = "Arctic charr")
+dataset_labels <- c(red_knots = "red knots", dogs = "dogs")
 primary_engine <- "glmmTMB"
 correlation_palette <- c(low = "#0072B2", mid = "#F7F7F7", high = "#D55E00")
 

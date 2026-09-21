@@ -7,6 +7,10 @@ acc <- read_csv("acceptance.csv")
 comparison <- read_csv("engine_comparison.csv")
 audit <- read_csv("data_audit.csv")
 dogs_audit <- read_csv("dogs_data_audit.csv")
+public_datasets <- c("red_knots", "dogs")
+acc <- subset(acc, dataset %in% public_datasets)
+comparison <- subset(comparison, dataset %in% public_datasets)
+audit <- subset(audit, dataset %in% public_datasets)
 
 format_table <- function(x) paste(capture.output(print(x, row.names = FALSE)), collapse = "\n")
 pair_text <- function(dataset) {
@@ -14,13 +18,6 @@ pair_text <- function(dataset) {
   sprintf("%s: objective difference %.3g; maximum total-covariance differences B %.3g and W %.3g.",
           dataset, abs(z$glmmTMB_objective - z$gllvmTMB_objective),
           z$max_abs_covariance_difference_B, z$max_abs_covariance_difference_W)
-}
-charr_comparison <- comparison[comparison$dataset == "charr", , drop = FALSE]
-charr_statement <- if (nrow(charr_comparison) == 1L &&
-  max(charr_comparison$max_abs_covariance_difference_B, charr_comparison$max_abs_covariance_difference_W) < 1e-4) {
-  "Charr is an additional accepted, matched tutorial example under the equivalent trait-specific W-dispersion parameterization. Its local composite identity is still pending source-owner confirmation before publication; the earlier failed, non-positive-Hessian, and bad-local-optimum candidates remain in the retained attempt files."
-} else {
-  "Charr remains a companion, locally composite-identity example. Its selected fits clear the per-engine numerical gate, but the objective or covariance comparison is not close enough to describe it as cross-engine agreement. Earlier failed and non-positive-Hessian candidates remain in the retained attempt files."
 }
 lines <- c(
   "# Empirical example results", "",
@@ -30,9 +27,8 @@ lines <- c(
   "```text", format_table(acc), "```", "", "```text", format_table(comparison), "```", "",
   "The main matched teaching examples are red knots and dogs. ", pair_text("red_knots"), " ", pair_text("dogs"),
   " The dogs glmmTMB fit uses trait-specific Gaussian dispersion as the W diagonal and an `rr()` W component; this is the same marginal rank-one-plus-diagonal W covariance target as `unique = TRUE` in gllvmTMB, adopted after the observation-level diagonal representation produced a near-zero-noise numerical problem. Comparisons use B/W latent-plus-unique components and exclude gllvmTMB's separate tiny Gaussian epsilon residual; a maximum covariance difference below `1e-4` is the declared numerical agreement tolerance.", "",
-  charr_statement, " ", pair_text("charr"), "",
   "## Frozen data decisions", "", "```text", format_table(audit), "```", "", "```text", format_table(dogs_audit), "```", "",
-  "Red knots use mass, gizzard mass, BMR, and exploration. The period key is `RNR:year:replicate`; BMR is measured separately from the exploration observation, so W is within-period covariance, not an assertion that all traits are simultaneous. Dogs use four supplied C-BARQ scores on all 900 repeated records (100 dogs by nine annual observations), with score-specific linear year trends. Charr uses the verified local composite `Indiv:Treatment:Morph:Tank` as the analysis identity because raw `Indiv` labels recur across composites. Its three responses are log1p velocity, raw exit time, and log angular velocity, with standardized temperature in the fixed design. The composite identity needs source-owner confirmation before publication.", "",
+  "Red knots use mass, gizzard mass, BMR, and exploration. The period key is `RNR:year:replicate`; BMR is measured separately from the exploration observation, so W is within-period covariance, not an assertion that all traits are simultaneous. Dogs use four supplied C-BARQ scores on all 900 repeated records (100 dogs by nine annual observations), with score-specific linear year trends.", "",
   "## Outputs for the manuscript and tutorial", "",
   "- covariance.csv: B/W total, shared, and unique covariance matrices.",
   "- repeatability.csv: trait-level point repeatability.",
@@ -40,6 +36,6 @@ lines <- c(
   "- acceptance.csv: the numerical gate and selected-attempt provenance.",
   "- engine_comparison.csv: likelihood/objective and B/W covariance agreement checks.",
   "- *_correlation_matrix_B_upper_W_lower.png and *_repeatability.png: point-summary figures.",
-  "- fit_attempts.csv, charr_repair_attempts.csv, and dogs_*attempt*.csv: retained optimizer and warning history."
+  "- fit_attempts.csv and dogs_*attempt*.csv: retained optimizer and warning history."
 )
 writeLines(lines, file.path(root, "analysis", "results", "RESULTS.md"))

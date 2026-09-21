@@ -185,9 +185,120 @@ run_multivariate <- function() {
   elapsed
 }
 
+# Sex is constant within an individual.  This is a group-specific covariance
+# example, not a reaction norm: fit each sex directly so the estimands are
+# unambiguous female and male B/W covariance matrices.
+make_sex_groups <- function(n_per_sex = 60L, n_rep = 7L, seed = 1L) {
+  set.seed(seed)
+  traits <- c("boldness", "exploration", "activity")
+  B_female <- matrix(c(.55,.22,.12, .22,.45,.15, .12,.15,.36), 3, byrow = TRUE)
+  B_male <- matrix(c(.35,-.10,.08, -.10,.65,.18, .08,.18,.48), 3, byrow = TRUE)
+  W <- matrix(c(.25,.08,.04, .08,.30,.07, .04,.07,.28), 3, byrow = TRUE)
+  make_one <- function(sex, B) {
+    u <- MASS::mvrnorm(n_per_sex, rep(0, 3), B)
+    w <- MASS::mvrnorm(n_per_sex * n_rep, rep(0, 3), W)
+    z <- expand.grid(individual = factor(seq_len(n_per_sex)), occasion = seq_len(n_rep),
+                     trait = traits, KEEP.OUT.ATTRS = FALSE)
+    z$sex <- sex
+    z$trait <- factor(z$trait, levels = traits)
+    z$occasion_id <- interaction(z$individual, z$occasion, drop = TRUE)
+    ii <- as.integer(z$individual); jj <- as.integer(z$occasion_id); tt <- as.integer(z$trait)
+    z$value <- c(1.0, 1.2, .8)[tt] + u[cbind(ii, tt)] + w[cbind(jj, tt)]
+    z
+  }
+  list(data = rbind(make_one("female", B_female), make_one("male", B_male)), traits = traits)
+}
+
+fit_sex_group <- function(d) {
+  first <- glmmTMB::glmmTMB(
+    value ~ 0 + trait +
+      (0 + trait | individual) + (0 + trait | occasion_id),
+    family = gaussian(), dispformula = ~ 0, data = d
+  )
+  # A BFGS polish begins from the first fit, rather than a new default start.
+  update(first,
+    start = list(beta = unname(glmmTMB::fixef(first)$cond),
+                 theta = unname(glmmTMB::getME(first, "theta"))),
+    control = glmmTMB::glmmTMBControl(
+      optimizer = optim, optArgs = list(method = "BFGS"),
+      optCtrl = list(maxit = 5000, reltol = 1e-12)
+    )
+  )
+}
+
+sum_group_blocks <- function(fit, prefix) {
+  vc <- glmmTMB::VarCorr(fit)$cond
+  blocks <- vc[startsWith(names(vc), prefix)]
+  if (length(blocks) != 1L) stop("Expected one unstructured covariance block for ", prefix)
+  as.matrix(blocks[[1]])
+}
+
+sex_group_summary <- function(fits, traits) {
+  do.call(rbind, lapply(names(fits), function(sex) {
+    B <- sum_group_blocks(fits[[sex]], "individual")
+    W <- sum_group_blocks(fits[[sex]], "occasion_id")
+    data.frame(sex = sex, trait = traits, between_variance = diag(B),
+               within_variance = diag(W), repeatability = diag(B) / diag(B + W))
+  }))
+}
+
+sex_correlation_summary <- function(fits) {
+  do.call(rbind, lapply(names(fits), function(sex) {
+    B <- sum_group_blocks(fits[[sex]], "individual")
+    C <- cov2cor(B)
+    data.frame(sex = sex, trait_1 = rownames(C)[c(1, 1, 2)], trait_2 = colnames(C)[c(2, 3, 3)],
+               correlation = C[cbind(c(1, 1, 2), c(2, 3, 3))])
+  }))
+}
+
+plot_sex_repeatability <- function(tab, path) {
+  p <- ggplot(tab, aes(trait, repeatability, colour = sex, shape = sex, group = sex)) +
+    geom_point(size = 3, position = position_dodge(width = .35)) +
+    scale_colour_manual(values = c(female = "#CC79A7", male = "#0072B2")) +
+    scale_y_continuous(limits = c(0, 1)) +
+    labs(x = "Trait", y = "Group-specific repeatability", colour = "Sex", shape = "Sex",
+         title = "Repeatability can differ between groups")
+  save_teaching_plot(p, path)
+}
+
+plot_sex_correlations <- function(tab, path) {
+  tab$pair <- paste(tab$trait_1, tab$trait_2, sep = "--")
+  p <- ggplot(tab, aes(pair, correlation, colour = sex, shape = sex, group = sex)) +
+    geom_hline(yintercept = 0, linetype = "dashed", colour = "grey60") +
+    geom_point(size = 3, position = position_dodge(width = .35)) +
+    scale_colour_manual(values = c(female = "#CC79A7", male = "#0072B2")) +
+    coord_cartesian(ylim = c(-1, 1)) +
+    labs(x = "Among-individual trait pair", y = "Correlation", colour = "Sex", shape = "Sex",
+         title = "Behavioural-syndrome correlations can differ between groups")
+  save_teaching_plot(p, path)
+}
+
+run_sex_groups <- function() {
+  x <- make_sex_groups(); started <- proc.time()[["elapsed"]]
+  fits <- lapply(split(x$data, x$data$sex), fit_sex_group)
+  elapsed <- proc.time()[["elapsed"]] - started
+  if (!all(vapply(fits, function(f) isTRUE(f$sdr$pdHess) && f$fit$convergence == 0 && max(abs(f$obj$gr(f$fit$par))) <= .01, logical(1)))) {
+    stop("A sex-group fit did not pass the declared convergence, curvature, and gradient checks.")
+  }
+  summary <- sex_group_summary(fits, x$traits)
+  correlations <- sex_correlation_summary(fits)
+  health <- data.frame(sex = names(fits), convergence = vapply(fits, function(f) f$fit$convergence, numeric(1)),
+                       pd_hessian = vapply(fits, function(f) isTRUE(f$sdr$pdHess), logical(1)),
+                       max_gradient = vapply(fits, function(f) max(abs(f$obj$gr(f$fit$par))), numeric(1)))
+  utils::write.csv(x$data, file.path(out_analysis, "sex-group-input.csv"), row.names = FALSE)
+  utils::write.csv(summary, file.path(out_analysis, "sex-group-repeatability.csv"), row.names = FALSE)
+  utils::write.csv(correlations, file.path(out_analysis, "sex-group-correlations.csv"), row.names = FALSE)
+  utils::write.csv(health, file.path(out_analysis, "sex-group-fit-health.csv"), row.names = FALSE)
+  plot_sex_repeatability(summary, file.path(out_fig, "sex-group-repeatability.png"))
+  plot_sex_correlations(correlations, file.path(out_fig, "sex-group-correlations.png"))
+  elapsed
+}
+
 u <- run_univariate()
 mv_seconds <- run_multivariate()
-meta <- data.frame(component = c("univariate_first_fit", "multivariate_fit"), seconds = c(u$elapsed, mv_seconds))
+sex_seconds <- run_sex_groups()
+meta <- data.frame(component = c("univariate_first_fit", "multivariate_fit", "sex_group_fits"),
+                   seconds = c(u$elapsed, mv_seconds, sex_seconds))
 utils::write.csv(meta, file.path(out_analysis, "runtime.csv"), row.names = FALSE)
 file.copy(list.files(out_analysis, full.names = TRUE), out_download, overwrite = TRUE)
 file.copy(list.files(out_fig, full.names = TRUE), out_download, overwrite = TRUE)

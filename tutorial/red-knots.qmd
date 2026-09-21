@@ -97,9 +97,6 @@ make_preview(knot_wide, traits, "tutorial/figures/red-knot-input-preview.png",
              "Red-knot prepared response distributions")
 ```
 
-The site build helper, included for completeness, also produces the charr
-preview from the cached analysis frames:
-
 ```r
 {{< include figures/make-input-previews.R >}}
 ```
@@ -115,6 +112,7 @@ fit_glmm <- glmmTMB::glmmTMB(
   value ~ 0 + trait + trait:year + trait:diet +
     rr(0 + trait | individual, d = 1) + diag(0 + trait | individual) +
     rr(0 + trait | occasion, d = 1) + diag(0 + trait | occasion),
+  # The near-zero Gaussian residual is fixed here, so diag() is Psi_W.
   family = stats::gaussian(), data = knot_long, dispformula = ~ 0,
   control = glmmTMB::glmmTMBControl(
     optCtrl = list(iter.max = 1500, eval.max = 2000)

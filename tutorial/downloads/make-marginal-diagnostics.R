@@ -2,7 +2,7 @@
 # These are descriptive marginal residual checks, not independent-normality tests.
 
 resolve_diagnostic_inputs <- function(acceptance, covariance, cache_dir,
-                                      expected_datasets = c("red_knots", "dogs", "charr"),
+                                      expected_datasets = c("red_knots", "dogs"),
                                       engine = "glmmTMB", expected_run_id = NULL) {
   required_acceptance <- c("dataset", "engine", "accepted", "selected_attempt",
                            "run_id", "fit_md5")
@@ -113,15 +113,12 @@ make_marginal_diagnostics <- function(root = ".") {
     gizzard = "gizzard mass",
     BMR_W = "basal metabolic rate",
     exploration = "exploration",
-    log1p_Velocity = "velocity (log1p)",
-    Exit.time = "exit time",
-    log_Ang.vel = "angular velocity (log)",
     trainability = "trainability",
     chasing = "chasing",
     excitability = "excitability",
     attachment_attention_seeking = "attachment and attention seeking"
   )
-  dataset_labels <- c(red_knots = "red knots", dogs = "dogs", charr = "Arctic charr")
+  dataset_labels <- c(red_knots = "red knots", dogs = "dogs")
   rows <- lapply(seq_len(nrow(inputs)), function(i) {
     dataset <- inputs$dataset[[i]]
     selected_attempt <- inputs$selected_attempt[[i]]
@@ -189,7 +186,7 @@ make_marginal_diagnostics <- function(root = ".") {
 
   # The inline figures show one informative response per empirical lesson. The
   # full, per-dataset grids are exported alongside the code for closer checks.
-  selected_traits <- c(red_knots = "BMR_W", dogs = "chasing", charr = "Exit.time")
+  selected_traits <- c(red_knots = "BMR_W", dogs = "chasing")
   selected <- do.call(rbind, lapply(names(selected_traits), function(dataset) {
     diagnostic[diagnostic$dataset == dataset &
                  diagnostic$trait_id == selected_traits[[dataset]], , drop = FALSE]
@@ -203,7 +200,7 @@ make_marginal_diagnostics <- function(root = ".") {
     geom_point(alpha = .22, size = .8, colour = "#0072B2") +
     geom_hline(yintercept = 0, colour = "#D55E00", linewidth = .5) +
     facet_wrap(vars(lesson), scales = "free_x", nrow = 1) +
-    labs(title = "Three response-scale diagnostic examples",
+    labs(title = "Two response-scale diagnostic examples",
          subtitle = "Full trait-specific grids are available with the reproducible downloads.",
          x = "fitted fixed-effect mean", y = "marginal residual / fitted total SD") +
     theme_minimal(base_size = 10) +
@@ -212,7 +209,7 @@ make_marginal_diagnostics <- function(root = ".") {
     stat_qq(alpha = .25, size = .8, colour = "#0072B2") +
     stat_qq_line(colour = "#D55E00", linewidth = .5) +
     facet_wrap(vars(lesson), nrow = 1) +
-    labs(title = "Three marginal residual quantile examples",
+    labs(title = "Two marginal residual quantile examples",
          subtitle = "Full trait-specific grids are available with the reproducible downloads.",
          x = "standard-normal theoretical quantile", y = "marginal residual quantile") +
     theme_minimal(base_size = 10) +

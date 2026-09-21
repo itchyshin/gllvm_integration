@@ -58,10 +58,12 @@ of variation in each score that the respective shared axis does not represent.
 These are variances, not fractions of total variance. Ordinary `gllvmTMB`
 `latent()` defaults to `unique = TRUE`; the explicit argument makes its
 shared-plus-diagonal target visible to readers. In `glmmTMB`, `rr()` supplies
-only the shared rank-one part, and `diag()` supplies the unique part. For this
-dog model, the within-occasion diagonal is instead in trait-specific Gaussian
-dispersion, which matches the `gllvmTMB` `unique = TRUE` target without an
-observation-level diagonal random-effect numerical problem. The [Framework
+only the shared rank-one part, and `diag()` supplies the unique part. For this dog model, the within-occasion diagonal is instead in trait-specific
+Gaussian dispersion. Thus it is the same rank-one-plus-diagonal
+\(\boldsymbol{\Sigma}_W\) target as `rr(...)+diag(...)` with
+`dispformula = ~ 0`, which is the form used for red knots. The two approaches
+must not be combined: a free W-level `diag()` and free trait-specific
+dispersion would both estimate \(\boldsymbol{\Psi}_W\). The [Framework
 translation](framework.html#one-covariance-target-two-ways-to-write-it) shows
 why omitting either part changes the model.
 
@@ -75,6 +77,7 @@ first_fit <- glmmTMB::glmmTMB(
   value ~ 0 + trait + trait:year_in_study +
     rr(0 + trait | individual, d = 1) + diag(0 + trait | individual) +
     rr(0 + trait | occasion, d = 1),
+  # Here trait-specific Gaussian dispersion, not diag(), is Psi_W.
   data = dog_long, family = stats::gaussian(), dispformula = ~ 0 + trait,
   control = glmmTMB::glmmTMBControl(
     optCtrl = list(iter.max = 5000, eval.max = 6000)

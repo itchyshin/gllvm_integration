@@ -31,7 +31,7 @@ The two engines use the identical long rows, standardisation, Gaussian
 likelihood, rank (`d_B = d_W = 1`), and fixed-effect design.  `glmmTMB` uses
 an `rr(0 + trait | group, d = 1)` term plus a declared diagonal source at
 each level. Red knots use a matching `diag(0 + trait | group)` term at both
-levels with `dispformula = ~ 0`; dogs and charr use that `diag()` term at B
+levels with `dispformula = ~ 0`; dogs use that `diag()` term at B
 and trait-specific Gaussian dispersion (`dispformula = ~ 0 + trait`) for the
 W diagonal. `gllvmTMB` uses `latent(0 + trait | group, d = 1, unique = TRUE)` at each
 level.  Both start with ML; no REML result is substituted for the planned ML
@@ -68,39 +68,6 @@ not a guarantee that all four responses were simultaneous.  The rank-one plus
 diagonal representation has eight covariance parameters versus ten in an
 unstructured four-trait covariance; it is a prescribed teaching rank, not a
 data-driven declaration of one biological syndrome axis.
-
-## Arctic charr
-
-Source: `data/fish/Data.xlsx`, documented by `data/fish/README.md`.  The
-source has 2,370 rows.  Before fitting, the local composite candidate
-`Indiv:Treatment:Morph:Tank` is checked: it has 1,185 levels, each with exactly
-one `A` and one `B` record.  Because 336 raw `Indiv` labels occur in more than
-one such composite, the composite is the analysis `individual` identifier;
-`occasion = interaction(composite, Replicate)` is unique within it.  It is a
-local analysis identity rule pending source-owner confirmation before any
-publication.
-
-The planned response set is `log1p(Velocity)`, raw `Exit.time`, and
-`log(Ang.vel)`, each then centred and scaled trait by trait.  The transformations
-are explicit: `Velocity` includes 50 true zeros, so `log1p` preserves them;
-`Ang.vel` is strictly positive when recorded and its absolute sample skew falls
-from 1.201 to 0.235 after logging.  Raw `Exit.time` has lower absolute skew
-(0.780) than `log1p(Exit.time)` (1.014), so it remains on the supplied scale.
-The analysis never silently logs, replaces, or deletes a boundary value.  `Dtot`
-is excluded because its raw correlation with `Velocity` is 0.962.  `Center.duration`
-is excluded because 502/2,370 values are exactly zero, and `Shelter.duration`
-because 49/2,370 values are exactly 1,200 seconds.  `Exit.time` ranges to
-1,198.3 seconds with no exact 1,200-second values in this extract.  Missing
-`Ang.vel` values determine the complete-row analysis set.
-
-The fixed design is
-`0 + trait + trait:Treatment + trait:Morph + trait:Tmean`.  Thus the fitted
-covariances are adjusted for treatment, morph, and trait-specific mean
-temperature effects (`Tmean` is centred and scaled after the complete-case
-filter); they do not estimate treatment-specific covariance or
-individual reaction-norm slopes.  With three traits, rank-one plus diagonal is
-a prescribed covariance representation, not evidence of parameter savings or
-selected biological dimensionality.
 
 ## Dogs
 

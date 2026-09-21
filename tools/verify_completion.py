@@ -226,6 +226,8 @@ def site():
             target=(out/unquote(parts.path.lstrip('/'))) if parts.path.startswith('/') else f.parent/unquote(parts.path)
             assert target.exists(),f'Broken resource in {f.name}: {parts.path}'
     for script in (ROOT/'analysis').glob('*.R'):
+        if 'charr' in script.name.lower():
+            continue
         for copy in (root/'downloads'/script.name, out/'downloads'/script.name):
             assert copy.exists() and copy.read_bytes()==script.read_bytes(),f'Missing or stale downloadable script: {script.name}'
     assert (out/'index.html').exists(),'Homepage absent'

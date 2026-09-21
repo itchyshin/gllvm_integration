@@ -18,7 +18,6 @@ project:
     - "!downloads/marginal-qq*"
     - "!downloads/marginal-residuals*"
     - "!downloads/red-knot-input-preview*"
-    - "!downloads/charr-input-preview*"
 
 bibliography: references.bib
 
@@ -50,8 +49,6 @@ website:
             text: Uncertainty
       - text: Extensions
         menu:
-          - href: charr.qmd
-            text: Arctic charr
           - href: complexity.qmd
             text: Model complexity
           - href: ordination.qmd
@@ -75,7 +72,6 @@ website:
       - dogs.qmd
       - diagnostics.qmd
       - uncertainty.qmd
-      - charr.qmd
       - complexity.qmd
       - ordination.qmd
       - report-reproduce.qmd

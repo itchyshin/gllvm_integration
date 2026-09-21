@@ -29,15 +29,15 @@ The exported audit is the first object to read. It records the rows used by the 
 #| output: asis
 result_dir <- if (dir.exists("analysis/results")) "analysis/results" else "downloads"
 audit <- utils::read.csv(file.path(result_dir, "data_audit.csv"), check.names = FALSE)
+audit <- subset(audit, dataset %in% c("red_knots", "dogs"))
 audit_view <- subset(
   audit,
-  item %in% c("source_rows", "retained_complete_rows", "individuals", "occasions",
-              "Center_duration_exact_zero", "Shelter_duration_exact_1200")
+  item %in% c("source_rows", "retained_complete_rows", "individuals", "occasions")
 )
 knitr::kable(audit_view, caption = "Selected entries from the exported pre-fit audit")
 ```
 
-Read this table as a design check. For example, charr has 2,312 retained complete rows over 1,184 derived analysis identities, while the two excluded duration variables have exact lower or upper bounds. Those values should trigger a response-process decision (for example, a censored or time-to-event analysis where appropriate), not be silently treated as ordinary Gaussian values. Complete-case retention also means that any claim about the original source population needs an assumption about why the omitted values are absent; this tutorial does not establish that assumption.
+Read this table as a design check. For example, the red-knot response set is retained only where all selected traits are observed. Complete-case retention means that any claim about the original source population needs an assumption about why the omitted values are absent; this tutorial does not establish that assumption. A bounded response, a detection limit, or an apparent duplicate trait should instead trigger a response-process decision before a Gaussian model is accepted.
 
 ## The acceptance gate used here
 
@@ -47,6 +47,7 @@ For this tutorial, a fit is accepted for point-summary comparison only when the 
 #| echo: true
 #| output: asis
 acceptance <- utils::read.csv(file.path(result_dir, "acceptance.csv"), check.names = FALSE)
+acceptance <- subset(acceptance, dataset %in% c("red_knots", "dogs"))
 stopifnot(
   all(acceptance$optimizer_converged), all(acceptance$pd_hessian),
   all(acceptance$raw_max_gradient <= 0.01), all(acceptance$accepted)
@@ -56,10 +57,10 @@ health <- transform(
   maximum_gradient = formatC(raw_max_gradient, format = "f", digits = 4),
   status = ifelse(accepted, "accepted", "not accepted")
 )[c("dataset", "engine", "pd_hessian", "maximum_gradient", "boundary_note", "status")]
-knitr::kable(health, caption = "Numerical health of the six selected fits")
+knitr::kable(health, caption = "Numerical health of the selected fits")
 ```
 
-All six selected fits pass this numerical screen and agree in reconstructed covariance. A finite, small gradient is evidence that the reported parameter vector is close to a stationary point under the selected specification; it does not test the likelihood, missingness mechanism, temporal dependence, or biological interpretation. Earlier charr attempts passed a per-fit screen while landing at different optima; replacing the within-occasion diagonal random term by equivalent trait-specific Gaussian dispersion resolved that numerical disagreement. This is why convergence alone is insufficient and why the failed attempts remain in the record. The biological meaning of the charr composite identifier still needs source-owner confirmation before publication. The retained fit-audit table is available on [Downloads](downloads.html).
+The selected red-knot and dog fits pass this numerical screen and agree in reconstructed covariance. A finite, small gradient is evidence that the reported parameter vector is close to a stationary point under the selected specification; it does not test the likelihood, missingness mechanism, temporal dependence, or biological interpretation. The dog lesson retains its initial unsuccessful fit and its accepted refit in the analysis record, illustrating why convergence alone is insufficient. The retained fit-audit table is available on [Downloads](downloads.html).
 
 ## Reconstruct and check the covariance target
 
@@ -69,6 +70,7 @@ The export contains the shared, unique, and total covariance blocks. The followi
 #| echo: true
 #| output: asis
 covariance <- utils::read.csv(file.path(result_dir, "covariance.csv"), check.names = FALSE)
+covariance <- subset(covariance, dataset %in% c("red_knots", "dogs"))
 make_matrix <- function(x) {
   traits <- sort(unique(c(x$trait_row, x$trait_col)))
   out <- matrix(NA_real_, length(traits), length(traits), dimnames = list(traits, traits))
@@ -103,6 +105,7 @@ Repeatability gives the diagonal context for a covariance: it is the share of fi
 #| echo: true
 #| output: asis
 repeatability <- utils::read.csv(file.path(result_dir, "repeatability.csv"), check.names = FALSE)
+repeatability <- subset(repeatability, dataset %in% c("red_knots", "dogs"))
 repeatability$repeatability <- formatC(repeatability$repeatability, format = "f", digits = 3)
 knitr::kable(
   repeatability[c("dataset", "engine", "trait", "repeatability")],

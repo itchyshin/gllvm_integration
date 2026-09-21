@@ -38,7 +38,7 @@ The result is a **model-conditional 95% percentile interval**. It quantifies var
 
 ## Match the covariance target first
 
-Ordinary `gllvmTMB::latent()` defaults to `unique = TRUE`; the tutorials write that argument explicitly. It contains a shared low-rank component plus a diagonal unique component. In `glmmTMB`, `rr()` supplies only the shared part, so `diag()` must also be present at that level.
+Ordinary `gllvmTMB::latent()` defaults to `unique = TRUE`; the tutorials write that argument explicitly. It contains a shared low-rank component plus a diagonal unique component. In `glmmTMB`, `rr()` supplies only the shared part, so each level needs one declared source for its diagonal unique component. Usually that source is `diag()`.
 
 ```r
 #| eval: false
@@ -50,7 +50,7 @@ rr(0 + trait | individual, d = 1) +
 latent(0 + trait | individual, d = 1, unique = TRUE)
 ```
 
-The dog lesson represents the W unique diagonal through trait-specific Gaussian dispersion in `glmmTMB`, rather than an explicit W `diag()` term. It is matched to `unique = TRUE` only after reconstructing and comparing the full B and W matrices. Compare matrices and derived targets, never arbitrary loading signs.
+For Gaussian data, the W-level diagonal can instead be supplied by `dispformula = ~ 0 + trait`. The dog lesson uses this option: its W formula contains `rr()` only, and the trait-specific dispersion is $\boldsymbol{\Psi}_W$. The red-knot lesson instead uses `rr() + diag()` at W and fixes the ordinary Gaussian residual variance near zero with `dispformula = ~ 0`. Do not include both a free W-level `diag()` and free trait-specific dispersion: they duplicate diagonal within-occasion variation. Each construction is matched to `unique = TRUE` only after reconstructing and comparing the full B and W matrices. Compare matrices and derived targets, never arbitrary loading signs.
 
 ## Interval tools have different jobs
 
