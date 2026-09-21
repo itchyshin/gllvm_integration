@@ -13,10 +13,10 @@ files <- c(
     "03_repair_charr.R", "08_charr_gllvm_multistart.R", "10_freeze_dogs.R", "11_fit_dogs_paired.R",
     "12_repair_dogs.R", "13_dogs_glmm_from_gllvm.R", "16_dogs_glmm_dispersion.R",
     "17_dogs_glmm_dispersion_bfgs.R", "19_charr_glmm_dispersion.R", "20_charr_glmm_dispersion_bfgs.R",
-    "30_export_dogs_fixed_effects.R",
+    "30_export_dogs_fixed_effects.R", "31_export_red_knots_fixed_effects.R",
     "28_dogs_temporal_diagnostic.R",
     "05_finalize_results.R", "07_render_plots.R", "06_write_results.R", "18_write_manifest.R")),
-  list.files(result_dir, pattern = "^(acceptance|covariance|repeatability|communalities|engine_comparison|summary|dogs_fixed_effects|dogs_temporal_residual_by_year|dogs_temporal_residual_lag1|dogs_temporal_diagnostic_manifest)\\.", full.names = TRUE)
+  list.files(result_dir, pattern = "^(acceptance|covariance|repeatability|communalities|engine_comparison|summary|dogs_fixed_effects|red_knots_fixed_effects|dogs_temporal_residual_by_year|dogs_temporal_residual_lag1|dogs_temporal_diagnostic_manifest)\\.", full.names = TRUE)
 )
 files <- files[file.exists(files)]
 out <- data.frame(

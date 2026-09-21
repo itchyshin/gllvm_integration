@@ -142,6 +142,38 @@ fit_gllvm <- gllvmTMB::gllvmTMB(
 ```
 :::
 
+## Read the mean model before the covariance model
+
+The covariance matrices describe associations after fitting a separate year and diet contrast for each trait. Year has two levels (0 and 1), and diet has two recorded levels (H and T). Because each response was centred and scaled within the frozen complete-case records, an intercept is the expected standardised value at year 0 and diet H. The year and diet contrasts are adjustment-model summaries, rather than evidence about the between- or within-bird covariance.
+
+The retained `glmmTMB` coefficients below use ordinary Wald 95% intervals. They make the adjustment visible before readers interpret B and W. In particular, the direction and size of the year and diet contrasts differ among the four responses.
+
+| Trait | Expected value at year 0, diet H (95% CI) | Year 1 minus year 0 (95% CI) | Diet T minus diet H (95% CI) |
+|---|---:|---:|---:|
+| Body mass | 0.386 (0.151, 0.622) | -0.509 (-0.621, -0.398) | -0.137 (-0.241, -0.032) |
+| Gizzard mass | 0.753 (0.600, 0.907) | -0.157 (-0.302, -0.012) | -1.298 (-1.437, -1.159) |
+| Basal metabolic rate | -0.220 (-0.415, -0.025) | 0.484 (0.301, 0.668) | -0.110 (-0.286, 0.067) |
+| Exploration | -0.115 (-0.333, 0.104) | 0.315 (0.155, 0.475) | -0.107 (-0.258, 0.043) |
+
+The following code extracts the year and diet contrasts from a fitted `glmmTMB` object. The downloadable export script also records the intercepts, checks provenance, and writes a machine-readable table.
+
+```r
+beta <- glmmTMB::fixef(fit_glmm)$cond
+V <- as.matrix(stats::vcov(fit_glmm)$cond)
+contrast_terms <- grep(":year1$|:dietT$", names(beta), value = TRUE)
+mean_model <- data.frame(
+  term = contrast_terms,
+  estimate = beta[contrast_terms],
+  lower_95_wald = beta[contrast_terms] -
+    stats::qnorm(0.975) * sqrt(diag(V)[contrast_terms]),
+  upper_95_wald = beta[contrast_terms] +
+    stats::qnorm(0.975) * sqrt(diag(V)[contrast_terms])
+)
+mean_model
+```
+
+[Download all intercepts, year effects, and diet effects (CSV)](downloads/red_knots_fixed_effects.csv) · [Download the checked export script](downloads/31_export_red_knots_fixed_effects.R)
+
 ## Read the output in level order
 
 Start with the between-bird covariance or correlation matrix. Its signs and magnitudes describe adjusted among-bird trait associations after the specified fixed effects. Then inspect the within-bird matrix. A similar pattern at both levels can be worth investigating as consistency across scales, but needs uncertainty evidence; a different pattern says the biological story changes with the scale of variation. Then inspect repeatability for one trait and communality for that same trait at the same level. These summaries answer different questions and should not be merged into one behavioural-syndrome score.

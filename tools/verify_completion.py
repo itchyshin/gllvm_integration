@@ -129,6 +129,15 @@ def analysis():
         estimate=float(r['estimate']); lower=float(r['lower_95_wald']); upper=float(r['upper_95_wald'])
         assert math.isfinite(estimate) and math.isfinite(lower) and math.isfinite(upper) and lower<estimate<upper,'Dog fixed-effect interval is invalid'
         assert r['engine']=='glmmTMB' and r['selected_attempt']=='glmmTMB_W_dispersion_BFGS','Dog fixed-effect provenance is wrong'
+    red_fixed=rows('red_knots_fixed_effects.csv')
+    red_traits={'mass','gizzard','BMR_W','exploration'}
+    red_effects={'expected_value_at_year_0_diet_H','year_1_minus_year_0','diet_T_minus_diet_H'}
+    assert len(red_fixed)==12 and {r['trait'] for r in red_fixed}==red_traits,'Red-knot fixed-effect table is incomplete'
+    assert {r['effect'] for r in red_fixed}==red_effects and all(sum(r['trait']==trait for r in red_fixed)==3 for trait in red_traits),'Red-knot fixed-effect contrasts are incomplete'
+    for r in red_fixed:
+        estimate=float(r['estimate']); lower=float(r['lower_95_wald']); upper=float(r['upper_95_wald'])
+        assert math.isfinite(estimate) and math.isfinite(lower) and math.isfinite(upper) and lower<estimate<upper,'Red-knot fixed-effect interval is invalid'
+        assert r['engine']=='glmmTMB' and r['selected_attempt']=='glmmTMB_ml','Red-knot fixed-effect provenance is wrong'
     with (ROOT/'analysis/results/dogs_temporal_diagnostic_manifest.json').open() as f:
         temporal_manifest=json.load(f)
     assert temporal_manifest['record_type']=='descriptive_temporal_residual_screen','Dog temporal diagnostic has the wrong record type'

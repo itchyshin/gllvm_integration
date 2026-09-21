@@ -35,6 +35,7 @@ scripts <- c(
   "16_dogs_glmm_dispersion.R",
   "17_dogs_glmm_dispersion_bfgs.R",
   "30_export_dogs_fixed_effects.R",
+  "31_export_red_knots_fixed_effects.R",
   "19_charr_glmm_dispersion.R",
   "20_charr_glmm_dispersion_bfgs.R",
   "05_finalize_results.R",
