@@ -36,4 +36,15 @@ mjx-container[display="true"] { min-width: 0 !important; max-width: 100%; overfl
   .output-purpose-table td:first-child { width: 44%; }
 }
 
+/* Let readers pan the wide fourteen-score loading plots instead of shrinking
+   their labels until they are too small to read on phones and tablets. */
+@media (max-width: 991px) {
+  div[id^="fig-dogs14-ordination-"] > figure > div { overflow-x: auto; }
+  div[id^="fig-dogs14-ordination-"] img {
+    width: 680px;
+    min-width: 680px;
+    max-width: none;
+  }
+}
+
 .figure-tools { font-size: .88rem; margin-top: -.45rem; margin-bottom: 1.5rem; }

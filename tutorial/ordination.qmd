@@ -6,7 +6,7 @@ title: "Ordination: seeing the fitted shared structure"
 **Question.** Once a two-level latent-variable model has been fitted, what can an ordination show without making the latent axes look more certain or more biological than they are?
 :::
 
-An ordination is a view of the *shared* part of a fitted covariance model. It can help us see which traits move together and where individuals or occasions lie along those fitted directions. It does not replace the B and W covariance matrices, their correlations, or their uncertainty. Read those first; use an ordination to make the selected low-rank representation easier to inspect.
+An ordination is a view of the *shared* part of a fitted covariance model. A trait-loading ordination shows which measured traits align with the fitted shared axes. A score ordination can also show where individuals or occasions lie along those axes, but those score locations are model-based estimates, not new measurements. Neither view replaces the B and W covariance matrices, their correlations, or their uncertainty. Read those first; use an ordination to inspect the fitted low-rank structure.
 
 ## Start with the model, not the picture
 
@@ -30,7 +30,7 @@ $$
 
 The columns of $\boldsymbol\Lambda_B$ and $\boldsymbol\Lambda_W$ are the fitted shared axes. The diagonal matrices $\boldsymbol\Psi_B$ and $\boldsymbol\Psi_W$ retain trait-specific variation that those axes do not represent. An ordination shows the axes and associated scores. A covariance or correlation matrix shows the *total* fitted association, including the effect of the unique variances on its scale.
 
-This is why “GLLVM = GLMM + PCA” is a useful first intuition but not a literal identity. A GLLVM combines a mixed-model structure with a factor-analytic latent structure. PCA is familiar because it also displays directions of shared multivariate variation, but it does not by itself separate B and W variation, fit the mean model, or retain the same response-model assumptions.
+For the Gaussian models used here, a useful description is **a mixed model with factor-analytic covariance**. The mean model handles fixed effects and repeated measurements; the factor analysis represents each B or W covariance matrix with shared axes plus trait-specific variance. This is not PCA: PCA is a separate data-reduction method and does not fit this repeated-measures model. In the dog figures below, we eigendecompose each fitted shared covariance matrix only to choose a clear display coordinate system. That plotting step does not turn the fitted model into PCA.
 
 ::: {.callout-note}
 ## Use the manuscript notation
@@ -40,7 +40,7 @@ This page uses the same notation as the manuscript: $\boldsymbol\Sigma_B$ and $\
 
 ## A rank-one ordination has one axis
 
-The red-knot and dog examples deliberately use rank one at each level. Thus each has one B score per individual and one W score per recorded occasion. A one-dimensional display has no meaningful vertical latent coordinate: any vertical spread is only visual jitter so that points do not cover each other.
+The red-knot and four-score dog examples use rank one at each level. Thus each has one B score per individual and one W score per recorded occasion. A one-dimensional display has no meaningful vertical latent coordinate: any vertical spread is only visual jitter so that points do not cover each other.
 
 ![Known one-dimensional B and W scores with their known loadings from a six-trait teaching simulation. The two score strips have one horizontal latent coordinate only; vertical spread is visual jitter. B loadings differ from W loadings because they describe separate covariance structures.](figures/ordination-rank-one.png){#fig-ordination-rank-one fig-alt="Four-panel known-truth simulation. Top-left is a strip of 80 individual scores on one between-individual axis; top-right is a lollipop plot of six between-individual trait loadings. Bottom-left is a denser strip of 480 occasion scores on one within-individual axis; bottom-right is a lollipop plot of six within-individual trait loadings. The y-position of all score points is jitter only."}
 
@@ -50,7 +50,7 @@ The red-knot and dog examples deliberately use rank one at each level. Thus each
 
 In a fitted empirical model, B scores are model-based estimates of stable individual deviations after the specified covariates have been accounted for. W scores are model-based estimates of shared departures at an observation or occasion. They are shrunken estimates, not direct measurements of personality, state, or a biological mechanism. The B and W plots should be interpreted separately.
 
-After fitting either empirical example yourself, the following code makes the rank-one displays. It is shown for reproduction and is not executed while the website renders, because the authorized empirical input data are not bundled here.
+The code below shows the `gllvmTMB` plotting route for the rank-one displays. It applies to fits made with `gllvmTMB`; other engines use their own extraction and plotting functions. It is shown for reproduction and is not executed while the website renders, because the authorised empirical input data are not bundled here.
 
 ```r
 #| eval: false
@@ -80,7 +80,7 @@ $$
 T(d+1)-d(d-1)/2=4(2+1)-2(2-1)/2=11
 $$
 
-covariance parameters at each level, but a four-trait covariance matrix has only $4(4+1)/2=10$ distinct entries. This basic count already rules out that parameterisation before considering the amount and balance of real data. Drawing two axes for the red-knots or dog models would therefore add visual complexity without representing the selected empirical analysis.
+covariance parameters at each level, but a four-trait covariance matrix has only $4(4+1)/2=10$ distinct entries. This basic count already rules out that parameterisation before considering the amount and balance of real data. Drawing two axes for the four-trait red-knot or four-score dog model would therefore add visual complexity without representing those selected empirical fits. The fourteen-score dog exercise later on this page is different: its two criterion-leading candidate fits have ranks one and three, so their loading structures can be displayed at those ranks.
 
 The following example instead simulates six Gaussian traits, 80 individuals, and six occasions per individual with two known B axes and two known W axes. With $T=6$ and $d=2$, the same count is 17 parameters, below the 21 entries of an unstructured covariance matrix. This is only a necessary counting check; healthy diagnostics, suitable design, and sensitivity analyses are still required for real data.
 
@@ -91,6 +91,54 @@ The following example instead simulates six Gaussian traits, 80 individuals, and
 :::
 
 The arrows point toward increasing values of the displayed shared axes. Traits that have similar arrows load similarly on those axes. This is a compact description of the shared component; it does not establish that those traits have the same total correlation, causal relation, or biological function. The point cloud is also not a hypothesis test. For this reason, a manuscript should normally lead with covariance summaries and interval evidence, then use ordination as an explanatory or supplementary display.
+
+## Fourteen dog scores: two competing rank views
+
+The [fourteen-score dog lesson](dogs-fourteen.html) compares all sixteen combinations of between-dog and within-dog ranks from zero to three. Among fits that passed the numerical checks, AIC was lowest for rank $(3,3)$, the largest rank pair tested; BIC was lowest for $(1,1)$. The criteria disagree. These are two descriptions of the same Gaussian working analysis, not evidence that one rank is biologically correct. The 3+3 fit is at the search boundary, and the zero-heavy scores and rank sensitivity limit interpretation. No 95% intervals were calculated for the fourteen-score analysis.
+
+The figures below display **trait loadings only**. They do not show individual dogs or annual records. The 1+1 view shows each trait's loading on one shared axis at each level. The 3+3 view shows all three pairwise projections separately for between-dog and within-dog covariance, so no axis is omitted. Each level and rank has its own coordinate system. For compactness, the static rank-three figures use shortened trait labels; the downloadable loading data retain the full score names.
+
+On a phone, swipe sideways within a dog-loading figure to read its labels; each figure can also be opened at full size or downloaded as a PDF.
+
+![Rank-one trait loadings from the fourteen-score dog analysis. The left panel shows between-dog loadings and the right panel shows within-dog loadings for the same fourteen traits. Points are trait loading coordinates on the single shared axis; horizontal segments connect each estimate to zero. No dog or annual-record points are shown.](figures/dogs14-ordination-11.png){#fig-dogs14-ordination-11 fig-alt="Two horizontal loading plots, between dogs on the left and within dogs on the right. Each lists fourteen behavioural scores against its loading on one shared axis, with a vertical zero line. These are trait loadings only, not dog scores."}
+
+::: {.figure-tools}
+[Open full-size PNG](figures/dogs14-ordination-11.png){target="_blank"} · [Download PDF](figures/dogs14-ordination-11.pdf)
+:::
+
+For rank three, each panel projects the same loading coordinates onto a different pair of axes. A pairwise projection can hide information from the third axis, which is why all three are included. The separate B and W figures use their own scales and should not be compared as though they shared a common orientation.
+
+![Between-dog rank-three trait-loading projection on axes one and two. Each labelled point is one behavioural score, with a line from the origin showing its coordinates in this projection.](figures/dogs14-ordination-r3-B-12.png){#fig-dogs14-ordination-B12 fig-alt="Between-dog trait-loading plot for displayed axes one and two. Fourteen labelled behavioural scores are points connected to the origin. Some loadings lie near zero on both axes. This is one projection of a three-axis shared covariance structure."}
+
+![Between-dog rank-three trait-loading projection on axes one and three.](figures/dogs14-ordination-r3-B-13.png){#fig-dogs14-ordination-B13 fig-alt="Between-dog trait-loading plot for displayed axes one and three. Fourteen labelled behavioural scores are points connected to the origin. This is one projection of a three-axis shared covariance structure."}
+
+![Between-dog rank-three trait-loading projection on axes two and three.](figures/dogs14-ordination-r3-B-23.png){#fig-dogs14-ordination-B23 fig-alt="Between-dog trait-loading plot for displayed axes two and three. Fourteen labelled behavioural scores are points connected to the origin. This is one projection of a three-axis shared covariance structure."}
+
+::: {.figure-tools}
+[Download between-dog axes 1–2 PDF](figures/dogs14-ordination-r3-B-12.pdf) · [axes 1–3 PDF](figures/dogs14-ordination-r3-B-13.pdf) · [axes 2–3 PDF](figures/dogs14-ordination-r3-B-23.pdf)
+:::
+
+![Within-dog rank-three trait-loading projection on axes one and two.](figures/dogs14-ordination-r3-W-12.png){#fig-dogs14-ordination-W12 fig-alt="Within-dog trait-loading plot for displayed axes one and two. Fourteen labelled behavioural scores are points connected to the origin. This is one projection of a three-axis shared covariance structure."}
+
+![Within-dog rank-three trait-loading projection on axes one and three.](figures/dogs14-ordination-r3-W-13.png){#fig-dogs14-ordination-W13 fig-alt="Within-dog trait-loading plot for displayed axes one and three. Fourteen labelled behavioural scores are points connected to the origin. This is one projection of a three-axis shared covariance structure."}
+
+![Within-dog rank-three trait-loading projection on axes two and three.](figures/dogs14-ordination-r3-W-23.png){#fig-dogs14-ordination-W23 fig-alt="Within-dog trait-loading plot for displayed axes two and three. Fourteen labelled behavioural scores are points connected to the origin. This is one projection of a three-axis shared covariance structure."}
+
+::: {.figure-tools}
+[Download within-dog axes 1–2 PDF](figures/dogs14-ordination-r3-W-12.pdf) · [axes 1–3 PDF](figures/dogs14-ordination-r3-W-13.pdf) · [axes 2–3 PDF](figures/dogs14-ordination-r3-W-23.pdf)
+:::
+
+### Rotate the three-axis loading views
+
+The interactive views below contain only fourteen trait-loading endpoints for the named level. Rotate them to inspect the projections; use the static figures above when reading without interaction or printing. Open each [standalone between-dog view](figures/dogs14-ordination-B-interactive.html) or [standalone within-dog view](figures/dogs14-ordination-W-interactive.html) in a new tab if the embedded controls do not fit your screen.
+
+<iframe src="figures/dogs14-ordination-B-interactive.html" title="Interactive three-dimensional between-dog trait loadings for the fourteen-score rank-three fit; trait endpoints only" width="100%" height="620" loading="lazy"></iframe>
+
+<iframe src="figures/dogs14-ordination-W-interactive.html" title="Interactive three-dimensional within-dog trait loadings for the fourteen-score rank-three fit; trait endpoints only" width="100%" height="620" loading="lazy"></iframe>
+
+The loading coordinates are eigenvectors of the fitted shared covariance multiplied by the square roots of their eigenvalues. This is a convenient factor-axis display convention, not a unique biological orientation. A sign can reverse without changing the model; axes can rotate, especially when their eigenvalues are similar. In the within-dog rank-three fit, the second and third shared eigenvalues are close, so their displayed directions deserve particular caution. State the pattern of traits and the rank used; do not name an axis or infer a behavioural mechanism from this plot alone.
+
+The primary numerical fits for this exploratory lesson use `glmmTMB`. The aggregate [loading data](downloads/dogs14/model_canonical_loadings.csv), [fit-source manifest](downloads/dogs14/ordination_source_manifest.csv), [figure script](downloads/make-dogs14-ordination.R), and [figure-generation instructions](downloads/dogs14/ORDINATION-README.md) let readers inspect how these displays were made. The loading export is regenerated from the refined routes listed in the rank ledger. It contains no dog or occasion score coordinates. A bounded `gllvmTMB` point-check did not meet the declared fit-health criteria, so these figures are not presented as cross-engine agreement.
 
 ## Reproduce the teaching example
 

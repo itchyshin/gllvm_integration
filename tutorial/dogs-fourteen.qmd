@@ -121,7 +121,7 @@ Communality can move when the score set or the chosen rank changes, even if the 
 
 As a software check, two bounded rank-one `gllvmTMB` point-fit routes reconstructed matrices close to the `glmmTMB` matrices, but neither passed the declared convergence and gradient checks. The [attempt ledger](downloads/dogs14/gllvm_point_checks.csv) retains those results and a reporting-script failure. Treat this as provisional numerical similarity, not a verified second analysis or independent support for the Gaussian model.
 
-An ordination would place dogs or annual records along the fitted axes. It can help a reader *see* a selected covariance structure, but the axis directions can flip or rotate, and the B and W coordinates are not directly interchangeable. We therefore do not present a fourteen-score ordination as a biological result here. The [ordination lesson](ordination.html) explains how to read one, while the existing [four-score dog lesson](dogs.html) shows a fit whose uncertainty has been calculated.
+The [ordination lesson](ordination.html#fourteen-dog-scores-two-competing-rank-views) shows trait loadings from the two numerically acceptable candidates favoured by different criteria, $(1,1)$ and $(3,3)$. These figures show the shared covariance structure, not fitted dog or annual-record scores. Their axes are display coordinates that can flip or rotate, and both rank candidates remain exploratory: AIC and BIC favour different ranks, rank three is at the tested boundary, and no fourteen-score intervals have been calculated. The [four-score dog lesson](dogs.html) remains the example with calculated uncertainty intervals.
 
 ## What can we conclude?
 

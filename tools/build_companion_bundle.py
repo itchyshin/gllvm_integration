@@ -91,7 +91,8 @@ dogs14_scripts = (
     'observation_diagnostics.R', 'refine_candidate.R', 'run_gllvm_check.py',
     'run_grid.py', 'run_refinement.py', 'run_sensitivity.py', 'run_smoke.py',
     'sensitivity_11.R', 'summarise_grid.R', 'test_grid.R',
-    'test_public_privacy.R',
+    'test_public_privacy.R', 'test_selected_ordination_export.R',
+    'test_ordination_public_assets.py', 'ORDINATION-README.md',
 )
 dogs14_results = (
     'source_manifest.csv', 'score_audit.csv', 'score_by_year.csv',
@@ -101,6 +102,7 @@ dogs14_results = (
     'trait_residual_screen.csv',
     'suite11_change_summary.csv', 'suite11_trait_indices.csv',
     'suite11_pairwise_comparison.csv', 'model_canonical_loadings.csv',
+    'ordination_shared_covariance_matrices.csv', 'ordination_source_manifest.csv',
     'model_correlation_matrices.csv', 'model_covariance_matrices.csv',
     'model_trait_indices.csv', 'gllvm_point_checks.csv',
     'selected_fixed_effects.csv',

@@ -19,6 +19,10 @@ project:
     - "!downloads/marginal-qq*"
     - "!downloads/marginal-residuals*"
     - "!downloads/red-knot-input-preview*"
+    - "figures/dogs14-ordination-B-interactive.html"
+    - "figures/dogs14-ordination-B-interactive_files/**"
+    - "figures/dogs14-ordination-W-interactive.html"
+    - "figures/dogs14-ordination-W-interactive_files/**"
 
 bibliography: references.bib
 

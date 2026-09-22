@@ -1,0 +1,4 @@
+"model","d_B","d_W","selected_route","fit_file_md5","trait_count"
+"B1_W1",1,1,"nlminb_seed20260925_jitter0.01","36949140fd63d7a44c9d395b1a20afe1",14
+"B3_W3",3,3,"nlminb_seed20260925_jitter0.01","83e7214897efc792b7e2c006d8d7faaf",14
+"B3_W3_11_scores",3,3,"retained eleven-score sensitivity fit","e851d04381c445bbd31fb59d9751a813",11
