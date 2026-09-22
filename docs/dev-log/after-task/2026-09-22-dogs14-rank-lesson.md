@@ -33,6 +33,7 @@ Run the approved fourteen-score, two-level dog analysis; promote it into the man
 - `latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex` in the private manuscript folder: exit 0, 24-page PDF. The existing end-inside-group warning remains.
 - Desktop and 390-pixel mobile review of the rendered lesson showed legible figures and equations after splitting the AIC/BIC displays and equation. Rose's independent final read passed full figure captions and alt text, code path, fixed-effect download, manuscript qualifiers, links, and privacy.
 - The after-task structure validator passed. The wrapper closeout compiler could not return green because it also scans two unrelated, pre-existing active ledgers at `.unlazy/jae-completion/GATES.md` and `GATES.md`; this dog arc did not alter those gates.
+- Public commit `4c54afc` was pushed to `origin/main`; GitHub Pages run `35786187843` completed successfully. The live lesson served its new title, full AIC caption, no-interval statement and fixed-effect link; the live CSV had one header and 56 estimate rows, and the live grid script contained the path receipt.
 
 ## 6. Tests of the Tests
 
