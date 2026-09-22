@@ -1,0 +1,4 @@
+"attempt","process_status","process_seconds","fit_status","optimizer","package_version","n_values","optimizer_converged","fit_converged","pd_hessian","max_gradient","max_abs_matrix_difference"
+"gllvm-point-20260922T203919Z-B1_W1","error",100.697,"no_receipt","initial_script",NA,NA,NA,NA,NA,NA,NA
+"gllvm-point-20260922T204146Z-B1_W1","exited",104.1,"fitted","nlminb","0.7.1",12600,FALSE,FALSE,TRUE,0.0230618440410958,7.44219261196166e-05
+"gllvm-point-20260922T204536Z-B1_W1-BFGS","exited",98.16,"fitted","BFGS","0.7.1",12600,TRUE,FALSE,TRUE,0.0161457676351407,5.2126198669955e-05

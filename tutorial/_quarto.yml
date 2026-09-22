@@ -13,6 +13,7 @@ project:
     - downloads/*.zip
     - downloads/bootstrap/**
     - downloads/extensions/**
+    - downloads/dogs14/**
     - "!downloads/data/**"
     - "!downloads/marginal_residuals.csv"
     - "!downloads/marginal-qq*"
@@ -51,6 +52,8 @@ website:
         menu:
           - href: complexity.qmd
             text: Model complexity
+          - href: dogs-fourteen.qmd
+            text: Fourteen dog scores
           - href: ordination.qmd
             text: Ordination
           - href: report-reproduce.qmd
@@ -73,6 +76,7 @@ website:
       - diagnostics.qmd
       - uncertainty.qmd
       - complexity.qmd
+      - dogs-fourteen.qmd
       - ordination.qmd
       - report-reproduce.qmd
       - random-slopes.qmd

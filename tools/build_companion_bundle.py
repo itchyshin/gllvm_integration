@@ -10,7 +10,8 @@ DOWNLOADS = ROOT / 'tutorial/downloads'
 OUTPUT = DOWNLOADS / 'reproduction.zip'
 LOCAL_PATH_SIGNATURE = re.compile(b'(?:/(?:Users|private|var/folders|Volumes|home)/|[A-Za-z]:\\\\(?:Users|home)\\\\)')
 WITHHELD_PREFIXES = (('analysis', 'data'), ('data',), ('tutorial', 'downloads', 'data'))
-WITHHELD_NAMES = {'dogs.csv', 'knot_data.csv', 'marginal_residuals.csv'}
+WITHHELD_NAMES = {'dogs.csv', 'knot_data.csv', 'marginal_residuals.csv',
+                  'dog_norm_ranks_no_identifiers.csv'}
 
 
 def withheld(relative: Path) -> bool:
@@ -79,6 +80,41 @@ for source in (ROOT / 'tutorial/figures').glob('*.R'):
     copy(source, DOWNLOADS / source.name)
 for source in (ROOT / 'tutorial/make-marginal-diagnostics.R', ROOT / 'tools/render_teaching_diagram.R'):
     copy(source, DOWNLOADS / source.name)
+
+# The full dog-suite lesson is an exploratory rank and observation-model
+# exercise. Publish only its scripts and aggregate tables; never copy the
+# restricted dog rows or fitted objects into the downloadable site.
+dogs14_scripts = (
+    'SPEC.md', 'RESULTS.md', 'audit_data.R', 'compare_rank_summaries.R',
+    'export_aggregate_results.R', 'export_gllvm_point_checks.R',
+    'export_selected_matrices.R', 'fit_candidate.R', 'gllvm_point_check.R',
+    'observation_diagnostics.R', 'refine_candidate.R', 'run_gllvm_check.py',
+    'run_grid.py', 'run_refinement.py', 'run_sensitivity.py', 'run_smoke.py',
+    'sensitivity_11.R', 'summarise_grid.R', 'test_grid.R',
+    'test_public_privacy.R',
+)
+dogs14_results = (
+    'source_manifest.csv', 'score_audit.csv', 'score_by_year.csv',
+    'rank_grid_refined.csv', 'refinement_attempts.csv',
+    'rank_change_summary.csv', 'rank_trait_indices.csv',
+    'rank_pairwise_comparison.csv', 'observation_screen_summary.csv',
+    'trait_residual_screen.csv',
+    'suite11_change_summary.csv', 'suite11_trait_indices.csv',
+    'suite11_pairwise_comparison.csv', 'model_canonical_loadings.csv',
+    'model_correlation_matrices.csv', 'model_covariance_matrices.csv',
+    'model_trait_indices.csv', 'gllvm_point_checks.csv',
+    'selected_fixed_effects.csv',
+)
+dogs14_downloads = DOWNLOADS / 'dogs14'
+for name in dogs14_scripts:
+    copy(ROOT / 'analysis/dogs14' / name, dogs14_downloads / name)
+for name in dogs14_results:
+    source = ROOT / 'analysis/dogs14/results' / name
+    copy(source, dogs14_downloads / name)
+    # RESULTS.md uses links relative to its original location in the analysis
+    # directory. Mirror the tables below results/ so the downloaded record
+    # keeps those links functional too.
+    copy(source, dogs14_downloads / 'results' / name)
 
 # Replace historically copied scripts with the scripts that generated the
 # available-response result. This makes copy/paste teaching code agree with
@@ -159,4 +195,6 @@ with ZipFile(OUTPUT) as archive:
     assert 'analysis/01_freeze_data.R' in names
     assert 'analysis/36_aggregate_available_response_campaign.R' in names
     assert not any(name.startswith('MS/') or '/cache/' in name or withheld(Path(name)) for name in names)
+    assert all(f'analysis/dogs14/{name}' in names for name in dogs14_scripts)
+    assert all(f'analysis/dogs14/results/{name}' in names for name in dogs14_results)
 print(f'BUNDLE_PASS: {len(files)} files; current available-response record; no raw empirical inputs')

@@ -9,7 +9,7 @@ subtitle: "A route from a biological question to interpreting multivariate behav
 
 **Democratizing complex analysis for everybody.** The aim is to make each biological question, modelling choice and plotted result understandable and reproducible with open R code.
 
-We work through behavioural and physiological measurements from red knots and repeated behavioural scores from dogs. For these examples, we fit models that assume normally distributed variation after accounting for the fitted predictors and random effects. Each fitted empirical example includes code for `glmmTMB` [@brooks2017glmmtmb; @mcgillycuddy2025parsimoniously] and `gllvmTMB` [@gllvmtmb2026], so you can follow the same biological question through either implementation. Agreement between packages checks the calculation; it does not provide independent biological evidence.
+We work through behavioural and physiological measurements from red knots and repeated behavioural scores from dogs. The red-knot and four-score dog examples fit matched models in `glmmTMB` [@brooks2017glmmtmb; @mcgillycuddy2025parsimoniously] and `gllvmTMB` [@gllvmtmb2026], so readers can follow the same question through either implementation. The expanded fourteen-score dog lesson focuses on rank choice and the Gaussian working-model checks, with a separate `gllvmTMB` implementation check. Agreement between packages checks the calculation; it does not provide independent biological evidence.
 
 ### A note on the red-knot measurements
 
@@ -26,7 +26,7 @@ Read [Framework](framework.html), [Prepare data](preparation.html), [Use your da
 
 ::: {.cell}
 **Model-building path**  
-Add [Model complexity](complexity.html) before fitting a rank grid. It explains why an apparently flexible model may answer less than a smaller one. Then use [Ordination](ordination.html) to see what the selected shared structure can and cannot show.
+Add [Model complexity](complexity.html) before fitting a rank grid. It explains why an apparently flexible model may answer less than a smaller one. The [fourteen-score dog lesson](dogs-fourteen.html) applies rank comparison to the full recorded behaviour suite and shows why the Gaussian working model needs careful interpretation. Then use [Ordination](ordination.html) to see what a selected shared structure can and cannot show.
 :::
 
 ::: {.cell}
@@ -65,7 +65,7 @@ Empirical numerical results and figures come from saved analysis outputs. The si
 
 ## Lessons
 
-There are eleven teaching chapters, plus this start page, using two real datasets. Red knots and dogs demonstrate paired fits. Two optional extensions use simulated teaching data: Ordination explains a selected shared structure, and the final reaction-norm lesson demonstrates one fitted realisation. Neither is a recovery or performance claim.
+There are twelve teaching chapters, plus this start page, using two real datasets. Red knots and the four-score dog lesson demonstrate paired fits. A separate fourteen-score dog lesson examines rank choice and the limits of a Gaussian working model. Two optional extensions use simulated teaching data: Ordination explains a selected shared structure, and the final reaction-norm lesson demonstrates one fitted realisation. Neither is a recovery or performance claim.
 
 1. **Start**, this page: choose a learning path and state the question.
 2. [**Framework**](framework.html): translate repeated traits into covariance components.
@@ -76,9 +76,10 @@ There are eleven teaching chapters, plus this start page, using two real dataset
 7. [**Diagnostics**](diagnostics.html): decide what a fit can support.
 8. [**Uncertainty**](uncertainty.html): choose, calculate, compare, and report a target-specific interval.
 9. [**Model complexity**](complexity.html): choose ranks without confusing fit with insight.
-10. [**Ordination**](ordination.html): see the fitted shared structure without mistaking an axis for the whole covariance model.
-11. [**Report and reproduce**](report-reproduce.html): preserve a result someone else can audit.
-12. [**Final lesson: simulated random slopes**](random-slopes.html): continuous reaction norms and group-specific covariance.
+10. [**Fourteen dog scores**](dogs-fourteen.html): compare between-dog and within-dog ranks for the full recorded behavioural suite, and inspect the observation-model limits.
+11. [**Ordination**](ordination.html): see the fitted shared structure without mistaking an axis for the whole covariance model.
+12. [**Report and reproduce**](report-reproduce.html): preserve a result someone else can audit.
+13. [**Final lesson: simulated random slopes**](random-slopes.html): continuous reaction norms and group-specific covariance.
 
 ::: {.nav-footer}
 Next: [Framework: what exactly covaries?](framework.html)

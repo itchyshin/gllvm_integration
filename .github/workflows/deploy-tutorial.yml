@@ -50,7 +50,9 @@ jobs:
         run: quarto render tutorial
 
       - name: Verify the public bundle and rendered site
-        run: python3 tools/test_public_bundle_policy.py
+        run: |
+          python3 tools/test_public_bundle_policy.py
+          python3 tools/check_site_links.py tutorial/_site
 
       - uses: actions/configure-pages@v5
 

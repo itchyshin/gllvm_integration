@@ -10,6 +10,8 @@ This paired Gaussian example uses a local dog extract associated with the [Behav
 
 The scores are treated as Gaussian teaching responses after standardisation. This is a stated model choice for these supplied scores, not a claim that every questionnaire score or every bounded ordinal measure should receive a Gaussian likelihood.
 
+This chapter retains the four-score example used in the manuscript. A separate [fourteen-score lesson](dogs-fourteen.html) examines the full recorded behavioural suite, compares B and W ranks, and discusses the stronger limits raised by zero-heavy scores. Its exploratory fit does not replace the four-score results reported here.
+
 ::: {.code-guidance}
 **Status of empirical fit code.** The preparation and model-fitting code below was used in the retained analysis, but it is not run while this site renders. The displayed figures and tables read retained outputs; rerun the code only after obtaining the authorised input file.
 :::

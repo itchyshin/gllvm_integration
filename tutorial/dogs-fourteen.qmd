@@ -1,0 +1,130 @@
+---
+title: "Dogs: testing a fourteen-score behavioural suite"
+---
+
+::: {.hero}
+**Question.** What changes when we move from four selected behaviour scores to all fourteen recorded scores, while keeping each dog's nine annual assessments?
+:::
+
+The [four-score dog lesson](dogs.html) introduces one fit and shows how to read its two covariance matrices. This lesson takes the next step: it compares the number of shared axes **separately** among dogs and within dogs. It also shows how a larger trait set can make the observation model and the rank choice harder to defend. Read [Choosing latent rank](complexity.html) first if you are new to rank comparisons.
+
+## Start with what was measured
+
+The authorised teaching extract has 100 dogs, each with one record in study years 0 through 8. All fourteen C-BARQ composite scores are present on all 900 annual records, giving 12,600 observed score values. We retain the annual records: reducing each dog to one average would remove the information needed to estimate within-dog covariance. The raw extract is restricted and is **not** included in this website or its downloads. Follow the [data-access instructions](downloads/DATA-AVAILABILITY.md), place your authorised copy at `analysis/data/dogs.csv`, and then run the public scripts.
+
+Before fitting, inspect the scores. Exact zero is common in several: owner-directed aggression is zero in 820 of 900 records (91.1%), stranger-directed fear in 723 (80.3%), and dog rivalry in 659 (73.2%). Owner-directed aggression has only 3–14 non-zero records in any one year. A model can return a numerical answer for these scores, but a Gaussian curve will not reproduce their piles at zero. Centreing and scaling change units; they do not remove that mismatch. The [complete aggregate score audit](downloads/dogs14/score_audit.csv) and [year-by-year non-zero counts](downloads/dogs14/score_by_year.csv) let you inspect this before judging a fit.
+
+![Exact zeros across the fourteen recorded dog behaviour scores. The bars describe the observed data before modelling; they are not fitted probabilities. Each score has 900 annual records.](figures/dogs14-zero-profile.png){#fig-dogs14-zero-profile fig-alt="Horizontal bars show the percentage of annual records equal to zero. Owner-directed aggression is highest at 91.1%, followed by stranger-directed fear at 80.3% and dog rivalry at 73.2%; trainability has no exact zeros."}
+
+The source column for energy ends in a space. The audit script trims source headers only after checking that trimming cannot make two columns share a name. It then checks dog and year keys, missing values, score order and scaling. It writes aggregate counts and scaling constants, never dog-level rows.
+
+```sh
+# From the repository root, after placing an authorised source at analysis/data/dogs.csv:
+Rscript analysis/dogs14/audit_data.R
+```
+
+## Keep the two questions separate
+
+For score $t$ from dog $i$ in study year $j$, the working Gaussian model is
+
+$$
+z_{ijt}=\beta_{0t}+\beta_{1t}j+u_{it}+e_{ijt}.
+$$
+
+At either level $L=B$ or $L=W$, the fitted covariance matrix has the same form:
+
+$$
+\boldsymbol\Sigma_L=\boldsymbol\Lambda_L\boldsymbol\Lambda_L^{\mathsf T}+\boldsymbol\Psi_L.
+$$
+
+Each score has its own average at study year 0 and its own linear year trend. Here $u_{it}$ is dog $i$'s persistent departure for score $t$, and $e_{ijt}$ is the remaining departure in year $j$; these symbols match the manuscript. The B matrix describes persistent differences **among dogs** after the trends. The W matrix describes departures **within a dog's annual record** from its expected scores. A B correlation and a W correlation answer different biological questions, even when the same score names appear on both axes.
+
+Here each score is standardised with its own observed mean and sample standard deviation across the same 900 annual records. We hold that scaling, the annual records, the score order, the fixed-effect formula and the Gaussian likelihood constant across rank candidates; each fit re-estimates its coefficients. Only the number of shared B and W axes changes in the specification. Rank zero means no shared axis at that level; trait-specific variation remains.
+
+In `glmmTMB`, `rr()` represents the shared B part and `diag()` its trait-specific B variation. For W, `rr()` represents the shared part and trait-specific Gaussian dispersion supplies its diagonal variation **once**. Adding another W `diag()` would count that unique variation twice. A matching `gllvmTMB` model uses `latent(..., unique = TRUE)` at both levels. Compare the reconstructed covariance matrices across engines; loading signs and rotations are not comparable labels.
+
+After putting the fourteen standardised scores into a long data frame called `dog_long` (one row per dog, year and score), a rank-one candidate has this form:
+
+```r
+fit_11 <- glmmTMB::glmmTMB(
+  value ~ 0 + trait + trait:year_in_study +
+    rr(0 + trait | individual, d = 1) + diag(0 + trait | individual) +
+    rr(0 + trait | occasion, d = 1),
+  data = dog_long, family = stats::gaussian(),
+  dispformula = ~ 0 + trait
+)
+```
+
+Here `individual` is the dog identifier and `occasion` is the unique dog-by-year identifier. The formula is a *specification example*: the [complete fitting script](downloads/dogs14/fit_candidate.R) constructs `dog_long`, checks all 12,600 values and handles rank zero as well as ranks one through three. In rank zero, the shared `rr()` term for that level is absent, while the unique variation remains.
+
+## Compare B and W ranks on identical data
+
+The declared candidates are every pair $(d_B,d_W)$ with each rank in $\{0,1,2,3\}$: sixteen fits. The [source specification](downloads/dogs14/SPEC.md) and [rank-grid code](downloads/dogs14/run_grid.py) state the fitted formula, input checks, timeouts and health rules. A candidate remains in the record if it times out, fails or returns a gradient above the declared threshold. A low information criterion does not repair such a fit.
+
+```sh
+# The grid is a point-estimate comparison, not a bootstrap.
+Rscript analysis/dogs14/audit_data.R
+python3 analysis/dogs14/run_grid.py
+GRID_DIR="$(cat analysis/cache/dogs14/latest-grid-path.txt)"
+Rscript analysis/dogs14/summarise_grid.R "$GRID_DIR"
+Rscript analysis/dogs14/test_grid.R "$GRID_DIR"
+```
+
+The exact grid directory is printed and saved in the ignored cache when all sixteen attempts finish. The check verifies that each candidate used the same response count, score order, scaling and dog-year design; it also checks both reconstructed covariance matrices. The recorded comparison then refined the two criterion leaders from their fitted parameters, including small perturbations. Run these commands before exporting the final ledger; every attempt, including a warning or timeout, stays in the private cache.
+
+```sh
+python3 analysis/dogs14/run_refinement.py "$GRID_DIR" B1_W1 --optimizer BFGS --seed 20260922
+python3 analysis/dogs14/run_refinement.py "$GRID_DIR" B3_W3 --optimizer BFGS --seed 20260922
+python3 analysis/dogs14/run_refinement.py "$GRID_DIR" B1_W1 --optimizer nlminb --seed 20260924 --jitter 0.01
+python3 analysis/dogs14/run_refinement.py "$GRID_DIR" B3_W3 --optimizer nlminb --seed 20260924 --jitter 0.01
+python3 analysis/dogs14/run_refinement.py "$GRID_DIR" B1_W1 --optimizer nlminb --seed 20260925 --jitter 0.01
+python3 analysis/dogs14/run_refinement.py "$GRID_DIR" B3_W3 --optimizer nlminb --seed 20260925 --jitter 0.01
+```
+
+The [candidate ledger](downloads/dogs14/rank_grid_refined.csv) records all sixteen fits and the qualifying refinements rather than showing only the lowest AIC. BIC uses `glmmTMB`'s `nobs = 12,600` convention; because these values are repeated within dogs, report that convention whenever quoting BIC.
+
+## What the rank comparison found
+
+![AIC differences for the sixteen between- and within-dog rank pairs, each limited to ranks zero through three. The minimum qualifying fit is at rank three for both levels, at the edge of the examined grid. Grey cells have no fit that passed the stated numerical checks after the recorded refinements.](figures/dogs14-rank-grid-aic.png){#fig-dogs14-rank-aic fig-alt="Four-by-four AIC grid with between-dog ranks zero to three across and within-dog ranks zero to three down. The rank-three, rank-three cell is zero; grey cells say check because no fit qualified numerically."}
+
+![BIC differences for the same rank pairs, using the software's 12,600-response sample-size convention. The minimum qualifying fit is at rank one for both levels after refinement. Grey cells again lack a qualifying fit.](figures/dogs14-rank-grid-bic.png){#fig-dogs14-rank-bic fig-alt="Four-by-four BIC grid for the same rank pairs. The rank-one, rank-one cell is zero after numerical refinement. Some other cells are grey and marked check."}
+
+AIC favours $(d_B,d_W)=(3,3)$ within this grid, whereas BIC favours $(1,1)$ after refinement. The AIC choice sits at the *upper edge* of the ranks we examined; it does not establish that three axes are enough. BIC applies a stronger complexity penalty and uses the software's 12,600-response count. Neither criterion is a biological test of the number of behavioural dimensions.
+
+The first pass returned a model object for all sixteen candidates, with positive-definite Hessians and reconstructable covariance matrices, but nine gradients exceeded our predeclared 0.01 limit. They remain visible in the ledger. Refining the $(1,1)$ fit brought its gradient below the limit without materially changing its objective or covariance. Small perturbations of the fitted parameters also reproduced the two leading solutions closely. One perturbed $(3,3)$ run nevertheless reported false convergence and is retained. These local restarts are useful numerical checks, not a search proving that no other optimum exists.
+
+## Ask whether the score model is believable
+
+For a Gaussian model, the residuals should be reasonably compatible with its assumed continuous spread after accounting for the fitted effects. Exact zeros are not automatically disqualifying, but they deserve inspection here. The owner-directed aggression, stranger-directed fear and rivalry residuals remain strongly right-skewed and heavy-tailed. The [aggregate residual screen](downloads/dogs14/trait_residual_screen.csv) reports the values by score. Some other scores are heavy-tailed too, so removing only the three sparsest scores does not repair the observation model.
+
+We made a separate sensitivity fit after removing those three scores. It keeps the same 900 annual dog records and the original scaling of the eleven retained scores. This asks how much the covariance conclusions for *those same eleven scores* depend on including the three sparse scores. It does not tell us that the eleven-score model is biologically correct. The [score-set comparison](downloads/dogs14/suite11_pairwise_comparison.csv) retains every comparable score pair.
+
+With `GRID_DIR` set to the printed path of your completed grid, these are the next checks. Their output stays in the ignored analysis cache until you deliberately export the aggregate tables.
+
+```sh
+Rscript analysis/dogs14/compare_rank_summaries.R "$GRID_DIR" analysis/cache/dogs14/rank-sensitivity
+Rscript analysis/dogs14/observation_diagnostics.R "$GRID_DIR/B3_W3.fit.rds" analysis/cache/dogs14/observation-screen
+python3 analysis/dogs14/run_sensitivity.py "$GRID_DIR"
+Rscript analysis/dogs14/export_aggregate_results.R "$GRID_DIR"
+Rscript analysis/dogs14/test_public_privacy.R
+```
+
+The selected rank-three fit supplies the residual screen and eleven-score sensitivity. The rank comparison uses both the rank-one and rank-three fits. The scripts retain all fitting attempts and check that only aggregate results are prepared for publication.
+
+## Read estimates alongside their sensitivity
+
+The repeatability estimates were comparatively steady: the largest change was about 0.010 across the two rank choices and 0.003 after removing the three sparsest scores. Some correlations and their direct between-minus-within contrasts moved much more. Across the two rank choices, the largest between-dog correlation change was 0.326 and the largest contrast change was 0.285. For dog-directed fear and stranger-directed fear, the contrast moved from 0.012 to 0.297. After removing the three sparsest scores, the largest contrast change among retained pairs was 0.224; for trainability and separation-related problems it moved from 0.127 to $-0.097$. These are **point-estimate sensitivity comparisons**, not evidence that a biological relationship reversed. We have not calculated 95% intervals for this fourteen-score analysis.
+
+The [complete fixed-effect summary](downloads/dogs14/selected_fixed_effects.csv) gives each score's intercept at study year zero and linear year slope on the standardised scale for both criterion-leading ranks. These are exploratory point estimates without intervals. The fitted year effects describe average score changes; they do not remove all possible time dependence from the within-dog covariance.
+
+Communality can move when the score set or the chosen rank changes, even if the recorded dogs do not: it describes the share of a score's fitted variance carried by shared axes **among the scores included in that model**. It should not be compared across different score sets as though it were an invariant trait property. The [rank comparison](downloads/dogs14/rank_pairwise_comparison.csv) and [score-set comparison](downloads/dogs14/suite11_pairwise_comparison.csv) provide the complete aggregate point-estimate changes.
+
+As a software check, two bounded rank-one `gllvmTMB` point-fit routes reconstructed matrices close to the `glmmTMB` matrices, but neither passed the declared convergence and gradient checks. The [attempt ledger](downloads/dogs14/gllvm_point_checks.csv) retains those results and a reporting-script failure. Treat this as provisional numerical similarity, not a verified second analysis or independent support for the Gaussian model.
+
+An ordination would place dogs or annual records along the fitted axes. It can help a reader *see* a selected covariance structure, but the axis directions can flip or rotate, and the B and W coordinates are not directly interchangeable. We therefore do not present a fourteen-score ordination as a biological result here. The [ordination lesson](ordination.html) explains how to read one, while the existing [four-score dog lesson](dogs.html) shows a fit whose uncertainty has been calculated.
+
+## What can we conclude?
+
+This expanded analysis illustrates a useful limit of the method: retaining more scores makes the separate B/W rank choices and the shape of the recorded scores consequential. The numerical fits are reproducible locally, but the central correlation comparisons depend on rank and score set, and the Gaussian residual pattern raises an unresolved modelling question. We keep the four-score dog analysis in the manuscript and use this fourteen-score exercise to teach that decision. A parametric bootstrap would quantify uncertainty *conditional on* a chosen Gaussian model and ranks; it would not establish that the Gaussian model describes the zero-heavy scores well or include rank-selection uncertainty.
+
+The public [analysis specification](downloads/dogs14/SPEC.md), [result record](downloads/dogs14/RESULTS.md), scripts and aggregate ledgers let you repeat the checks with an authorised copy of the data. The raw dog records and individual fitted dog scores are excluded from the website and downloads. The [Downloads page](downloads.html) describes the complete reproduction bundle and its data boundary.

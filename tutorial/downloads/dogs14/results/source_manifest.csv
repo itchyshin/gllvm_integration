@@ -1,0 +1,2 @@
+"source_sha256","source_file_basename","subjects","annual_records","unique_years","responses","scores","duplicate_subject_year","scale_definition"
+"6990e9aa38751a0e19836bfdc3192579685de51d56fcda1dac3c2b8fe3fbecac","dogs.csv",100,900,9,12600,14,0,"(score - observed mean) / observed sample SD over 900 records"

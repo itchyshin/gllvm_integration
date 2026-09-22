@@ -1,0 +1,15 @@
+"order","variable","label","records","nonzero","zero","zero_percent"
+1,"score_stranger_directed_aggression","Stranger-directed aggression",900,472,428,47.6
+2,"score_owner_directed_aggression","Owner-directed aggression",900,80,820,91.1
+3,"score_dog_directed_aggression","Dog-directed aggression",900,489,411,45.7
+4,"score_dog_directed_fear","Dog-directed fear",900,581,319,35.4
+5,"score_dog_rivalry","Dog rivalry",900,241,659,73.2
+6,"score_trainability","Trainability",900,900,0,0
+7,"score_chasing","Chasing",900,875,25,2.8
+8,"score_stranger_directed_fear","Stranger-directed fear",900,177,723,80.3
+9,"score_nonsocial_fear","Non-social fear",900,692,208,23.1
+10,"score_separation_related_problems","Separation-related problems",900,393,507,56.3
+11,"score_touch_sensitivity","Touch sensitivity",900,453,447,49.7
+12,"score_excitability","Excitability",900,886,14,1.6
+13,"score_attachment_attention_seeking","Attachment/attention seeking",900,898,2,0.2
+14,"score_energy","Energy",900,865,35,3.9
