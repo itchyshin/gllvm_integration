@@ -18,7 +18,7 @@ directory. `attempts.csv` records every attempted refit, including errors.
 `targets.csv` contains only structurally valid fitted attempts and includes B/W
 covariances and correlations, repeatability, c2B/c2W, and B-minus-W correlation
 contrasts. The machine-readable names `c2B` and `c2W` encode
-\(c_{B,t}^2\) and \(c_{W,t}^2\), respectively. `manifest.json` records frozen hashes, rank, controls, targets,
+$c_{B,t}^2$ and $c_{W,t}^2$, respectively. `manifest.json` records frozen hashes, rank, controls, targets,
 L'Ecuyer seed policy, and the measured full-campaign forecast. The sensitivity
 point refits and the dog lag-one B-conditional, W-unsubtracted residual check are retained beside
 each bounded run. No confidence interval is fabricated by these smoke/pilot

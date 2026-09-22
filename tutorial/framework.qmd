@@ -51,6 +51,8 @@ for the trait-specific parts of the reduced-rank decomposition. The
 level-specific matrices $\boldsymbol{\Psi}_B$ and $\boldsymbol{\Psi}_W$
 denote their variances.
 
+Real datasets need not contain every trait in every period. In the red-knot example, there are 464 periods from 58 birds and 77 missing BMR measurements, mostly in year 0. The analysis uses the response values that are present. When BMR is missing, that period still informs the other three traits, but it contributes no direct BMR information. This is neither imputation nor a model for the missingness process. The resulting interpretation assumes that missingness is ignorable after the recorded year, diet, and repeated-measures design are considered. [Prepare data](preparation.html) shows the exact response counts and data rule.
+
 The broader response-matrix perspective is developed in [Nakagawa et al. (2026), *Choosing the Response Matrix: Generalised Linear Latent Variable Models for Multivariate Ecology and Evolution*](https://doi.org/10.32942/x2wm31) (EcoEvoRxiv preprint). Choosing rows as individuals and columns as traits defines the biological association of interest. Repeated records then allow us to ask how that association separates into between-individual and within-individual components.
 
 ## Intuition before algebra

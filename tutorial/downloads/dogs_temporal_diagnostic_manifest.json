@@ -5,8 +5,8 @@
   "selected_fit": {
     "engine": "glmmTMB",
     "selected_attempt": "glmmTMB_W_dispersion_BFGS",
-    "run_id": "20260907T222753.521558-5508",
-    "fit_md5": "9a15233394adc17cce40aed758a5f42d"
+    "run_id": "20260921T182251.433916-96603",
+    "fit_md5": "45195e41adcfda90dfca5789123d2c1b"
   },
   "response_grid": {
     "traits": ["score_trainability", "score_chasing", "score_excitability", "score_attachment_attention_seeking"],

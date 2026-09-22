@@ -12,29 +12,31 @@ This lesson explains the uncertainty tools used in the red-knot and dog examples
 
 ## Start with the estimand
 
-The model has two covariance matrices, \(\boldsymbol{\Sigma}_B\) and \(\boldsymbol{\Sigma}_W\). The first describes persistent differences among individuals after the fitted mean adjustment; the second describes deviations within an individual at a recorded occasion.
+The model has two covariance matrices, $\boldsymbol{\Sigma}_B$ and $\boldsymbol{\Sigma}_W$. The first describes persistent differences among individuals after the fitted mean adjustment; the second describes deviations within an individual at a recorded occasion.
 
 | Biological sentence | Calculate inside every refit |
 |---|---|
 | Stable differences among individuals are associated | a B-level correlation |
 | Within-individual deviations are associated | a W-level correlation |
-| The associations differ | the paired contrast \(r_B-r_W\) |
-| A trait is consistent | repeatability \(R\) |
-| A trait participates in the selected shared axes | communality \(c_B^2\) or \(c_W^2\) |
+| The associations differ | the paired contrast $r_B-r_W$ |
+| A trait is consistent | repeatability $R$ |
+| A trait participates in the selected shared axes | communality $c_B^2$ or $c_W^2$ |
 
-The contrast row matters. Do not infer a B--W difference because two marginal intervals overlap or do not overlap. Calculate \(r_B-r_W\) in each generated-and-refitted data set, then take its percentiles.
+The contrast row matters. Do not infer a B--W difference because two marginal intervals overlap or do not overlap. Calculate $r_B-r_W$ in each generated-and-refitted data set, then take its percentiles.
 
 ## What a parametric bootstrap does
 
 For a frozen analysis specification, a parametric bootstrap:
 
-1. keeps the rows, trait set, response scale, fixed-effect design, B/W identifiers, rank, and unique-variance convention fixed;
-2. generates a new response under that fitted model, including fresh B and W variation;
-3. refits the same model;
-4. reconstructs \(\boldsymbol{\Sigma}_B\) and \(\boldsymbol{\Sigma}_W\), then calculates the declared target; and
+1. keeps the periods, trait set, observed-response pattern, response scale, fixed-effect design, B/W identifiers, rank, and unique-variance convention fixed;
+2. generates a new response under that fitted model, including fresh B and W variation, then restores the frozen observed-response pattern;
+3. refits the same model using the restored response pattern;
+4. reconstructs $\boldsymbol{\Sigma}_B$ and $\boldsymbol{\Sigma}_W$, then calculates the declared target; and
 5. retains the seed, fit status, failure reason, and target value for every attempt.
 
 The result is a **model-conditional 95% percentile interval**. It quantifies variation under the selected model and frozen design choices. It does not demonstrate coverage for another rank, response distribution, missing-data mechanism, or temporal structure. That requires a separate simulation study.
+
+For red knots, the frozen pattern contains 464 periods and 1,779 observed trait values: 464 body-mass, 464 gizzard-mass, 387 BMR, and 464 exploration measurements. Each generated data set restores the same 77 missing BMR cells before refitting. This retains the observed measurements from a period with missing BMR; it does not create BMR values or model why BMR is missing. The interval therefore also depends on the stated ignorable-missingness assumption after the recorded year, diet, and repeated-measures design are considered.
 
 ## Match the covariance target first
 
@@ -75,7 +77,10 @@ attempts <- vector("list", 2000)
 
 for (b in seq_along(attempts)) {
   simulated_response <- simulate_from_frozen_glmm_model(fit_glmm, seed = b)
-  refit <- try(refit_same_glmm_specification(fit_glmm, simulated_response), silent = TRUE)
+  analysis_response <- restore_observed_response_mask(
+    simulated_response, observed_response_mask
+  )
+  refit <- try(refit_same_glmm_specification(fit_glmm, analysis_response), silent = TRUE)
 
   attempts[[b]] <- record_attempt(seed = b, fit = refit, targets = function(fit) {
     Sigma <- reconstruct_B_and_W(fit)
@@ -89,9 +94,9 @@ accepted <- keep_numerically_eligible_refits(attempts)
 quantile(vapply(accepted, `[[`, numeric(1), "r_B_minus_r_W"), c(.025, .975))
 ```
 
-The helper names above label steps; they are not hidden package functions. The [primary shard runner](downloads/bootstrap/24_glmm_campaign_shard.R) and [aggregator](downloads/bootstrap/25_aggregate_glmm_campaign.R) are longer because they record convergence, gradients, covariance checks, boundary flags, retry history, and every failure. Do not replace that audit record with a bare `quantile()` call.
+The helper names above label steps; they are not hidden package functions. The [primary shard runner](downloads/bootstrap/21_bootstrap_uncertainty.R) and [aggregator](downloads/bootstrap/36_aggregate_available_response_campaign.R) are longer because they record convergence, gradients, covariance checks, boundary flags, retry history, and every failure. Do not replace that audit record with a bare `quantile()` call.
 
-The completed campaign attempted 2,000 generated data sets for each example, retaining 1,898 eligible red-knot refits and 1,993 eligible dog refits. Correlation, B-minus-W, repeatability, and B-level communality endpoints met the stated endpoint-stability check. Thirteen ancillary covariance or communality endpoints are retained with `stable = FALSE`; they are descriptive, not decisive.
+The released campaign record gives the attempted, accepted, retried, and failed denominators for each dataset. Read a red-knot interval only when its receipt confirms the 464-period, 1,779-response frozen pattern and the restored 77-cell BMR mask. Correlation, B-minus-W, repeatability, and communality rows carry their own stability flag. A 95% interval has a lower and an upper limit; read any `stable = FALSE` row cautiously rather than treating it as decisive.
 
 ## gllvmTMB: fast checks and a matched bootstrap route
 
@@ -151,7 +156,7 @@ If simulation warns that a random-effect tier was not redrawn, its interval can 
 
 ## Compare implementations as three separate questions
 
-1. **Point target:** do reconstructed \(\boldsymbol{\Sigma}_B\), \(\boldsymbol{\Sigma}_W\), correlations, repeatabilities, and communalities agree under a matched specification?
+1. **Point target:** do reconstructed $\boldsymbol{\Sigma}_B$, $\boldsymbol{\Sigma}_W$, correlations, repeatabilities, and communalities agree under a matched specification?
 2. **Uncertainty calculation:** does the primary `glmmTMB` bootstrap agree broadly with an appropriate `gllvmTMB` interval for the same derived target? Compare bounds and failure records, not a loading interval with a correlation interval.
 3. **Scientific conclusion:** does the biological statement survive uncertainty and model-checking limits? Software agreement does not establish causation, distributional adequacy, or coverage across designs.
 
@@ -159,6 +164,6 @@ For these examples, `glmmTMB` supplies the primary published bootstrap. `gllvmTM
 
 ## Report it so a reader can assess it
 
-Name the target and level first: “The between-individual correlation between body mass and gizzard mass was 0.76, with a model-conditional 95% percentile-bootstrap interval of 0.50 to 1.00.” Then state the retained rows, response scale, mean adjustment, rank, unique-variance convention, attempted and accepted refits, and relevant warnings.
+Name the target and level first: “The between-individual correlation between body mass and gizzard mass was [estimate], with a model-conditional 95% percentile-bootstrap interval of [lower] to [upper].” Then state the 464 retained periods, observed trait counts, response scale, mean adjustment, rank, unique-variance convention, attempted and accepted refits, and relevant warnings.
 
 For a contrast, write the contrast directly: “The B-minus-W correlation interval was calculated inside each bootstrap refit.” Do not call one association stronger because one marginal interval is narrower or excludes zero while the other does not. [Report and reproduce](report-reproduce.html) gives a reporting template, and [Downloads](downloads.html) contains the complete reproducibility record.

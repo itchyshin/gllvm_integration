@@ -22,7 +22,7 @@ Numerical health asks whether the selected optimization is internally stable. Mo
 
 ## Audit the data before fitting
 
-The exported audit is the first object to read. It records the rows used by the tutorial's selected fits; it is not a missing-data model. Run the chunks below in order. From the repository root they read `analysis/results/`; during the website render they read its synchronised `downloads/` copies. They read tables and calculate summaries without fitting a model.
+The exported audit is the first object to read. It records the periods and trait values used by the tutorial's selected fits; it is not a missing-data model. Run the chunks below in order. From the repository root they read `analysis/results/`; during the website render they read its synchronised `downloads/` copies. They read tables and calculate summaries without fitting a model.
 
 ```{r}
 #| echo: true
@@ -37,7 +37,7 @@ audit_view <- subset(
 knitr::kable(audit_view, caption = "Selected entries from the exported pre-fit audit")
 ```
 
-Read this table as a design check. For example, the red-knot response set is retained only where all selected traits are observed. Complete-case retention means that any claim about the original source population needs an assumption about why the omitted values are absent; this tutorial does not establish that assumption. A bounded response, a detection limit, or an apparent duplicate trait should instead trigger a response-process decision before a Gaussian model is accepted.
+Read this table as a design check. The red-knot analysis retains 464 periods from 58 birds and 1,779 observed trait values: 464 body-mass, 464 gizzard-mass, 387 BMR, and 464 exploration measurements. The 77 missing BMR values occur predominantly in year 0. An available-response analysis keeps the other observed traits from those periods. It does not fill in BMR and it does not test or explain the missingness process. Its interpretation depends on missingness being ignorable after the recorded year, diet, and repeated-measures design are considered. A bounded response, a detection limit, or an apparent duplicate trait should instead trigger a response-process decision before a Gaussian model is accepted.
 
 ## The acceptance gate used here
 
@@ -115,9 +115,11 @@ knitr::kable(
 
 ## The completed conditional bootstrap campaign
 
-The retained primary campaign provides conditional 95% percentile intervals for the headline correlation, correlation-contrast, and repeatability summaries in the red-knot and dog lessons. It generated 2,000 nominal data sets per example and retained 1,898 accepted red-knot refits and 1,993 accepted dog refits. All correlation, paired B-minus-W contrast, repeatability, and between-level communality endpoints met the predeclared Monte Carlo endpoint-stability check. Thirteen ancillary covariance or communality endpoints did not; the complete [interval ledger](downloads/bootstrap/intervals/interval_summary.csv) retains them with `stable = FALSE`, rather than suppressing their existence or treating them as decisive. These are model-conditional intervals, not significance markers or calibrated claims across alternative models and study designs.
+For red knots, read only a campaign receipt that identifies the 464 retained periods, 1,779 observed trait values, and restored 77-cell BMR mask. The record must list attempted, accepted, retried, and failed refits, plus the target-specific stability check.
 
-These intervals are **model-conditional**: they quantify repeated sampling under the selected response likelihood, row filter, transformations, mean design, trait set, B/W grouping, rank, and refit/acceptance rule. They do not establish that the Gaussian response model is adequate, that a different rank gives the same answer, or that the association is causal. The [Downloads](downloads.html) page links the retained full-campaign ledgers and the smaller engineering pilot separately. Readers with new data should use [Use your data](use-your-data.html) before interpreting any bootstrap output.
+The available-response red-knot campaign generated 3,300 distinct data sets and retained one Hessian-qualified refit from 2,196 of them. It provides model-conditional 95% percentile intervals for correlations, paired B-minus-W contrasts, repeatability, and communalities. A 95% interval has two limits: a lower and an upper bound. The stated endpoint diagnostic was met for every reported correlation, contrast, repeatability, and covariance entry. The upper limit for within-individual body-mass communality remained sensitive to the added draws; its interval is retained for transparency in the [interval ledger](downloads/bootstrap/available-response/interval_summary.csv), but should not be used for inference. These are model-conditional intervals among numerically qualified refits, not significance markers or calibrated claims across alternative models, designs, or missingness processes.
+
+These intervals are **model-conditional**: they quantify repeated sampling under the selected response likelihood, observed-response pattern, transformations, mean design, trait set, B/W grouping, rank, and refit/acceptance rule. They do not establish that the Gaussian response model is adequate, that a different rank gives the same answer, or that the association is causal. The [Downloads](downloads.html) page links the retained full-campaign ledgers and the smaller engineering pilot separately. Readers with new data should use [Use your data](use-your-data.html) before interpreting any bootstrap output.
 
 ## Inspect marginal residuals in an authorised local run
 

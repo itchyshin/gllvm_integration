@@ -1,5 +1,4 @@
 "dataset","engine","status","elapsed_seconds","warnings","error"
-"red_knots","glmmTMB","FITTED",1.37346601486206,"",""
-"red_knots","gllvmTMB","FITTED",9.06037282943726,"",""
-"charr","glmmTMB","FITTED",14.4881989955902,"Model convergence problem; non-positive-definite Hessian matrix. See vignette('troubleshooting')",""
-"charr","gllvmTMB","FITTED",39.1651229858398,"",""
+"red_knots","glmmTMB","FITTED",1.84923100471497,"Model convergence problem; false convergence (8). See vignette('troubleshooting'), help('diagnose')",""
+"red_knots","gllvmTMB","FITTED",6.26308178901672,"",""
+"red_knots","glmmTMB","FITTED",0.657821893692017,"",""

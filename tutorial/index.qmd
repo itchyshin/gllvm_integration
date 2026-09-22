@@ -11,6 +11,10 @@ subtitle: "A route from a biological question to interpreting multivariate behav
 
 We work through behavioural and physiological measurements from red knots and repeated behavioural scores from dogs. For these examples, we fit models that assume normally distributed variation after accounting for the fitted predictors and random effects. Each fitted empirical example includes code for `glmmTMB` [@brooks2017glmmtmb; @mcgillycuddy2025parsimoniously] and `gllvmTMB` [@gllvmtmb2026], so you can follow the same biological question through either implementation. Agreement between packages checks the calculation; it does not provide independent biological evidence.
 
+### A note on the red-knot measurements
+
+The red-knot example contains 464 bird-periods from 58 birds. Body mass, gizzard mass, and exploration were recorded in every period; BMR was recorded in 387, leaving 77 BMR measurements missing, predominantly in year 0. We keep the observed measurements from every period. Thus, a period without BMR still contributes its other three measurements. This available-response analysis does not fill in BMR values and does not explain why they are missing. Its interpretation assumes that, after the recorded design variables and repeated-measures structure are considered, missingness carries no further unmodelled information about the response. [Prepare data](preparation.html) explains the data rule before any model code.
+
 ## Choose a route
 
 ::: {.path}
@@ -47,7 +51,7 @@ sapply(c("glmmTMB", "gllvmTMB", "readxl", "ggplot2"),
 
 Installing today resolves the current development build, not a retained 0.7.1 source snapshot. Compare versions and rerun the checks rather than assuming the saved output applies unchanged. The installed reference builds did not retain source commit metadata; the [software record](downloads/software_versions.txt) documents the versions actually executed. Building a development package may require the R compilation tools for your operating system. Quarto is needed to render the website, but not to run the R analyses.
 
-Download or open this repository, obtain authorised empirical inputs at the documented relative paths, set the R working directory to its root, and then start with the data-preparation code in each lesson. The complete empirical workflow took about five minutes in our recorded local run; that is a timing example, not a promise for another computer. The [reproduction page](report-reproduce.html) lists every command needed to recreate the saved results and teaching figures, and the [downloads page](downloads.html#empirical-inputs-obtain-your-own-authorised-copy) explains the public data boundary.
+Download or open this repository, obtain authorised empirical inputs at the documented relative paths, set the R working directory to its root, and then start with the data-preparation code in each lesson. The point-analysis workflow took about five minutes in one recorded local run; the retained bootstrap campaign required separate shared computing. These timings are examples, not promises for another computer. The [reproduction page](report-reproduce.html) lists every command needed to recreate the saved results and teaching figures, and the [downloads page](downloads.html#empirical-inputs-obtain-your-own-authorised-copy) explains the public data boundary.
 
 ## From questions to interpretation
 

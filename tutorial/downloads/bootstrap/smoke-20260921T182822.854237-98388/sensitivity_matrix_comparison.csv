@@ -1,0 +1,5 @@
+"check","dataset","tier","status","max_abs_covariance_difference","max_abs_correlation_difference","max_abs_repeatability_difference"
+"red_knots_log_BMR_W","red_knots","B","FITTED",0.0699734474128414,0.0677347416599859,0.032901395919934
+"red_knots_log_BMR_W","red_knots","W","FITTED",0.0179303966438939,0.0478012394691035,0.032901395919934
+"dogs_trait_specific_quadratic_year_centered","dogs","B","FITTED",0.00769757777437358,0.010430158969468,0.0341341428770397
+"dogs_trait_specific_quadratic_year_centered","dogs","W","FITTED",0.0685319666734492,0.0449850176595193,0.0341341428770397

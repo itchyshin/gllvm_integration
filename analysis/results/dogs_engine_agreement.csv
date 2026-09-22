@@ -1,13 +1,13 @@
 "dataset","tier","trait_1","trait_2","glmmTMB_correlation","gllvmTMB_correlation","absolute_difference"
-"dogs","B","chasing","attachment and attention seeking",0.194806578887003,0.194806978290795,3.99403792566977e-07
-"dogs","B","excitability","attachment and attention seeking",0.438377756735503,0.4383773521462,4.04589302893665e-07
-"dogs","B","trainability","attachment and attention seeking",0.0361630176362838,0.03616311645509,9.88188061934459e-08
-"dogs","B","trainability","chasing",0.019427696538838,0.0194273178450297,3.78693808304742e-07
-"dogs","B","chasing","excitability",0.235507725403115,0.235502273892327,5.45151078815143e-06
-"dogs","B","trainability","excitability",0.0437185955212221,0.0437176133572273,9.82163994821261e-07
-"dogs","W","chasing","attachment and attention seeking",0.108973865056138,0.108972712805769,1.15225036845246e-06
-"dogs","W","excitability","attachment and attention seeking",0.130820928911315,0.13082118605834,2.57147024784743e-07
-"dogs","W","trainability","attachment and attention seeking",-0.0603710176750591,-0.0603722737458099,1.25607075077139e-06
-"dogs","W","trainability","chasing",-0.060072410799488,-0.0600734821892401,1.07138975203452e-06
-"dogs","W","chasing","excitability",0.130173862978921,0.130173732129749,1.30849171858793e-07
-"dogs","W","trainability","excitability",-0.0721157185595168,-0.0721179090462625,2.19048674576783e-06
+"dogs","B","chasing","attachment and attention seeking",0.19480658058382,0.194808704933599,2.12434977930887e-06
+"dogs","B","excitability","attachment and attention seeking",0.438377757550412,0.438376334579905,1.42297050753637e-06
+"dogs","B","trainability","attachment and attention seeking",0.036163018772057,0.0361642973979755,1.27862591847716e-06
+"dogs","B","trainability","chasing",0.0194276970823367,0.0194283620735957,6.64991258947367e-07
+"dogs","B","chasing","excitability",0.235507725032741,0.235506694876116,1.03015662447636e-06
+"dogs","B","trainability","excitability",0.0437185964447386,0.0437194742176288,8.77772890157946e-07
+"dogs","W","chasing","attachment and attention seeking",0.108973867227551,0.108974215670431,3.48442880673816e-07
+"dogs","W","excitability","attachment and attention seeking",0.130820930093921,0.130818662344021,2.26774989917078e-06
+"dogs","W","trainability","attachment and attention seeking",-0.0603710187243211,-0.060370780015332,2.38708989096226e-07
+"dogs","W","trainability","chasing",-0.060072412365809,-0.0600734568185837,1.04445277480242e-06
+"dogs","W","chasing","excitability",0.130173865287363,0.130174386704837,5.21417473753338e-07
+"dogs","W","trainability","excitability",-0.0721157196547927,-0.072115492780012,2.26874780698272e-07

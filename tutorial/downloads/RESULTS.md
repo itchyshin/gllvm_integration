@@ -13,43 +13,70 @@ A fit is accepted only when its optimizer reports convergence, its Hessian is po
       dogs  glmmTMB     TRUE              0                TRUE       TRUE
       dogs gllvmTMB     TRUE             NA                TRUE       TRUE
  raw_max_gradient             boundary_note          selected_attempt
-     0.0029530364 near-zero unique variance                glmmTMB_ml
-     0.0008221625            near_zero_sd_B               gllvmTMB_ml
-     0.0016045096                      none glmmTMB_W_dispersion_BFGS
-     0.0053994563                      none             gllvmTMB_BFGS
-                      run_id                          fit_md5
- 20260907T222753.521558-5508 ba1473d0f4e2d243bca303f29ace535e
- 20260907T222753.521558-5508 4a898905b092229fe90f78d8e51422d1
- 20260907T222753.521558-5508 9a15233394adc17cce40aed758a5f42d
- 20260907T222753.521558-5508 415b30c53a5b7fad46b7065aa2719a4d
+     0.0024415049 near-zero unique variance              glmmTMB_BFGS
+     0.0007736028            near_zero_sd_B               gllvmTMB_ml
+     0.0015846760                      none glmmTMB_W_dispersion_BFGS
+     0.0028247532                      none             gllvmTMB_BFGS
+                       run_id                          fit_md5
+ 20260921T182251.433916-96603 5a53708b3ad6a64d4c7cbbfbefed96da
+ 20260921T182251.433916-96603 0ac4750cf4dbc6914a804d7d19ea36ea
+ 20260921T182251.433916-96603 45195e41adcfda90dfca5789123d2c1b
+ 20260921T182251.433916-96603 835acb2f43f088c097d206cac470a5e3
 ```
 
 ```text
    dataset           glmmTMB_attempt gllvmTMB_attempt glmmTMB_logLik
- red_knots                glmmTMB_ml      gllvmTMB_ml      -1803.354
+ red_knots              glmmTMB_BFGS      gllvmTMB_ml      -2051.100
       dogs glmmTMB_W_dispersion_BFGS    gllvmTMB_BFGS      -3919.809
  gllvmTMB_logLik glmmTMB_objective gllvmTMB_objective
-       -1803.354          1803.354           1803.354
+       -2051.100          2051.100           2051.100
        -3919.809          3919.809           3919.809
  max_abs_covariance_difference_B max_abs_covariance_difference_W
-                    3.570746e-06                    4.479115e-06
-                    3.572817e-06                    1.555085e-06
+                    3.442847e-06                    5.552226e-06
+                    1.541801e-06                    2.815594e-06
 ```
 
 The main matched teaching examples are red knots and dogs. 
-red_knots: objective difference 1.68e-07; maximum total-covariance differences B 3.57e-06 and W 4.48e-06.
+red_knots: objective difference 9.94e-07; maximum total-covariance differences B 3.44e-06 and W 5.55e-06.
  
-dogs: objective difference 8.31e-08; maximum total-covariance differences B 3.57e-06 and W 1.56e-06.
+dogs: objective difference 8.32e-08; maximum total-covariance differences B 1.54e-06 and W 2.82e-06.
  The dogs glmmTMB fit uses trait-specific Gaussian dispersion as the W diagonal and an `rr()` W component; this is the same marginal rank-one-plus-diagonal W covariance target as `unique = TRUE` in gllvmTMB, adopted after the observation-level diagonal representation produced a near-zero-noise numerical problem. Comparisons use B/W latent-plus-unique components and exclude gllvmTMB's separate tiny Gaussian epsilon residual; a maximum covariance difference below `1e-4` is the declared numerical agreement tolerance.
 
 ## Frozen data decisions
 
 ```text
-   dataset                   item value                            detail
- red_knots            source_rows   464                     knot_data.csv
- red_knots retained_complete_rows   387 mass, gizzard, BMR_W, exploration
- red_knots            individuals    58                               RNR
- red_knots              occasions   387                RNR:year:replicate
+   dataset                     item value
+ red_knots           source_periods   464
+ red_knots         retained_periods   464
+ red_knots              individuals    58
+ red_knots                occasions   464
+ red_knots observed_response_values  1779
+ red_knots     response_mask_sha256    NA
+ red_knots               source_md5    NA
+ red_knots            mass_observed   464
+ red_knots             mass_missing     0
+ red_knots         gizzard_observed   464
+ red_knots          gizzard_missing     0
+ red_knots           BMR_W_observed   387
+ red_knots            BMR_W_missing    77
+ red_knots     exploration_observed   464
+ red_knots      exploration_missing     0
+                                                           detail
+                                                    knot_data.csv
+   available-response analysis; no period removed for missing BMR
+                                                              RNR
+                                               RNR:year:replicate
+                                                  all four traits
+ 27ad9117932f8b6728424544d8fcc73512b199863115e13e77fd7e3985077154
+                                 e916833b1f80f6fb8669394988d909ce
+                                               available response
+                                                      not imputed
+                                               available response
+                                                      not imputed
+                                               available response
+                                                      not imputed
+                                               available response
+                                                      not imputed
 ```
 
 ```text

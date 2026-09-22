@@ -1,7 +1,0 @@
-{
-  "record_type": "paired_concordance_runtime",
-  "scope": "Campaign-only lock for the paired gllvmTMB concordance check; it is not a timing-smoke manifest.",
-  "gllvmTMB": "0.7.1",
-  "software_versions_path": "analysis/results/software_versions.txt",
-  "software_versions_sha256": "0da8840d0ef6971eab9ad6066fc9f2f1c5ba2e7228848fc6ce7bf34ce372c1ee"
-}

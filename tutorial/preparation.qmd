@@ -32,7 +32,7 @@ Run the following commands **from the repository root**, the directory containin
 
 | Dataset | Source records | Analysis records | Repeated structure | Response set |
 |---|---:|---:|---|---|
-| Red knots | 464 | 387 complete records | 58 `RNR` birds; period key `RNR:year:replicate` | mass, gizzard, BMR_W, exploration |
+| Red knots | 464 | 464 periods; 1,779 observed trait values | 58 `RNR` birds; period key `RNR:year:replicate` | mass 464; gizzard 464; BMR_W 387; exploration 464 |
 | Dogs | 900 | 900 complete records | 100 `subject_id` dogs; annual `subject_id:year_in_study` occasions | trainability, chasing, excitability, attachment/attention-seeking |
 
 ```r
@@ -43,9 +43,11 @@ utils::head(knots_raw[, c("RNR", "year", "diet", "replicate", "mass", "gizzard",
 
 The red-knot source documents mass at the exploration observation but BMR from a separate measurement. Therefore `RNR:year:replicate` is a **within-period key**, not evidence that every trait was observed simultaneously. Uneven or non-simultaneous schedules change the meaning of W: it summarizes joint deviations for the records treated as a period by the analysis, not a universal moment-to-moment behavioural state.
 
+The red-knot data have 77 missing BMR measurements, predominantly in year 0. An **available-response analysis** keeps all 464 periods and uses each observed trait value. A period with missing BMR contributes no BMR information, but it still contributes its body mass, gizzard mass, and exploration measurements. This is not imputation: no BMR value is filled in. It is also not a model for why BMR is missing. The interpretation relies on missingness being ignorable after the recorded year, diet, and repeated-measures design are considered; the data audit cannot prove that assumption.
+
 ## The preparation used here
 
-This is a copyable compact version of the red-knot preparation. It has three deliberate steps: define factors and period keys, retain complete rows for the selected trait set, then centre and scale each selected trait. Scaling makes covariance magnitudes comparable across traits; it does not make a distribution Gaussian.
+This is a copyable compact version of the red-knot preparation. It has three deliberate steps: define factors and period keys, retain every period while preserving missing response cells, then centre and scale each trait using its observed values. Scaling makes covariance magnitudes comparable across traits; it does not make a distribution Gaussian.
 
 ```r
 z <- function(x) as.numeric(scale(x))
@@ -56,11 +58,15 @@ knots_raw$diet <- factor(knots_raw$diet)
 knots_raw$replicate <- factor(knots_raw$replicate)
 knots_raw$occasion <- interaction(knots_raw$RNR, knots_raw$year,
                                   knots_raw$replicate, drop = TRUE, sep = "__")
-knot_wide <- knots_raw[complete.cases(knots_raw[k_traits]),
+knot_wide <- knots_raw[
   c("RNR", "year", "diet", "replicate", "occasion", k_traits)]
 names(knot_wide)[names(knot_wide) == "RNR"] <- "individual"
 knot_wide[k_traits] <- lapply(knot_wide[k_traits], z)
-stopifnot(nrow(knot_wide) == 387L, nlevels(knot_wide$individual) == 58L)
+stopifnot(
+  nrow(knot_wide) == 464L,
+  nlevels(knot_wide$individual) == 58L,
+  all(unname(colSums(!is.na(knot_wide[k_traits]))) == c(464L, 464L, 387L, 464L))
+)
 ```
 
 ::: {.callout-tip}

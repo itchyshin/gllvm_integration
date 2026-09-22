@@ -1,0 +1,96 @@
+{
+  "schema_version": 4,
+  "mode": "smoke",
+  "run_directory": "smoke-20260921T182822.854237-98388",
+  "generated_at": "2026-09-22 00:30:05 UTC",
+  "datasets": ["red_knots", "dogs"],
+  "replicates": 5,
+  "attempted_refits": 14,
+  "completed_refits": 14,
+  "failed_refits": 0,
+  "accepted_refits": 10,
+  "rng": {
+    "kind": "L'Ecuyer-CMRG",
+    "master_seed": 20260907,
+    "seed_table": "frozen_dataset_replicate_seeds.csv",
+    "seed_table_replicates_per_dataset": 2000
+  },
+  "generator": "explicit Gaussian B/W draws on the full response grid, followed by restoration of the frozen response mask; simulate.glmmTMB not used",
+  "frozen": {
+    "git_head": "c7492bf7d19125b5b9abb887d32216a032113513",
+    "spec_sha256": "28719540656ddcff0a4217e3dca445c9aed21f3f2c41f23a1aac0130db8545b1",
+    "red_knot_data_sha256": "7f05fd50f7034c166ed96c2af8e95084f555fdb63c956e5d54198b3a4ea95d54",
+    "dogs_data_sha256": "6990e9aa38751a0e19836bfdc3192579685de51d56fcda1dac3c2b8fe3fbecac",
+    "red_knots_response_mask_sha256": "27ad9117932f8b6728424544d8fcc73512b199863115e13e77fd7e3985077154",
+    "response_cell_counts": {
+      "red_knots": {
+        "full": 1856,
+        "observed": 1779,
+        "mask_sha256": "27ad9117932f8b6728424544d8fcc73512b199863115e13e77fd7e3985077154"
+      },
+      "dogs": {
+        "full": 3600,
+        "observed": 3600,
+        "mask_sha256": "a6613405287efa0de1ece82bca6bcd85134d65aa9c40429d7f6ca7b2f01970bb"
+      }
+    },
+    "files_sha256": {
+      "SPEC.md": "28719540656ddcff0a4217e3dca445c9aed21f3f2c41f23a1aac0130db8545b1",
+      "21_bootstrap_uncertainty.R": "71373a6299f8799b808c2222128611fb16e51afbdcaa76bc1cec491ff2170d48",
+      "bootstrap_helpers.R": "0eaf5a2aa92752cadf8405fe5f89fc665e8a907eb2699badb94fda64514ad511",
+      "red_knots_glmmTMB_BFGS.rds": "6c11784e0f5e6eac8361664a605656de3420a8d690c0b5a2d04a4cd52ba07126",
+      "red_knots_response_mask.rds": "c1289282cb7910b332db31aefd76218de167dc536582a77c7d151af0819af7ec",
+      "dogs_glmmTMB_W_dispersion_BFGS.rds": "10abd642ef6bb8d3c92eac16c465e914ef3139b45a5ad202e64681e989c3e693",
+      "knot_data.csv": "7f05fd50f7034c166ed96c2af8e95084f555fdb63c956e5d54198b3a4ea95d54",
+      "dogs.csv": "6990e9aa38751a0e19836bfdc3192579685de51d56fcda1dac3c2b8fe3fbecac"
+    },
+    "rank_between": 1,
+    "rank_within": 1,
+    "controls": {
+      "red_knots": {
+        "optimizer": "nlminb",
+        "iter.max": 1500,
+        "eval.max": 2000
+      },
+      "dogs": {
+        "optimizer": "optim",
+        "method": "BFGS",
+        "maxit": 5000,
+        "reltol": 1e-13
+      }
+    },
+    "targets": ["B/W covariance", "B/W correlation", "repeatability", "c2B", "c2W", "B-W correlation contrast"]
+  },
+  "software": {
+    "R": "R version 4.6.0 (2026-04-24)",
+    "glmmTMB": "1.1.14"
+  },
+  "design": {
+    "traits": {
+      "red_knots": ["mass", "gizzard", "BMR_W", "exploration"],
+      "dogs": ["score_trainability", "score_chasing", "score_excitability", "score_attachment_attention_seeking"]
+    },
+    "fixed_effects": {
+      "red_knots": "0 + trait + trait:year + trait:diet",
+      "dogs": "0 + trait + trait:year_in_study"
+    },
+    "covariance": "rank-one rr() plus declared diagonal; dogs W diagonal is trait-specific dispersion exactly once"
+  },
+  "assumptions": ["conditional on the frozen observation schedule", "conditional temporal independence across occasions", "B/W covariance is constant across retained occasions and conditions"],
+  "endpoint_eligibility": {
+    "attempted_denominator": "all raw primary and retained retry calls",
+    "accepted_denominator": "at most one accepted call per nominal dataset-replicate; only accepted calls enter targets.csv",
+    "interval_boundary": "bootstrap intervals, if later computed, do not demonstrate nominal coverage; repeated simulation is required for coverage evidence"
+  },
+  "memory_observation": {
+    "status": "BLOCKED",
+    "mechanism": "macOS ps -o rss= -p PID",
+    "value": {},
+    "limitation": "The managed sandbox rejected /bin/ps with Operation not permitted; no reliable per-process RSS observation is available in this run."
+  },
+  "acceptance_rule": "accepted requires convergence code 0, finite objective and gradient, gradient <= 0.01, structural matrix checks, and target range checks. Hessian status is recorded but is not an acceptance gate; non-PD Hessians are never described as passed.",
+  "retry_strategy": "For red-knot primary fits that fail acceptance, retain primary and retry once with BFGS initialized from the primary parameter list.",
+  "full_campaign_forecast_seconds": 32043.526,
+  "full_campaign_executed": false,
+  "note": "No confidence intervals are reported; the full campaign requires its own approval gate."
+}

@@ -16,6 +16,6 @@ stopifnot(
   all(is.finite(x$lower_95_wald) & is.finite(x$upper_95_wald)),
   all(x$lower_95_wald < x$estimate & x$estimate < x$upper_95_wald),
   all(x$engine == "glmmTMB"),
-  all(x$selected_attempt == "glmmTMB_ml")
+  all(x$selected_attempt == "glmmTMB_BFGS")
 )
 cat("RED_KNOT_FIXED_EFFECTS_PASS: twelve retained intercept, year, and diet coefficients have valid Wald intervals.\n")

@@ -30,10 +30,10 @@ normalise_trait_matrix <- function(x, traits) {
 
 # The source of the declared W diagonal is part of the frozen specification,
 # not something inferred from an estimated covariance.  Red knots use an
-# explicit diag() W block; the dogs and charr formulations use trait-specific
+# explicit diag() W block; the dog formulation uses trait-specific
 # Gaussian dispersion, which must enter exactly once.
 declared_w_unique_source <- function(dataset) {
-  source <- c(red_knots = "diag", dogs = "dispersion", charr = "dispersion")[[dataset]]
+  source <- c(red_knots = "diag", dogs = "dispersion")[[dataset]]
   if (is.null(source)) stop("No declared W unique-variance source for dataset: ", dataset, call. = FALSE)
   source
 }
@@ -145,28 +145,74 @@ covariance_recovery_check <- function(draws, target, multiplier = 8, tolerance =
   )
 }
 
-simulate_explicit_gaussian <- function(reference_fit, mats, traits) {
-  frame <- reference_fit$frame
-  x <- stats::model.matrix(reference_fit, component = "cond")
-  beta <- glmmTMB::fixef(reference_fit)$cond
-  if (!identical(colnames(x), names(beta))) stop("Frozen fixed-effect design no longer aligns with coefficients.", call. = FALSE)
+make_full_response_long <- function(wide, traits) {
+  required <- c("individual", "occasion", traits)
+  if (!all(required %in% names(wide))) stop("Frozen wide data lack a required response key or trait.", call. = FALSE)
+  out <- do.call(rbind, lapply(traits, function(trait) {
+    z <- wide
+    z$value <- z[[trait]]
+    z$trait <- trait
+    z
+  }))
+  out$trait <- factor(out$trait, levels = traits)
+  rownames(out) <- NULL
+  out
+}
+
+mask_hash_from_long <- function(long) {
+  required <- c("individual", "occasion", "trait", "value")
+  if (!all(required %in% names(long))) stop("Response data lack fields needed to hash the mask.", call. = FALSE)
+  z <- long[order(as.character(long$individual), as.character(long$occasion), as.character(long$trait)), required]
+  key <- paste(as.character(z$individual), as.character(z$occasion), as.character(z$trait),
+               as.integer(!is.na(z$value)), sep = "\t")
+  path <- tempfile("response-mask-", fileext = ".txt")
+  on.exit(unlink(path), add = TRUE)
+  writeLines(key, path, useBytes = TRUE)
+  out <- system2("shasum", c("-a", "256", shQuote(path)), stdout = TRUE)
+  sub("\\s+.*$", "", out[[1L]])
+}
+
+simulate_explicit_gaussian <- function(reference_fit, mats, traits, full_data = NULL, expected_mask_sha256 = NULL, mean_formula = NULL) {
+  # The fitted `frame` holds observed likelihood rows only.  For the
+  # available-response red-knot analysis we regenerate the complete trait grid
+  # and then reset exactly the original missing response cells before refitting.
+  # This makes the observation rule explicit rather than relying on a package's
+  # implicit handling of missing response rows.
+  frame <- if (is.null(full_data)) reference_fit$frame else full_data
+  if (!all(c("individual", "occasion", "trait", "value") %in% names(frame))) {
+    stop("Simulation frame lacks individual, occasion, trait, or value.", call. = FALSE)
+  }
   trait <- as.character(frame$trait)
   if (!all(trait %in% traits)) stop("Frozen response rows do not identify the requested traits.", call. = FALSE)
+  observed <- !is.na(frame$value)
+  observed_hash <- mask_hash_from_long(frame)
+  if (!is.null(expected_mask_sha256) && !identical(observed_hash, expected_mask_sha256)) {
+    stop("The simulation frame does not reproduce the frozen response mask.", call. = FALSE)
+  }
+
+  # The explicit fixed-effect design avoids a package-specific NA action while
+  # matching the frozen conditional-model columns and coefficients.
+  if (is.null(mean_formula)) stop("The declared mean formula is required for explicit simulation.", call. = FALSE)
+  x <- stats::model.matrix(mean_formula, data = frame)
+  beta <- glmmTMB::fixef(reference_fit)$cond
+  if (!identical(colnames(x), names(beta))) stop("Frozen fixed-effect design no longer aligns with coefficients.", call. = FALSE)
   individuals <- unique(as.character(frame$individual)); occasions <- unique(as.character(frame$occasion))
   b <- draw_mvn(length(individuals), mats$B__total); w <- draw_mvn(length(occasions), mats$W__total)
   i <- match(as.character(frame$individual), individuals); s <- match(as.character(frame$occasion), occasions); t <- match(trait, traits)
   out <- frame
-  out$value <- as.numeric(x %*% beta) + b[cbind(i, t)] + w[cbind(s, t)]
+  generated <- as.numeric(x %*% beta) + b[cbind(i, t)] + w[cbind(s, t)]
+  out$value <- generated
+  out$value[!observed] <- NA_real_
+  if (!identical(mask_hash_from_long(out), observed_hash)) stop("Simulated response mask changed before refitting.", call. = FALSE)
   b_signal <- min(apply(b, 2L, stats::var)); w_signal <- min(apply(w, 2L, stats::var))
   if (!is.finite(b_signal) || !is.finite(w_signal) || b_signal <= 1e-12 || w_signal <= 1e-12)
     stop("Explicit simulation lacks fresh B/W variation.", call. = FALSE)
   b_recovery <- covariance_recovery_check(b, mats$B__total)
   w_recovery <- covariance_recovery_check(w, mats$W__total)
-  # Finite groups/occasions are an ordinary random draw from the Gaussian
-  # bootstrap target. Recovery is retained as a diagnostic, never used to
-  # reject or redraw a dataset (which would truncate the generator).
-  list(data = out, b_signal = b_signal, w_signal = w_signal, b_recovery = b_recovery, w_recovery = w_recovery,
-       generator = "explicit_gaussian_B_plus_W")
+  list(data = out, response_mask_sha256 = observed_hash, n_full_response_cells = nrow(out),
+       n_observed_response_cells = sum(observed), b_signal = b_signal, w_signal = w_signal,
+       b_recovery = b_recovery, w_recovery = w_recovery,
+       generator = "explicit_gaussian_B_plus_W_then_restore_frozen_response_mask")
 }
 
 seed_text <- function(seed) paste(seed, collapse = ";")

@@ -55,7 +55,7 @@ prepared$scaling
 
 The starter stops on duplicate individual--occasion--trait rows, missing identifiers, non-numeric or infinite responses, constant traits, inconsistent occasion-level predictors, and data without repeat structure. It reports missing trait measurements separately from absent trait rows. It constructs a globally unique occasion key, so a label such as `first` can recur across individuals without silently combining observations.
 
-If you deliberately choose `missing = "complete_occasions"`, an entire occasion is removed when any selected trait or predictor is missing. That is a transparent complete-case analysis, not a missing-data model. The saved audit and scaling record belong beside your fitted result.
+If you deliberately choose `missing = "complete_occasions"`, an entire occasion is removed when any selected trait or predictor is missing. That is a transparent complete-case analysis, not a missing-data model. The saved audit and scaling record belong beside your fitted result. If you choose an available-response likelihood instead, state that choice before fitting and follow the [red-knot example](red-knots.html#keep-observed-responses-when-bmr-is-missing), which shows how observed traits can remain when one response is missing.
 
 ## Separate predictor effects before fitting
 

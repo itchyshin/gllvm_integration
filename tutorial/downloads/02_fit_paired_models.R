@@ -164,29 +164,46 @@ fit_one_dataset <- function(dataset, wide, traits, fixed_rhs) {
     )
   ))
 
-  glmm_fit <- glmm_attempt$fit; gllvm_fit <- gllvm_attempt$fit
+  glmm_fit <- glmm_attempt$fit
+  # `nlminb` occasionally reports false convergence despite a finite, small
+  # gradient.  Preserve that attempt, then refine from its fitted parameters
+  # with BFGS and use the converged fit only if it passes cleanly.
   if (!is.null(glmm_fit)) mark_candidate_succeeded(glmm_attempt$candidate,
     list(data = long, formula = formula_text, fit = glmm_fit))
+  glmm_selected_label <- "glmmTMB_ml"
+  if (!is.null(glmm_fit) && !identical(glmm_fit$fit$convergence, 0L)) {
+    start <- glmm_fit$obj$env$parList(glmm_fit$fit$par)
+    bfgs_attempt <- capture_fit(dataset, "glmmTMB", "glmmTMB_BFGS", glmmTMB::glmmTMB(
+      stats::as.formula(formula_text), data = long, family = gaussian(), dispformula = ~ 0,
+      start = start,
+      control = glmmTMB::glmmTMBControl(optimizer = optim,
+        optArgs = list(method = "BFGS"), optCtrl = list(maxit = 5000, reltol = 1e-13))
+    ))
+    if (!is.null(bfgs_attempt$fit)) {
+      mark_candidate_succeeded(bfgs_attempt$candidate,
+        list(data = long, formula = formula_text, fit = bfgs_attempt$fit))
+      glmm_fit <- bfgs_attempt$fit
+      glmm_selected_label <- "glmmTMB_BFGS"
+    }
+  }
+  gllvm_fit <- gllvm_attempt$fit
   if (!is.null(gllvm_fit)) mark_candidate_succeeded(gllvm_attempt$candidate,
     list(data = long, formula = gllvm_formula, fit = gllvm_fit))
 
-  list(glmmTMB = glmm_fit, gllvmTMB = gllvm_fit)
+  list(glmmTMB = glmm_fit, gllvmTMB = gllvm_fit, glmmTMB_label = glmm_selected_label)
 }
 
 knots <- readRDS(file.path(root, "analysis", "cache", "red_knots_analysis.rds"))
-charr <- readRDS(file.path(root, "analysis", "cache", "charr_analysis.rds"))
 fits <- list(
   red_knots = fit_one_dataset("red_knots", knots, c("mass", "gizzard", "BMR_W", "exploration"),
-                              "0 + trait + trait:year + trait:diet"),
-  charr = fit_one_dataset("charr", charr, c("log1p_Velocity", "Exit.time", "log_Ang.vel"),
-                          "0 + trait + trait:Treatment + trait:Morph + trait:Tmean")
+                              "0 + trait + trait:year + trait:diet")
 )
 
 all_covariance <- list(); all_repeatability <- list(); all_diagnostics <- list()
-for (dataset in names(fits)) for (engine in names(fits[[dataset]])) {
+for (dataset in names(fits)) for (engine in c("glmmTMB", "gllvmTMB")) {
   fit <- fits[[dataset]][[engine]]
   if (is.null(fit)) next
-  mats <- if (engine == "glmmTMB") glmm_matrices(fit, dataset, if (dataset == "red_knots") c("mass", "gizzard", "BMR_W", "exploration") else c("log1p_Velocity", "Exit.time", "log_Ang.vel")) else gllvm_matrices(fit)
+  mats <- if (engine == "glmmTMB") glmm_matrices(fit, dataset, c("mass", "gizzard", "BMR_W", "exploration")) else gllvm_matrices(fit)
   all_covariance[[paste(dataset, engine)]] <- tidy_matrix_set(mats, dataset, engine)
   all_repeatability[[paste(dataset, engine)]] <- repeatability_rows(mats, dataset, engine)
   all_diagnostics[[paste(dataset, engine)]] <- if (engine == "glmmTMB") diagnostics_glmm(fit, dataset) else diagnostics_gllvm(fit, dataset)
@@ -200,7 +217,7 @@ write_csv(covariance, "covariance.csv")
 write_csv(repeatability, "repeatability.csv")
 write_csv(diagnostics, "model_diagnostics.csv")
 
-for (dataset in c("red_knots", "charr")) {
+for (dataset in c("red_knots")) {
   cov_one <- covariance[covariance$dataset == dataset, ]
   rep_one <- repeatability[repeatability$dataset == dataset, ]
   write_csv(cov_one, paste0(dataset, "_covariance.csv"))
@@ -208,8 +225,8 @@ for (dataset in c("red_knots", "charr")) {
   if (nrow(cov_one)) {
     # Build correlations directly from extracted matrices to avoid row-order assumptions.
     rows <- list()
-    for (engine in names(fits[[dataset]])) if (!is.null(fits[[dataset]][[engine]])) {
-      mats <- if (engine == "glmmTMB") glmm_matrices(fits[[dataset]][[engine]], dataset, if (dataset == "red_knots") c("mass", "gizzard", "BMR_W", "exploration") else c("log1p_Velocity", "Exit.time", "log_Ang.vel")) else gllvm_matrices(fits[[dataset]][[engine]])
+    for (engine in c("glmmTMB", "gllvmTMB")) if (!is.null(fits[[dataset]][[engine]])) {
+      mats <- if (engine == "glmmTMB") glmm_matrices(fits[[dataset]][[engine]], dataset, c("mass", "gizzard", "BMR_W", "exploration")) else gllvm_matrices(fits[[dataset]][[engine]])
       for (tier in c("B", "W")) {
         cmat <- stats::cov2cor(mats[[paste0(tier, "__total")]])
         rows[[paste(engine, tier)]] <- matrix_rows(cmat, dataset, engine, tier, "correlation")

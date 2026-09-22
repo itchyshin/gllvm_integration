@@ -1,0 +1,22 @@
+"campaign_id","failure_reason","attempts"
+"campaign-available-response-20260921-v5","hessian_not_positive_definite",1069
+"campaign-available-response-20260921-v5","optimizer_convergence_nonzero",713
+"campaign-available-response-20260921-v3","hessian_not_positive_definite",397
+"campaign-available-response-20260921-v3","optimizer_convergence_nonzero",300
+"campaign-available-response-20260921-v4","hessian_not_positive_definite",275
+"campaign-available-response-20260921-v4","optimizer_convergence_nonzero",196
+"campaign-available-response-20260921-v5","optimizer_convergence_nonzero | hessian_not_positive_definite",166
+"campaign-available-response-20260921-v5","gradient_gt_0.01",105
+"campaign-available-response-20260921-v5","optimizer_convergence_nonzero | gradient_gt_0.01",94
+"campaign-available-response-20260921-v3","optimizer_convergence_nonzero | hessian_not_positive_definite",70
+"campaign-available-response-20260921-v5","gradient_gt_0.01 | hessian_not_positive_definite",47
+"campaign-available-response-20260921-v4","optimizer_convergence_nonzero | hessian_not_positive_definite",46
+"campaign-available-response-20260921-v3","gradient_gt_0.01",39
+"campaign-available-response-20260921-v3","optimizer_convergence_nonzero | gradient_gt_0.01",33
+"campaign-available-response-20260921-v4","gradient_gt_0.01",27
+"campaign-available-response-20260921-v3","gradient_gt_0.01 | hessian_not_positive_definite",20
+"campaign-available-response-20260921-v4","optimizer_convergence_nonzero | gradient_gt_0.01",19
+"campaign-available-response-20260921-v4","gradient_gt_0.01 | hessian_not_positive_definite",15
+"campaign-available-response-20260921-v3","optimizer_convergence_nonzero | gradient_gt_0.01 | hessian_not_positive_definite",5
+"campaign-available-response-20260921-v5","optimizer_convergence_nonzero | gradient_gt_0.01 | hessian_not_positive_definite",4
+"campaign-available-response-20260921-v4","optimizer_convergence_nonzero | gradient_gt_0.01 | hessian_not_positive_definite",3

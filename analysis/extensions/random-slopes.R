@@ -246,7 +246,9 @@ sex_correlation_summary <- function(fits) {
   do.call(rbind, lapply(names(fits), function(sex) {
     B <- sum_group_blocks(fits[[sex]], "individual")
     C <- cov2cor(B)
-    data.frame(sex = sex, trait_1 = rownames(C)[c(1, 1, 2)], trait_2 = colnames(C)[c(2, 3, 3)],
+    data.frame(sex = sex,
+               trait_1 = sub("^trait", "", rownames(C)[c(1, 1, 2)]),
+               trait_2 = sub("^trait", "", colnames(C)[c(2, 3, 3)]),
                correlation = C[cbind(c(1, 1, 2), c(2, 3, 3))])
   }))
 }
@@ -262,7 +264,9 @@ plot_sex_repeatability <- function(tab, path) {
 }
 
 plot_sex_correlations <- function(tab, path) {
-  tab$pair <- paste(tab$trait_1, tab$trait_2, sep = "--")
+  tab$pair <- factor(paste(tab$trait_1, tab$trait_2, sep = "--"),
+                     levels = c("boldness--exploration", "boldness--activity", "exploration--activity"),
+                     labels = c("Boldness-exploration", "Boldness-activity", "Exploration-activity"))
   p <- ggplot(tab, aes(pair, correlation, colour = sex, shape = sex, group = sex)) +
     geom_hline(yintercept = 0, linetype = "dashed", colour = "grey60") +
     geom_point(size = 3, position = position_dodge(width = .35)) +

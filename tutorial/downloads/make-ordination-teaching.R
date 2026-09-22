@@ -97,9 +97,10 @@ make_biplot <- function(scores, loadings, title, point_label) {
                  linewidth = 0.7, colour = "#e48624") +
     geom_text(data = arrow, inherit.aes = FALSE,
               aes(x = axis_1, y = axis_2, label = trait),
-              hjust = 0.5, vjust = -0.55, size = 3.4, colour = "#7a3e00") +
+              hjust = 0.5, vjust = -0.55, size = 2.8, colour = "#7a3e00") +
     labs(title = title, x = "Latent axis 1", y = "Latent axis 2") +
-    theme_minimal(base_size = 11) +
+    coord_equal() +
+    theme_minimal(base_size = 10) +
     theme(plot.title = element_text(face = "bold"),
           panel.grid.minor = element_blank())
 }
@@ -151,9 +152,9 @@ rank_two_plot <-
     subtitle = "Known values from a six-trait simulation; B and W shown separately."
   )
 ggsave(file.path(out_fig, "ordination-rank-two.png"), rank_two_plot,
-       width = 11, height = 5.4, dpi = 300)
+       width = 9.6, height = 5.2, dpi = 300)
 ggsave(file.path(out_fig, "ordination-rank-two.pdf"), rank_two_plot,
-       width = 11, height = 5.4)
+       width = 9.6, height = 5.2)
 
 # Public data for the optional fitting exercise. Truth records make the plotted
 # teaching quantities auditable without claiming fitted recovery.

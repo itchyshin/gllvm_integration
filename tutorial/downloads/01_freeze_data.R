@@ -1,83 +1,102 @@
 #!/usr/bin/env Rscript
 
-# Freeze the two source-derived analysis frames and audit all row/key decisions.
+# Freeze the available-response red-knot analysis frame.  This deliberately
+# keeps a period when BMR is unavailable: the missing BMR cell contributes no
+# direct BMR likelihood, but the observed traits from that period remain data.
 
-root <- normalizePath(file.path(getwd()), mustWork = TRUE)
+root <- normalizePath(getwd(), mustWork = TRUE)
 stopifnot(file.exists(file.path(root, "analysis", "SPEC.md")))
 dir.create(file.path(root, "analysis", "cache"), recursive = TRUE, showWarnings = FALSE)
 dir.create(file.path(root, "analysis", "results"), recursive = TRUE, showWarnings = FALSE)
 
-library(readxl)
-
-standardise <- function(x) as.numeric(scale(x))
+traits <- c("mass", "gizzard", "BMR_W", "exploration")
 write_csv <- function(x, name) {
   utils::write.csv(x, file.path(root, "analysis", "results", name), row.names = FALSE)
 }
+sha256_text <- function(x) {
+  path <- tempfile("red-knot-mask-", fileext = ".txt")
+  on.exit(unlink(path), add = TRUE)
+  writeLines(enc2utf8(x), path, useBytes = TRUE)
+  out <- system2("shasum", c("-a", "256", shQuote(path)), stdout = TRUE)
+  sub("\\s+.*$", "", out[[1L]])
+}
+standardise_observed <- function(x) {
+  (x - mean(x, na.rm = TRUE)) / stats::sd(x, na.rm = TRUE)
+}
 
-# Red knots -------------------------------------------------------------------
 knots <- utils::read.csv(file.path(root, "data", "bird", "knot_data.csv"),
                          check.names = FALSE)
-if (names(knots)[1] == "") knots <- knots[-1]
-knots$RNR <- factor(knots$RNR)
+if (identical(names(knots)[[1L]], "")) knots <- knots[-1L]
+required <- c("RNR", "year", "diet", "replicate", traits)
+if (!all(required %in% names(knots))) stop("The red-knot source lacks a required column.", call. = FALSE)
+if (nrow(knots) != 464L) stop("Expected 464 source periods.", call. = FALSE)
+if (anyNA(knots[c("RNR", "year", "diet", "replicate")])) {
+  stop("The declared red-knot identifiers or design variables contain missing values.", call. = FALSE)
+}
+
+knots <- knots[c("RNR", "year", "diet", "replicate", traits)]
+names(knots)[names(knots) == "RNR"] <- "individual"
+knots$individual <- factor(knots$individual)
 knots$year <- factor(knots$year)
 knots$diet <- factor(knots$diet)
 knots$replicate <- factor(knots$replicate)
-knots$occasion <- interaction(knots$RNR, knots$year, knots$replicate,
+knots$occasion <- interaction(knots$individual, knots$year, knots$replicate,
                               drop = TRUE, sep = "__")
-k_traits <- c("mass", "gizzard", "BMR_W", "exploration")
-k_complete <- stats::complete.cases(knots[k_traits])
-knots <- knots[k_complete, c("RNR", "year", "diet", "replicate", "occasion", k_traits)]
-names(knots)[names(knots) == "RNR"] <- "individual"
-knots$individual <- droplevels(knots$individual)
-knots$occasion <- droplevels(knots$occasion)
-for (trait in k_traits) knots[[trait]] <- standardise(knots[[trait]])
+for (trait in traits) knots[[trait]] <- standardise_observed(knots[[trait]])
+knots <- knots[c("individual", "year", "diet", "replicate", "occasion", traits)]
 
-# Arctic charr ----------------------------------------------------------------
-charr <- as.data.frame(readxl::read_excel(file.path(root, "data", "fish", "Data.xlsx")))
-numeric_charr <- c("Velocity", "Exit.time", "Ang.vel", "Dtot", "Center.duration", "Shelter.duration", "Tmean")
-for (v in numeric_charr) charr[[v]] <- suppressWarnings(as.numeric(charr[[v]]))
-charr$Treatment <- factor(charr$Treatment)
-charr$Morph <- factor(charr$Morph)
-charr$Tank <- factor(charr$Tank)
-charr$Replicate <- factor(charr$Replicate)
-charr$analysis_key <- interaction(factor(charr$Indiv), charr$Treatment, charr$Morph,
-                                  charr$Tank, drop = TRUE, sep = "__")
-key_rep <- table(charr$analysis_key, charr$Replicate)
-if (!identical(colnames(key_rep), c("A", "B")) || !all(key_rep == 1L)) {
-  stop("Charr composite key does not have exactly one A and one B row per key.")
+# The mask is private because it carries row-level empirical identifiers.  Its
+# hash and aggregate counts are public audit material and are checked again in
+# every bootstrap receipt.
+mask_long <- do.call(rbind, lapply(traits, function(trait) data.frame(
+  individual = as.character(knots$individual), occasion = as.character(knots$occasion),
+  trait = trait, observed = !is.na(knots[[trait]]), stringsAsFactors = FALSE
+)))
+mask_long <- mask_long[order(mask_long$individual, mask_long$occasion, mask_long$trait), ]
+mask_key <- paste(mask_long$individual, mask_long$occasion, mask_long$trait,
+                  as.integer(mask_long$observed), sep = "\t")
+mask_hash <- sha256_text(mask_key)
+source_hash <- unname(tools::md5sum(file.path(root, "data", "bird", "knot_data.csv")))
+response_counts <- vapply(traits, function(trait) sum(!is.na(knots[[trait]])), integer(1))
+missing_counts <- nrow(knots) - response_counts
+
+if (!identical(unname(response_counts), c(464L, 464L, 387L, 464L))) {
+  stop("The available-response counts do not match the declared red-knot analysis.", call. = FALSE)
 }
-charr$occasion <- interaction(charr$analysis_key, charr$Replicate, drop = TRUE, sep = "__")
-# The composite is the local fish identity: raw Indiv is reused across composites.
-charr$individual <- factor(charr$analysis_key)
-c_traits <- c("log1p_Velocity", "Exit.time", "log_Ang.vel")
-charr$log1p_Velocity <- log1p(charr$Velocity)
-charr$log_Ang.vel <- log(charr$Ang.vel)
-c_complete <- stats::complete.cases(charr[c(c_traits, "Tmean")])
-charr <- charr[c_complete, c("individual", "Treatment", "Morph", "Tank", "Replicate",
-                             "analysis_key", "occasion", "Tmean", c_traits)]
-charr$individual <- droplevels(charr$individual)
-charr$occasion <- droplevels(charr$occasion)
-charr$Tmean <- standardise(charr$Tmean)
-for (trait in c_traits) charr[[trait]] <- standardise(charr[[trait]])
+if (nlevels(knots$individual) != 58L || nlevels(knots$occasion) != 464L) {
+  stop("The declared individual or occasion counts do not match the frozen analysis.", call. = FALSE)
+}
+if (any(tapply(!is.na(knots$BMR_W), knots$individual, sum) == 0L)) {
+  stop("At least one bird has no observed BMR measurements.", call. = FALSE)
+}
 
 saveRDS(knots, file.path(root, "analysis", "cache", "red_knots_analysis.rds"))
-saveRDS(charr, file.path(root, "analysis", "cache", "charr_analysis.rds"))
+saveRDS(list(mask = mask_long, mask_sha256 = mask_hash, source_md5 = source_hash,
+             source_periods = nrow(knots), observed_counts = response_counts),
+        file.path(root, "analysis", "cache", "red_knots_response_mask.rds"))
 
 audit <- rbind(
-  data.frame(dataset = "red_knots", item = "source_rows", value = 464, detail = "knot_data.csv"),
-  data.frame(dataset = "red_knots", item = "retained_complete_rows", value = nrow(knots), detail = paste(k_traits, collapse = ", ")),
+  data.frame(dataset = "red_knots", item = "source_periods", value = nrow(knots), detail = "knot_data.csv"),
+  data.frame(dataset = "red_knots", item = "retained_periods", value = nrow(knots), detail = "available-response analysis; no period removed for missing BMR"),
   data.frame(dataset = "red_knots", item = "individuals", value = nlevels(knots$individual), detail = "RNR"),
   data.frame(dataset = "red_knots", item = "occasions", value = nlevels(knots$occasion), detail = "RNR:year:replicate"),
-  data.frame(dataset = "charr", item = "source_rows", value = 2370, detail = "Data.xlsx"),
-  data.frame(dataset = "charr", item = "composite_keys", value = nrow(key_rep), detail = "Indiv:Treatment:Morph:Tank"),
-  data.frame(dataset = "charr", item = "keys_one_A_one_B", value = sum(rowSums(key_rep == 1L) == 2L), detail = "verified raw workbook"),
-  data.frame(dataset = "charr", item = "retained_complete_rows", value = nrow(charr), detail = paste(c_traits, collapse = ", ")),
-  data.frame(dataset = "charr", item = "temperature_transform", value = 1, detail = "Tmean centered and scaled after complete-case filter"),
-  data.frame(dataset = "charr", item = "individuals", value = nlevels(charr$individual), detail = "Indiv:Treatment:Morph:Tank composite"),
-  data.frame(dataset = "charr", item = "occasions", value = nlevels(charr$occasion), detail = "composite key:Replicate"),
-  data.frame(dataset = "charr", item = "Dtot_Velocity_correlation", value = round(stats::cor(as.numeric(readxl::read_excel(file.path(root, "data", "fish", "Data.xlsx"))$Dtot), suppressWarnings(as.numeric(readxl::read_excel(file.path(root, "data", "fish", "Data.xlsx"))$Velocity)), use = "complete.obs"), 6), detail = "raw scale"),
-  data.frame(dataset = "charr", item = "Center_duration_exact_zero", value = 502, detail = "excluded response"),
-  data.frame(dataset = "charr", item = "Shelter_duration_exact_1200", value = 49, detail = "excluded response")
+  data.frame(dataset = "red_knots", item = "observed_response_values", value = sum(response_counts), detail = "all four traits"),
+  data.frame(dataset = "red_knots", item = "response_mask_sha256", value = NA_real_, detail = mask_hash),
+  data.frame(dataset = "red_knots", item = "source_md5", value = NA_real_, detail = source_hash),
+  do.call(rbind, lapply(traits, function(trait) rbind(
+    data.frame(dataset = "red_knots", item = paste0(trait, "_observed"), value = response_counts[[trait]], detail = "available response"),
+    data.frame(dataset = "red_knots", item = paste0(trait, "_missing"), value = missing_counts[[trait]], detail = "not imputed")
+  )))
 )
 write_csv(audit, "data_audit.csv")
-cat("Frozen data: red knots", nrow(knots), "rows; charr", nrow(charr), "rows.\n")
+missingness <- rbind(
+  data.frame(group = "overall", level = "all periods", observed_BMR = sum(!is.na(knots$BMR_W)), missing_BMR = sum(is.na(knots$BMR_W))),
+  transform(as.data.frame(table(year = knots$year, missing_BMR = is.na(knots$BMR_W))),
+            group = "year", level = as.character(year), observed_BMR = ifelse(missing_BMR == FALSE, Freq, 0L), missing_BMR = ifelse(missing_BMR == TRUE, Freq, 0L))[, c("group", "level", "observed_BMR", "missing_BMR")],
+  transform(as.data.frame(table(diet = knots$diet, missing_BMR = is.na(knots$BMR_W))),
+            group = "diet", level = as.character(diet), observed_BMR = ifelse(missing_BMR == FALSE, Freq, 0L), missing_BMR = ifelse(missing_BMR == TRUE, Freq, 0L))[, c("group", "level", "observed_BMR", "missing_BMR")]
+)
+missingness <- stats::aggregate(cbind(observed_BMR, missing_BMR) ~ group + level, data = missingness, sum)
+write_csv(missingness, "red_knots_missingness_audit.csv")
+
+cat("Frozen available-response red knots:", nrow(knots), "periods,", sum(response_counts), "observed trait values; mask", mask_hash, "\n")

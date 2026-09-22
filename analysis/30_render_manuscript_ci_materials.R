@@ -16,11 +16,16 @@ output_dir <- args[[2L]]
 dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
 suppressPackageStartupMessages(library(ggplot2))
 
-intervals <- utils::read.csv(
-  file.path(root, "analysis", "results", "bootstrap", "campaign-20260908-r45-deadfix",
-            "intervals", "interval_summary.csv"),
-  stringsAsFactors = FALSE
+red_intervals <- utils::read.csv(
+  file.path(root, "analysis", "results", "bootstrap", "campaign-available-response-20260921-final",
+            "interval_summary.csv"), stringsAsFactors = FALSE
 )
+dog_intervals <- utils::read.csv(
+  file.path(root, "analysis", "results", "dogs_interval_summary.csv"), stringsAsFactors = FALSE
+)
+dog_intervals <- dog_intervals[dog_intervals$dataset == "dogs", , drop = FALSE]
+interval_columns <- c("dataset", "metric", "tier", "trait_row", "trait_col", "lower_95", "median", "upper_95", "stable")
+intervals <- rbind(red_intervals[, interval_columns], dog_intervals[, interval_columns])
 
 specifications <- list(
   red_knots = list(
@@ -63,10 +68,13 @@ interval_row <- function(dataset, metric, tier, trait) {
   x
 }
 
+round_display <- function(x, digits = 2L) {
+  x[abs(x) < 0.5 * 10^(-digits)] <- 0
+  sprintf(paste0("%.", digits, "f"), x)
+}
 latex_cell <- function(point, interval) {
-  marker <- if (isTRUE(interval$stable[[1L]])) "" else "$^{\\dagger}$"
-  sprintf("\\shortstack[r]{%.3f\\\\[-0.25ex]{\\scriptsize [%.2f, %.2f]%s}}",
-          point, interval$lower_95[[1L]], interval$upper_95[[1L]], marker)
+  sprintf("\\shortstack[r]{%.3f\\\\[-0.25ex]{\\scriptsize [%s, %s]}}",
+          point, round_display(interval$lower_95[[1L]]), round_display(interval$upper_95[[1L]]))
 }
 
 write_table_rows <- function(dataset, spec) {
@@ -119,10 +127,12 @@ make_correlation_figure <- function(dataset, spec) {
   correlation$label <- ifelse(
     correlation$row_index == correlation$col_index, "1.00",
     ifelse(correlation$row_index < correlation$col_index,
-           sprintf("%.2f", correlation$estimate),
-           sprintf("[%.2f,\n%.2f]", correlation$lower_95, correlation$upper_95))
+           round_display(correlation$estimate),
+           paste0("[", round_display(correlation$lower_95), ",\n", round_display(correlation$upper_95), "]"))
   )
-  correlation$label_colour <- contrast_colour(correlation$estimate)
+  # Diagonal correlation cells are the saturated visual anchors; white labels
+  # keep them legible and consistent across the two panels.
+  correlation$label_colour <- ifelse(correlation$row_index == correlation$col_index, "light", contrast_colour(correlation$estimate))
 
   p <- ggplot(correlation, aes(trait_col, trait_row, fill = estimate)) +
     geom_tile(colour = "white", linewidth = .8) +
@@ -134,11 +144,9 @@ make_correlation_figure <- function(dataset, spec) {
     scale_x_discrete(labels = spec$labels) +
     scale_y_discrete(labels = spec$labels) +
     coord_equal() +
-    labs(subtitle = "Upper triangle: estimate; lower triangle: model-conditional 95% bootstrap interval",
-         x = NULL, y = NULL) +
+    labs(x = NULL, y = NULL) +
     theme_minimal(base_size = 10) +
     theme(
-      plot.subtitle = element_text(hjust = .5, face = "italic"),
       strip.text = element_text(face = "bold", size = 11),
       axis.text.x = element_text(angle = 34, hjust = 1, size = 8.5),
       axis.text.y = element_text(size = 8.5),
@@ -148,6 +156,7 @@ make_correlation_figure <- function(dataset, spec) {
       legend.key.width = grid::unit(2.0, "lines")
     )
   ggsave(file.path(output_dir, spec$figure_file), p, width = 7.3, height = 4.55)
+  ggsave(file.path(output_dir, sub("\\.pdf$", ".png", spec$figure_file)), p, width = 7.3, height = 4.55, dpi = 240)
 }
 
 for (dataset in names(specifications)) {

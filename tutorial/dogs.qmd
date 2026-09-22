@@ -31,7 +31,8 @@ dogs <- utils::read.csv(path, check.names = FALSE)
 traits <- c("score_trainability", "score_chasing", "score_excitability",
             "score_attachment_attention_seeking")
 stopifnot(all(c("subject_id", "year_in_study", traits) %in% names(dogs)))
-dogs <- dogs[stats::complete.cases(dogs[c("subject_id", "year_in_study", traits)]), ]
+stopifnot(!anyNA(dogs[c("subject_id", "year_in_study", traits)]))
+# This teaching extract is complete: no record is removed here.
 dogs$individual <- factor(dogs$subject_id)
 dogs$year_in_study <- as.numeric(dogs$year_in_study)
 dogs$occasion <- interaction(dogs$individual, dogs$year_in_study, drop = TRUE, sep = "__")
@@ -53,17 +54,17 @@ $$
 \qquad
 \boldsymbol{\Sigma}_W=\boldsymbol{\Lambda}_W\boldsymbol{\Lambda}_W^\mathsf{T}+\boldsymbol{\Psi}_W.
 $$
-The diagonals of \(\boldsymbol{\Psi}_B\) and \(\boldsymbol{\Psi}_W\) contain the unique variances: the amount
+The diagonals of $\boldsymbol{\Psi}_B$ and $\boldsymbol{\Psi}_W$ contain the unique variances: the amount
 of variation in each score that the respective shared axis does not represent.
 These are variances, not fractions of total variance. Ordinary `gllvmTMB`
 `latent()` defaults to `unique = TRUE`; the explicit argument makes its
 shared-plus-diagonal target visible to readers. In `glmmTMB`, `rr()` supplies
 only the shared rank-one part, and `diag()` supplies the unique part. For this dog model, the within-occasion diagonal is instead in trait-specific
 Gaussian dispersion. Thus it is the same rank-one-plus-diagonal
-\(\boldsymbol{\Sigma}_W\) target as `rr(...)+diag(...)` with
+$\boldsymbol{\Sigma}_W$ target as `rr(...)+diag(...)` with
 `dispformula = ~ 0`, which is the form used for red knots. The two approaches
 must not be combined: a free W-level `diag()` and free trait-specific
-dispersion would both estimate \(\boldsymbol{\Psi}_W\). The [Framework
+dispersion would both estimate $\boldsymbol{\Psi}_W$. The [Framework
 translation](framework.html#one-covariance-target-two-ways-to-write-it) shows
 why omitting either part changes the model.
 
@@ -210,10 +211,10 @@ Repeatability point estimates are 0.32 for trainability, 0.73 for chasing, 0.57 
 
 In the correlation heatmap, the largest B association is between excitability and attachment/attention-seeking (about 0.44), whereas their W association is about 0.13. Trainability and chasing are close to unassociated at B (about 0.02). These contrasts identify entries in the fitted point matrix, not supported biological effects or interval-backed differences between levels.
 
-![Dog-score correlations from the primary glmmTMB fit. The upper triangle is between-dog (B) correlation and the lower triangle is within-dog annual-record (W) correlation.](downloads/dogs_correlation_matrix_B_upper_W_lower.png){#fig-dogs-correlations fig-alt="One labelled square correlation matrix for trainability, chasing, excitability, and attachment and attention seeking. Upper-triangle cells show between-dog B correlations and lower-triangle cells show within-dog annual-record W correlations. Numeric labels supplement the colour scale."}
+![Dog-score correlations from the primary glmmTMB fit.](figures/dogs-correlation-intervals.png){#fig-dogs-correlations fig-cap="Dog behaviour-score correlations at two levels. Matrices from the adjusted one-factor model. Within-individual correlations describe annual departures within dogs. In each matrix, the upper triangle gives the point estimate and the lower triangle gives its model-conditional 95% percentile-bootstrap interval." fig-alt="Between-dog and within-dog correlation matrices for trainability, chasing, excitability, and attachment and attention seeking. Upper-triangle cells show point estimates; lower-triangle cells show their matching model-conditional 95% percentile-bootstrap intervals."}
 
 ::: {.figure-tools}
-[Open full-size figure](downloads/dogs_correlation_matrix_B_upper_W_lower.png){target="_blank"} · [Download vector PDF](downloads/dogs_correlation_matrix_B_upper_W_lower.pdf)
+[Open full-size figure](figures/dogs-correlation-intervals.png){target="_blank"} · [Download vector PDF](downloads/figure3-dogs-conditional-ci.pdf)
 :::
 
 This compact display uses `glmmTMB` as the primary presentation. The matched `gllvmTMB` values are retained in the [engine-agreement table](downloads/dogs_engine_agreement.csv); numerical agreement does not make these point estimates interval estimates.
@@ -239,7 +240,7 @@ After `Rscript analysis/run_all.R` has written the retained CSV tables, this scr
 
 The data contain 25 exact zero chasing scores, 14 exact zero excitability scores, and two exact zero attachment/attention-seeking scores. Standardisation does not erase that measurement fact. Inspect score definitions, residual behaviour, and an alternative response model before transporting these point summaries to a stronger behavioural or clinical claim.
 
-The retained parametric bootstrap provides conditional 95% percentile intervals for these B/W correlations, their paired B-minus-W contrasts, repeatabilities, and communalities. For example, repeatability is 0.32 (0.23--0.39) for trainability, 0.73 (0.66--0.78) for chasing, 0.57 (0.48--0.64) for excitability, and 0.63 (0.54--0.69) for attachment/attention-seeking. The [correlation ledger](downloads/bootstrap/intervals/dogs_correlation_intervals.csv) and [trait-summary ledger](downloads/bootstrap/intervals/dogs_trait_intervals.csv) give all estimates and bounds. Every attempted refit and the retained draw denominators are recorded in the [campaign note](downloads/bootstrap/BOOTSTRAP-CAMPAIGN.html). The [Uncertainty lesson](uncertainty.html) explains the primary `glmmTMB` bootstrap and the matched `gllvmTMB` Wald, bootstrap, and loading-profile routes. These intervals are conditional on the Gaussian approximation, the supplied dogs, the four selected scores, the linear year adjustment, the prescribed rank, and the retained-refit rule; they do not validate a broader behavioural interpretation.
+The retained parametric bootstrap provides conditional 95% percentile intervals for these B/W correlations, their paired B-minus-W contrasts, repeatabilities, and communalities. For example, repeatability is 0.32 (0.23--0.39) for trainability, 0.73 (0.66--0.78) for chasing, 0.57 (0.48--0.64) for excitability, and 0.63 (0.54--0.69) for attachment/attention-seeking. The [correlation ledger](downloads/bootstrap/dogs-legacy/dogs_correlation_intervals.csv) and [trait-summary ledger](downloads/bootstrap/dogs-legacy/dogs_trait_intervals.csv) give all estimates and bounds. Every attempted refit and the retained draw denominators are recorded in the [campaign note](downloads/bootstrap/BOOTSTRAP-CAMPAIGN.html). The [Uncertainty lesson](uncertainty.html) explains the primary `glmmTMB` bootstrap and the matched `gllvmTMB` Wald, bootstrap, and loading-profile routes. These intervals are conditional on the Gaussian approximation, the supplied dogs, the four selected scores, the linear year adjustment, the prescribed rank, and the retained-refit rule; they do not validate a broader behavioural interpretation.
 
 ## Complete interval results
 
@@ -247,7 +248,7 @@ The figures show the covariance pattern compactly. The tables below give the com
 
 ### Trait-level summaries
 
-| Score | Adjusted repeatability, \(R\) | Between-dog communality, \(c_B^2\) | Within-year communality, \(c_W^2\) |
+| Score | Adjusted repeatability, $R$ | Between-dog communality, $c_B^2$ | Within-year communality, $c_W^2$ |
 |---|---:|---:|---:|
 | Trainability | 0.316 (0.229, 0.389) | 0.004 (0.000, 0.124) | 0.033 (0.003, 0.101) |
 | Chasing | 0.728 (0.657, 0.780) | 0.105 (0.005, 0.339) | 0.108 (0.034, 0.237) |
@@ -256,7 +257,7 @@ The figures show the covariance pattern compactly. The tables below give the com
 
 ### Correlations and the direct level contrast
 
-| Score pair | Between dogs, \(r_B\) | Within years, \(r_W\) | Difference, \(r_B-r_W\) |
+| Score pair | Between dogs, $r_B$ | Within years, $r_W$ | Difference, $r_B-r_W$ |
 |---|---:|---:|---:|
 | Attachment/attention seeking–chasing | 0.195 (0.041, 0.386) | 0.109 (0.045, 0.170) | 0.086 (-0.083, 0.295) |
 | Attachment/attention seeking–excitability | 0.438 (0.248, 0.601) | 0.131 (0.064, 0.193) | 0.308 (0.114, 0.490) |
@@ -265,7 +266,7 @@ The figures show the covariance pattern compactly. The tables below give the com
 | Chasing–trainability | 0.019 (-0.082, 0.126) | -0.060 (-0.114, -0.016) | 0.080 (-0.032, 0.194) |
 | Excitability–trainability | 0.044 (-0.174, 0.272) | -0.072 (-0.133, -0.020) | 0.116 (-0.104, 0.349) |
 
-[Download the complete dog trait ledger](downloads/bootstrap/intervals/dogs_trait_intervals.csv) and [correlation ledger](downloads/bootstrap/intervals/dogs_correlation_intervals.csv). The direct B-minus-W interval is calculated inside each bootstrap refit; do not replace it with an informal comparison of the two marginal intervals.
+[Download the complete dog trait ledger](downloads/bootstrap/dogs-legacy/dogs_trait_intervals.csv) and [correlation ledger](downloads/bootstrap/dogs-legacy/dogs_correlation_intervals.csv). The direct B-minus-W interval is calculated inside each bootstrap refit; do not replace it with an informal comparison of the two marginal intervals.
 
 This model adjusts only score-specific linear year trends. It is not a random-slope model: it does not estimate whether dogs differ in their individual year trajectories. The advanced [random-slopes extension](random-slopes.html) explains the distinct design and covariance target required for that question.
 

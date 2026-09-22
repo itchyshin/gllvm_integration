@@ -2,10 +2,7 @@ trait_labels <- c(
   mass = "body mass",
   gizzard = "gizzard mass",
   BMR_W = "basal metabolic rate",
-  exploration = "exploration",
-  log1p_Velocity = "velocity (log1p)",
-  Exit.time = "exit time",
-  log_Ang.vel = "angular velocity (log)"
+  exploration = "exploration"
 )
 
 make_preview <- function(input, traits, output, title) {
@@ -34,7 +31,3 @@ make_preview("analysis/cache/red_knots_analysis.rds",
              c("mass", "gizzard", "BMR_W", "exploration"),
              "tutorial/figures/red-knot-input-preview.png",
              "Red-knot prepared response distributions")
-make_preview("analysis/cache/charr_analysis.rds",
-             c("log1p_Velocity", "Exit.time", "log_Ang.vel"),
-             "tutorial/figures/charr-input-preview.png",
-             "Arctic charr prepared response distributions")

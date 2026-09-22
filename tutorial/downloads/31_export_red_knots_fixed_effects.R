@@ -1,7 +1,7 @@
 #!/usr/bin/env Rscript
 
 # Export every fitted fixed-effect coefficient from the accepted primary red-knot
-# model. Responses are centred and scaled within the frozen complete-case data;
+# model. Responses are centred and scaled using each trait's available observed values;
 # intercepts refer to year 0 and diet H, while contrasts are year 1 minus
 # year 0 and diet T minus diet H on that prepared response scale.
 
@@ -9,7 +9,7 @@ root <- normalizePath(getwd(), mustWork = TRUE)
 source(file.path(root, "analysis", "fit_provenance.R"))
 suppressPackageStartupMessages(library(glmmTMB))
 
-candidate <- candidate_reference(root, "red_knots", "glmmTMB_ml")
+candidate <- candidate_reference(root, "red_knots", "glmmTMB_BFGS")
 receipt <- current_candidate_receipt(candidate)
 record <- read_current_candidate(candidate)
 fit <- if (is.list(record) && inherits(record$fit, "glmmTMB")) record$fit else NULL
@@ -54,7 +54,7 @@ out <- do.call(rbind, rows)
 z <- stats::qnorm(0.975)
 out$lower_95_wald <- out$estimate - z * out$standard_error
 out$upper_95_wald <- out$estimate + z * out$standard_error
-out$response_scale <- "centred and scaled within frozen complete-case records"
+out$response_scale <- "centred and scaled from each trait's observed values"
 out$interval_method <- "Wald 95% interval from the accepted glmmTMB fit"
 
 utils::write.csv(out, file.path(root, "analysis", "results", "red_knots_fixed_effects.csv"), row.names = FALSE)

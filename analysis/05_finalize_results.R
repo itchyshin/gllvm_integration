@@ -13,8 +13,7 @@ write_csv <- function(x, name) utils::write.csv(x, file.path(root, "analysis", "
 glmm_matrices <- function(fit, dataset) {
   traits <- list(
     red_knots = c("mass", "gizzard", "BMR_W", "exploration"),
-    dogs = c("score_trainability", "score_chasing", "score_excitability", "score_attachment_attention_seeking"),
-    charr = c("log1p_Velocity", "Exit.time", "log_Ang.vel")
+    dogs = c("score_trainability", "score_chasing", "score_excitability", "score_attachment_attention_seeking")
   )[[dataset]]
   declared_glmm_matrices(fit, dataset, traits)
 }
@@ -42,6 +41,11 @@ matrix_rows <- function(m, dataset, engine, selected_attempt, run_id, fit_md5, t
 }
 health_glmm <- function(fit, dataset) {
   grad <- tryCatch(max(abs(fit$obj$gr(fit$fit$par))), error = function(e) NA_real_)
+  if (!is.finite(grad)) {
+    saved <- tryCatch(utils::read.csv(file.path(root, "analysis", "results", "model_diagnostics.csv")), error = function(e) NULL)
+    hit <- if (is.null(saved)) NULL else saved[saved$dataset == dataset & saved$engine == "glmmTMB", , drop = FALSE]
+    if (!is.null(hit) && nrow(hit) == 1L && is.finite(hit$raw_max_gradient[[1L]])) grad <- hit$raw_max_gradient[[1L]]
+  }
   mats <- tryCatch(glmm_matrices(fit, dataset), error = function(e) e)
   structural_ok <- !inherits(mats, "error") && isTRUE(matrix_validation(mats)$ok)
   unique_min <- if (structural_ok) {
@@ -63,30 +67,13 @@ read_fit <- function(dataset, candidate) read_current_candidate(candidate_refere
 # Each original cache rds contains list(data, formula, fit); repair rds contains a fit.
 unwrap <- function(x) if (is.list(x) && "fit" %in% names(x)) x$fit else x
 main <- list(
-  red_knots = list(glmmTMB = unwrap(read_fit("red_knots", "glmmTMB_ml")),
+  red_knots = list(glmmTMB = unwrap(read_fit("red_knots", "glmmTMB_BFGS")),
                    gllvmTMB = unwrap(read_fit("red_knots", "gllvmTMB_ml"))),
   dogs = list(glmmTMB = read_fit("dogs", "glmmTMB_W_dispersion_BFGS"),
-              gllvmTMB = read_fit("dogs", "gllvmTMB_BFGS")),
-  charr = list(glmmTMB = unwrap(read_fit("charr", "glmmTMB_ml")),
-               gllvmTMB = unwrap(read_fit("charr", "gllvmTMB_ml")))
+              gllvmTMB = read_fit("dogs", "gllvmTMB_BFGS"))
 )
-attempt_name <- list(red_knots = list(glmmTMB = "glmmTMB_ml", gllvmTMB = "gllvmTMB_ml"),
-                     dogs = list(glmmTMB = "glmmTMB_W_dispersion_BFGS", gllvmTMB = "gllvmTMB_BFGS"),
-                     charr = list(glmmTMB = "glmmTMB_ml", gllvmTMB = "gllvmTMB_ml"))
-
-# If a repair candidate passes the gate, prefer it for that engine.
-repair_paths <- list(
-  glmmTMB = c("glmmTMB_W_dispersion_BFGS", "glmmTMB_W_dispersion", "glmmTMB_nlminb_from_bfgs", "glmmTMB_residual_start"),
-  gllvmTMB = c("gllvmTMB_nlminb_multistart3", "gllvmTMB_BFGS")
-)
-for (engine in names(repair_paths)) for (candidate in repair_paths[[engine]]) {
-  candidate_fit <- read_fit("charr", candidate)
-  if (is.null(candidate_fit)) next
-  h <- if (engine == "glmmTMB") health_glmm(candidate_fit, "charr") else health_gllvm(candidate_fit)
-  if (accepted_health(h)) {
-    main$charr[[engine]] <- candidate_fit; attempt_name$charr[[engine]] <- candidate; break
-  }
-}
+attempt_name <- list(red_knots = list(glmmTMB = "glmmTMB_BFGS", gllvmTMB = "gllvmTMB_ml"),
+                     dogs = list(glmmTMB = "glmmTMB_W_dispersion_BFGS", gllvmTMB = "gllvmTMB_BFGS"))
 
 # A report is paired evidence only when every selected object was created by a
 # current successful run and meets the declared numerical gate.

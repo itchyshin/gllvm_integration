@@ -19,12 +19,14 @@ The approved primary campaign `campaign-20260908-r45-deadfix` completed its
 `glmmTMB` 1.1.14. It retained 1,898 accepted red-knot refits from 3,116 raw
 fit calls and 1,993 accepted dog refits from 2,000 raw fit calls. Both examples
 passed the usable-draw gate. All correlation, paired B-minus-W contrast,
-repeatability, and between-level communality endpoints were stable between the
-first 1,500 accepted draws and the completed retained draws. Thirteen ancillary
-covariance or communality endpoints exceeded their relevant tolerance. The
-full retained percentile intervals are reported with an endpoint-specific
-`stable` flag; entries marked `FALSE` are visible for audit but not used for
-decisive interpretation.
+repeatability, and between-level communality intervals were stable between the
+first 1,500 accepted draws and the completed retained draws. A 95% interval has
+a lower and an upper limit. For 13 covariance or communality ledger entries, at
+least one of those limits still changed by more than its predeclared tolerance
+when the final refits were added. The count includes mirrored covariance entries
+and diagonal variances. The full retained percentile intervals are reported with
+a row-specific `stable` flag; entries marked `FALSE` are visible for audit and
+their exact limits should be read cautiously.
 
 The source-locked campaign aggregator retained its original all-endpoint
 withholding decision. The published tables are a separate, read-only release

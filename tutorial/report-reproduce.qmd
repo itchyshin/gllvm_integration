@@ -13,7 +13,7 @@ Reproducibility begins with an auditable statement of what was analysed. A rende
 | Item | Record |
 |---|---|
 | Biological target | Which level and trait association is being interpreted? |
-| Data and preparation | Source, rows retained, trait order, transformations, missingness and censoring rules. |
+| Data and preparation | Source, periods retained, observed response counts, response-mask hash, trait order, transformations, missingness and censoring rules. |
 | Mean design | Fixed effects, contrasts, offsets, and interactions. |
 | Covariance design | Grouping identifiers, ranks, residual and unique-variance convention. |
 | Fitting and selection | Package versions, ML/REML, candidate grid, health rules, and selection rule. |
@@ -25,7 +25,7 @@ Reproducibility begins with an auditable statement of what was analysed. A rende
 
 **Methods.** We analysed 900 complete records from 100 dogs, each measured at nine annual occasions (years 0--8), for trainability, chasing, excitability, and attachment/attention-seeking scores. We centred and scaled each supplied bounded composite score without a nonlinear transformation. We fitted Gaussian models by maximum likelihood with a separate intercept and linear year trend for each trait. At both the between-dog (B) and within-occasion (W) levels, we prescribed a rank-one shared component plus trait-specific diagonal variance. The two implementations targeted the same B and W covariance matrices; for `gllvmTMB`, we excluded its separate tiny Gaussian epsilon residual from that comparison. We accepted a fit only when the optimiser converged, the Hessian was positive definite, and the maximum absolute gradient was at most 0.01. We quantified uncertainty with 95% percentile intervals from a parametric simulate-refit bootstrap, retaining and reporting failed refits. The intervals are conditional on the frozen Gaussian model and analysis specification.
 
-**Results.** Both retained implementations passed the numerical checks (maximum gradients 0.0016 for `glmmTMB` and 0.0054 for `gllvmTMB`) and agreed closely: the largest absolute difference between their covariance entries was $3.6\times10^{-6}$ for B and $1.6\times10^{-6}$ for W. In the `glmmTMB` fit, chasing repeatability was 0.728, meaning that 72.8% of its fitted variance was assigned to between-dog differences under this model. The prescribed shared rank-one component represented 0.105 of the fitted B variance for chasing. That communality is conditional on the four selected scores, their standardisation, the linear year adjustment, and the prescribed rank; it is not the proportion of total phenotypic variance explained by a discovered syndrome. Chasing repeatability had a conditional 95% bootstrap interval of 0.657--0.780. The full [dog interval ledger](downloads/bootstrap/intervals/dogs_trait_intervals.csv) reports all trait-level intervals, while the [correlation ledger](downloads/bootstrap/intervals/dogs_correlation_intervals.csv) reports both levels and paired contrasts. These are conditional on the same model and refit rule, rather than a general confidence statement about dog behaviour.
+**Results.** Both retained implementations passed the numerical checks (maximum gradients 0.0016 for `glmmTMB` and 0.0054 for `gllvmTMB`) and agreed closely: the largest absolute difference between their covariance entries was $3.6\times10^{-6}$ for B and $1.6\times10^{-6}$ for W. In the `glmmTMB` fit, chasing repeatability was 0.728, meaning that 72.8% of its fitted variance was assigned to between-dog differences under this model. The prescribed shared rank-one component represented 0.105 of the fitted B variance for chasing. That communality is conditional on the four selected scores, their standardisation, the linear year adjustment, and the prescribed rank; it is not the proportion of total phenotypic variance explained by a discovered syndrome. Chasing repeatability had a conditional 95% bootstrap interval of 0.657--0.780. The full [dog interval ledger](downloads/bootstrap/dogs-legacy/dogs_trait_intervals.csv) reports all trait-level intervals, while the [correlation ledger](downloads/bootstrap/dogs-legacy/dogs_correlation_intervals.csv) reports both levels and paired contrasts. These are conditional on the same model and refit rule, rather than a general confidence statement about dog behaviour.
 
 ::: {.callout-note}
 ## Report unsuccessful attempts too
@@ -43,9 +43,15 @@ Replace every bracketed field; delete any sentence that does not apply.
 
 If no valid interval was calculated, write “interval not estimated” or “point estimate only.” Do not use a standard error for a different parameter, a cross-engine difference, or a clean-looking residual plot as a confidence interval for the quantity of interest.
 
+::: {.callout-note}
+## Red-knot available-response wording
+
+For the red-knot example, report 464 periods from 58 birds and 1,779 observed trait values: 464 body-mass, 464 gizzard-mass, 387 BMR, and 464 exploration measurements. State that the 77 missing BMR values, predominantly in year 0, were left missing while the other observed traits from those periods were retained. Say plainly that this is neither imputation nor a model for why BMR is missing. The interpretation relies on missingness being ignorable after the recorded year, diet, and repeated-measures design are considered.
+:::
+
 ## Report the retained bootstrap record
 
-Report an interval only with its target name and scale; resampling unit; seed list; frozen data and model identifiers; one row per attempted refit; acceptance status and failure reason; and the interval calculation from retained refits. Link that ledger beside the point-summary table and report the attempted, fitted, accepted, and failed denominators. Here, the red-knot and dog ledgers meet that standard, while the endpoint-stability flag remains visible for the 13 ancillary covariance or communality endpoints that are not used for decisive interpretation.
+Report an interval only with its target name and scale; resampling unit; seed list; frozen data and model identifiers; response-mask hash where responses are missing; one row per attempted refit; acceptance status and failure reason; and the interval calculation from retained refits. Link that ledger beside the point-summary table and report the attempted, fitted, accepted, and failed denominators. Retain every `stable = FALSE` row for transparency and read its exact limits cautiously.
 
 Do not silently discard non-converged draws, swap the covariance rank after seeing them, or call the result a model-free confidence interval. A bootstrap describes variation under the declared resampling and model procedure. Model checking and sensitivity analysis remain separate questions.
 

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-09-07 22:55:23 MDT",
+  "generated_at": "2026-09-21 18:24:36 MDT",
   "specification": "analysis/SPEC.md",
   "estimation": {
     "method": "ML",
@@ -15,11 +15,11 @@
       "optimizer_code": 0,
       "optimizer_converged": true,
       "pd_hessian": true,
-      "raw_max_gradient": 0.003,
+      "raw_max_gradient": 0.0024,
       "boundary_note": "near-zero unique variance",
-      "selected_attempt": "glmmTMB_ml",
-      "run_id": "20260907T222753.521558-5508",
-      "fit_md5": "ba1473d0f4e2d243bca303f29ace535e",
+      "selected_attempt": "glmmTMB_BFGS",
+      "run_id": "20260921T182251.433916-96603",
+      "fit_md5": "5a53708b3ad6a64d4c7cbbfbefed96da",
       "_row": "red_knots glmmTMB"
     },
     {
@@ -32,8 +32,8 @@
       "raw_max_gradient": 0.0008,
       "boundary_note": "near_zero_sd_B",
       "selected_attempt": "gllvmTMB_ml",
-      "run_id": "20260907T222753.521558-5508",
-      "fit_md5": "4a898905b092229fe90f78d8e51422d1",
+      "run_id": "20260921T182251.433916-96603",
+      "fit_md5": "0ac4750cf4dbc6914a804d7d19ea36ea",
       "_row": "red_knots gllvmTMB"
     },
     {
@@ -46,8 +46,8 @@
       "raw_max_gradient": 0.0016,
       "boundary_note": "none",
       "selected_attempt": "glmmTMB_W_dispersion_BFGS",
-      "run_id": "20260907T222753.521558-5508",
-      "fit_md5": "9a15233394adc17cce40aed758a5f42d",
+      "run_id": "20260921T182251.433916-96603",
+      "fit_md5": "45195e41adcfda90dfca5789123d2c1b",
       "_row": "dogs glmmTMB"
     },
     {
@@ -57,57 +57,29 @@
       "optimizer_code": null,
       "optimizer_converged": true,
       "pd_hessian": true,
-      "raw_max_gradient": 0.0054,
+      "raw_max_gradient": 0.0028,
       "boundary_note": "none",
       "selected_attempt": "gllvmTMB_BFGS",
-      "run_id": "20260907T222753.521558-5508",
-      "fit_md5": "415b30c53a5b7fad46b7065aa2719a4d",
+      "run_id": "20260921T182251.433916-96603",
+      "fit_md5": "835acb2f43f088c097d206cac470a5e3",
       "_row": "dogs gllvmTMB"
-    },
-    {
-      "dataset": "charr",
-      "engine": "glmmTMB",
-      "accepted": true,
-      "optimizer_code": 0,
-      "optimizer_converged": true,
-      "pd_hessian": true,
-      "raw_max_gradient": 0.0037,
-      "boundary_note": "none",
-      "selected_attempt": "glmmTMB_W_dispersion",
-      "run_id": "20260907T222753.521558-5508",
-      "fit_md5": "ebcbe2d34665c651b132627ffa37428c",
-      "_row": "charr glmmTMB"
-    },
-    {
-      "dataset": "charr",
-      "engine": "gllvmTMB",
-      "accepted": true,
-      "optimizer_code": null,
-      "optimizer_converged": true,
-      "pd_hessian": true,
-      "raw_max_gradient": 0.0038,
-      "boundary_note": "none",
-      "selected_attempt": "gllvmTMB_nlminb_multistart3",
-      "run_id": "20260907T222753.521558-5508",
-      "fit_md5": "bc3d8532e3b9814f438961a480db5433",
-      "_row": "charr gllvmTMB"
     }
   ],
   "covariance_diagnostics": [
     {
       "dataset": "red_knots",
       "engine": "glmmTMB",
-      "selected_attempt": "glmmTMB_ml",
+      "selected_attempt": "glmmTMB_BFGS",
       "tier": "B",
-      "covariance_min_eigenvalue": 0.0349,
+      "covariance_min_eigenvalue": 0.022,
       "_row": "red_knots glmmTMB B"
     },
     {
       "dataset": "red_knots",
       "engine": "glmmTMB",
-      "selected_attempt": "glmmTMB_ml",
+      "selected_attempt": "glmmTMB_BFGS",
       "tier": "W",
-      "covariance_min_eigenvalue": 0.2582,
+      "covariance_min_eigenvalue": 0.2782,
       "_row": "red_knots glmmTMB W"
     },
     {
@@ -115,7 +87,7 @@
       "engine": "gllvmTMB",
       "selected_attempt": "gllvmTMB_ml",
       "tier": "B",
-      "covariance_min_eigenvalue": 0.0349,
+      "covariance_min_eigenvalue": 0.022,
       "_row": "red_knots gllvmTMB B"
     },
     {
@@ -123,7 +95,7 @@
       "engine": "gllvmTMB",
       "selected_attempt": "gllvmTMB_ml",
       "tier": "W",
-      "covariance_min_eigenvalue": 0.2582,
+      "covariance_min_eigenvalue": 0.2782,
       "_row": "red_knots gllvmTMB W"
     },
     {
@@ -157,51 +129,19 @@
       "tier": "W",
       "covariance_min_eigenvalue": 0.2542,
       "_row": "dogs gllvmTMB W"
-    },
-    {
-      "dataset": "charr",
-      "engine": "glmmTMB",
-      "selected_attempt": "glmmTMB_W_dispersion",
-      "tier": "B",
-      "covariance_min_eigenvalue": 0.0343,
-      "_row": "charr glmmTMB B"
-    },
-    {
-      "dataset": "charr",
-      "engine": "glmmTMB",
-      "selected_attempt": "glmmTMB_W_dispersion",
-      "tier": "W",
-      "covariance_min_eigenvalue": 0.1762,
-      "_row": "charr glmmTMB W"
-    },
-    {
-      "dataset": "charr",
-      "engine": "gllvmTMB",
-      "selected_attempt": "gllvmTMB_nlminb_multistart3",
-      "tier": "B",
-      "covariance_min_eigenvalue": 0.0343,
-      "_row": "charr gllvmTMB B"
-    },
-    {
-      "dataset": "charr",
-      "engine": "gllvmTMB",
-      "selected_attempt": "gllvmTMB_nlminb_multistart3",
-      "tier": "W",
-      "covariance_min_eigenvalue": 0.1762,
-      "_row": "charr gllvmTMB W"
     }
   ],
   "engine_comparison": [
     {
       "dataset": "red_knots",
-      "glmmTMB_attempt": "glmmTMB_ml",
+      "glmmTMB_attempt": "glmmTMB_BFGS",
       "gllvmTMB_attempt": "gllvmTMB_ml",
-      "glmmTMB_logLik": -1803.3542,
-      "gllvmTMB_logLik": -1803.3542,
-      "glmmTMB_objective": 1803.3542,
-      "gllvmTMB_objective": 1803.3542,
-      "max_abs_covariance_difference_B": 3.5707e-06,
-      "max_abs_covariance_difference_W": 4.4791e-06
+      "glmmTMB_logLik": -2051.0996,
+      "gllvmTMB_logLik": -2051.0996,
+      "glmmTMB_objective": 2051.0996,
+      "gllvmTMB_objective": 2051.0996,
+      "max_abs_covariance_difference_B": 3.4428e-06,
+      "max_abs_covariance_difference_W": 5.5522e-06
     },
     {
       "dataset": "dogs",
@@ -211,19 +151,8 @@
       "gllvmTMB_logLik": -3919.8086,
       "glmmTMB_objective": 3919.8086,
       "gllvmTMB_objective": 3919.8086,
-      "max_abs_covariance_difference_B": 3.5728e-06,
-      "max_abs_covariance_difference_W": 1.5551e-06
-    },
-    {
-      "dataset": "charr",
-      "glmmTMB_attempt": "glmmTMB_W_dispersion",
-      "gllvmTMB_attempt": "gllvmTMB_nlminb_multistart3",
-      "glmmTMB_logLik": -7861.6014,
-      "gllvmTMB_logLik": -7861.6014,
-      "glmmTMB_objective": 7861.6014,
-      "gllvmTMB_objective": 7861.6014,
-      "max_abs_covariance_difference_B": 3.7637e-06,
-      "max_abs_covariance_difference_W": 2.8415e-06
+      "max_abs_covariance_difference_B": 1.5418e-06,
+      "max_abs_covariance_difference_W": 2.8156e-06
     }
   ],
   "note": "Acceptance requires optimizer convergence, a positive-definite Hessian, and raw maximum gradient <= 0.01. Results marked accepted=false are retained descriptive attempts, not accepted paired evidence."
