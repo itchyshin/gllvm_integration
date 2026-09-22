@@ -38,6 +38,15 @@ DOWNLOADS.mkdir(parents=True, exist_ok=True)
 for path in DOWNLOADS.glob('*charr*'):
     if path.is_file():
         path.unlink()
+# Remove top-level copies of the retired campaign too: Quarto and the ZIP see
+# every file below downloads/, not merely the linked nested record.
+for name in ('22_gllvm_refit_timing_smoke.R', '23_campaign_common.R',
+             '24_glmm_campaign_shard.R', '25_aggregate_glmm_campaign.R',
+             '26_gllvm_paired_concordance.R', '27_totoro_campaign.sh',
+             '29_release_interval_tables.R'):
+    target = DOWNLOADS / name
+    if target.exists():
+        target.unlink()
 for name in ('bootstrap/intervals',
              'bootstrap/pilot-20260908T063457.648164-46370',
              'bootstrap/gllvm_timing_smoke-20260908T064527.700833-63323'):

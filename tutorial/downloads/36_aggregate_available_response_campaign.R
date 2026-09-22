@@ -93,7 +93,19 @@ utils::write.csv(intervals, file.path(out, "interval_summary.csv"), row.names = 
 utils::write.csv(manifests, file.path(out, "shard_manifest_receipt.csv"), row.names = FALSE)
 utils::write.csv(attempts, file.path(out, "attempt_ledger.csv"), row.names = FALSE)
 utils::write.csv(selected, file.path(out, "selected_hessian_qualified_draws.csv"), row.names = FALSE)
-utils::write.csv(targets, file.path(out, "target_draws.csv"), row.names = FALSE)
+# Keep complete target-level draws public without a single oversized GitHub file.
+# The two parts preserve this order; the manifest records their row ranges.
+part_id <- rep(seq_len(2L), each = ceiling(nrow(targets) / 2L), length.out = nrow(targets))
+parts <- split(targets, part_id)
+part_manifest <- do.call(rbind, lapply(seq_along(parts), function(i) {
+  part <- parts[[i]]
+  name <- sprintf("target_draws_part_%02d.csv", i)
+  utils::write.csv(part, file.path(out, name), row.names = FALSE)
+  data.frame(part = i, file = name, data_rows = nrow(part),
+             first_attempt_id = part$attempt_id[[1L]], last_attempt_id = part$attempt_id[[nrow(part)]],
+             stringsAsFactors = FALSE)
+}))
+utils::write.csv(part_manifest, file.path(out, "target_draws_manifest.csv"), row.names = FALSE)
 failure <- aggregate(attempt_id ~ campaign_id + failure_reason, attempts[!eligible(attempts), , drop = FALSE], length)
 names(failure)[[3L]] <- "attempts"
 utils::write.csv(failure[order(-failure$attempts), ], file.path(out, "failure_ledger.csv"), row.names = FALSE)

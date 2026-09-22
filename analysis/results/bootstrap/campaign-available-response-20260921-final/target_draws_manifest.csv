@@ -1,0 +1,3 @@
+part,file,data_rows,first_attempt_id,last_attempt_id
+1,target_draws_part_01.csv,101016,red_knots-0001-20260921T191221.391580-1023099-retry_BFGS_from_primary,red_knots-1654-20260921T191357.887750-1023263-retry_BFGS_from_primary
+2,target_draws_part_02.csv,101016,red_knots-1659-20260921T191420.783883-1023263-retry_BFGS_from_primary,red_knots-0500-20260921T190314.346514-1012935-retry_BFGS_from_primary
