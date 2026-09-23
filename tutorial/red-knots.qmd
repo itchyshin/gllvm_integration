@@ -16,7 +16,7 @@ The 77 unobserved BMR measurements are left missing. They are not filled in, and
 
 This is not a solution to missing-data bias. BMR is missing mainly in one study year, and the model adjusts for trait-specific year and diet effects. Its interpretation nevertheless depends on the assumption that, after accounting for the observed design and repeated-measures structure, the remaining missingness is ignorable. We do not impute BMR or model why it was missing.
 
-::: {.callout-note}
+::: {.callout-note #keep-observed-responses-when-bmr-is-missing}
 ## Why this lesson keeps the incomplete periods
 
 Dropping every period with a missing BMR would turn an observation problem for one response into missing data for all four responses. The available-response model instead asks each response to use the observations that exist, while estimating the same joint covariance model across the trait suite.
@@ -24,7 +24,7 @@ Dropping every period with a missing BMR would turn an observation problem for o
 
 ## Read and prepare the raw data
 
-The analysis expects `data/bird/knot_data.csv`, documented locally by a red-knot data note prepared by Kimberley J. Mathot (2026-03-06). It merges a CC0 Kok et al. (2019) Dryad component with a Mathot et al. (2020) OSF component whose public record has no explicit licence metadata. The compiled raw CSV and local note are therefore not redistributed through the public site or reproducibility bundle. Obtain an authorised copy, place it at the stated path, and follow the [data-availability instructions](downloads.html#empirical-inputs-obtain-your-own-authorised-copy).
+The analysis expects `data/bird/knot_data.csv`, documented locally by a red-knot data note prepared by Kimberley J. Mathot (2026-03-06). It merges a CC0 Kok et al. (2019) Dryad component with a Mathot et al. (2020) OSF component whose public record has no explicit licence metadata. The compiled raw CSV and local note are therefore not redistributed through the public site or reproducibility bundle. Obtain an authorised copy, place it at the stated path, and follow the [data-availability instructions](downloads.html#empirical-inputs).
 
 Each trait is centred and scaled using its own observed values. The bird-period key is made before any response is inspected, and no `complete.cases()` filter is used. The frozen response mask is retained with the analysis so the bootstrap can reproduce which BMR cells are absent.
 
@@ -89,7 +89,7 @@ The source-file names `mass`, `gizzard`, and `BMR_W` appear in code. In text and
 ::: {.panel-tabset}
 ### glmmTMB
 
-The primary fit is a stacked Gaussian model. At each level, `rr()` supplies a rank-one shared covariance and `diag()` supplies the trait-specific unique variance. `dispformula = ~ 0` fixes the additional Gaussian residual variance at zero, so the declared within-period `diag()` term is exactly $\boldsymbol{\Psi}_W$, rather than one component plus an unreported residual.
+The primary fit is a stacked Gaussian model. At each level, `rr()` supplies a rank-one shared covariance and `diag()` supplies the trait-specific unique variance. `dispformula = ~ 0` removes a freely estimated ordinary Gaussian residual variance; the software retains a negligible numerical floor. The within-period `diag()` therefore supplies the trait-specific unique variance, with only that negligible floor in addition.
 
 ```r
 fit_glmm <- glmmTMB::glmmTMB(

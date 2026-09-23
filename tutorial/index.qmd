@@ -51,7 +51,7 @@ sapply(c("glmmTMB", "gllvmTMB", "readxl", "ggplot2"),
 
 Installing today resolves the current development build, not a retained 0.7.1 source snapshot. Compare versions and rerun the checks rather than assuming the saved output applies unchanged. The installed reference builds did not retain source commit metadata; the [software record](downloads/software_versions.txt) documents the versions actually executed. Building a development package may require the R compilation tools for your operating system. Quarto is needed to render the website, but not to run the R analyses.
 
-Download or open this repository, obtain authorised empirical inputs at the documented relative paths, set the R working directory to its root, and then start with the data-preparation code in each lesson. The point-analysis workflow took about five minutes in one recorded local run; the retained bootstrap campaign required separate shared computing. These timings are examples, not promises for another computer. The [reproduction page](report-reproduce.html) lists every command needed to recreate the saved results and teaching figures, and the [downloads page](downloads.html#empirical-inputs-obtain-your-own-authorised-copy) explains the public data boundary.
+Download or open this repository, obtain authorised empirical inputs at the documented relative paths, set the R working directory to its root, and then start with the data-preparation code in each lesson. The point-analysis workflow took about five minutes in one recorded local run; the retained bootstrap campaign required separate shared computing. These timings are examples, not promises for another computer. The [reproduction page](report-reproduce.html) lists every command needed to recreate the saved results and teaching figures, and the [downloads page](downloads.html#empirical-inputs) explains the public data boundary.
 
 ## From questions to interpretation
 
@@ -65,7 +65,7 @@ Empirical numerical results and figures come from saved analysis outputs. The si
 
 ## Lessons
 
-There are twelve teaching chapters, plus this start page, using two real datasets. Red knots and the four-score dog lesson demonstrate paired fits. A separate fourteen-score dog lesson examines rank choice and the limits of a Gaussian working model. Two optional extensions use simulated teaching data: Ordination explains a selected shared structure, and the final reaction-norm lesson demonstrates one fitted realisation. Neither is a recovery or performance claim.
+There are twelve teaching chapters, plus this start page, using two real datasets. Red knots and the four-score dog lesson demonstrate paired fits. A separate fourteen-score dog lesson examines rank choice and the limits of a Gaussian working model. The Ordination lesson combines simulated examples, which teach how to read shared axes, with aggregate loading plots from the fourteen-score dog fits. The final reaction-norm lesson uses simulated data to demonstrate one fitted realisation. Neither simulated example is a recovery or performance claim.
 
 1. **Start**, this page: choose a learning path and state the question.
 2. [**Framework**](framework.html): translate repeated traits into covariance components.

@@ -72,6 +72,8 @@ Rscript analysis/dogs14/test_grid.R "$GRID_DIR"
 
 The exact grid directory is printed and saved in the ignored cache when all sixteen attempts finish. The check verifies that each candidate used the same response count, score order, scaling and dog-year design; it also checks both reconstructed covariance matrices. The recorded comparison then refined the two criterion leaders from their fitted parameters, including small perturbations. Run these commands before exporting the final ledger; every attempt, including a warning or timeout, stays in the private cache.
 
+In the recorded one-thread run, fitting all sixteen candidates took about 3.6 minutes. Your run may take longer or shorter depending on the computer and how quickly individual fits converge; check the time limits in the source specification before starting the full grid.
+
 ```sh
 python3 analysis/dogs14/run_refinement.py "$GRID_DIR" B1_W1 --optimizer BFGS --seed 20260922
 python3 analysis/dogs14/run_refinement.py "$GRID_DIR" B3_W3 --optimizer BFGS --seed 20260922

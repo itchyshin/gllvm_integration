@@ -18,7 +18,7 @@ and compare the file structure and row accounting with the public data audits.
 | Example | Expected relative input | Source record and reader action |
 |---|---|---|
 | Red knots | `data/bird/knot_data.csv` | The local file combines two component records. The Kok et al. (2019) gizzard/exploration component is archived at Dryad, DOI [10.5061/dryad.dn28cn6](https://doi.org/10.5061/dryad.dn28cn6), under CC0. The Mathot et al. (2020) body-mass, BMR, activity and feeding component is publicly described at [OSF `uswk7`](https://osf.io/uswk7/), but its record has no explicit licence metadata. The compiled file is therefore withheld: request an authorised copy from the data holder or original study contact and retain both source citations with any reuse. |
-| Dogs | `analysis/data/dogs.csv` | The project record identifies a Swafford et al. (2023) Behaviour Data Commons extract, DOI [10.62291/UBOQ4994](https://doi.org/10.62291/UBOQ4994). The Foundation requires qualified academic users to agree to its [data-use agreement](https://datacommons.morrisanimalfoundation.org/faq/what-are-terms-data-use-agreement), which sets publication and permitted-use conditions; it is not a public redistribution licence. Use that route for an authorised copy and do not re-host the raw rows in a repository or Zenodo archive. |
+| Dogs | `analysis/data/dogs.csv` | The project record identifies a Swafford et al. (2023) Behaviour Data Commons extract, DOI [10.62291/UBOQ4994](https://doi.org/10.62291/UBOQ4994). Qualified academic users must agree to the Foundation's [data-use terms](https://datacommons.morrisanimalfoundation.org/faq/what-are-terms-data-use-agreement). Its public summary says publication rights are not restricted, while requesting Foundation acknowledgement and a pre-publication manuscript review; read and follow the agreement itself before reuse. The summary is not a public redistribution licence for the raw rows. Obtain an authorised copy through the Data Commons and do not re-host the raw file in a repository or Zenodo archive. |
 
 ## Before an empirical rerun
 
@@ -33,6 +33,8 @@ and compare the file structure and row accounting with the public data audits.
    silently replacing the displayed outputs.
 
 This restriction does not withhold the tutorial's executable code, aggregate
-point summaries, bootstrap engineering records, or aggregate covariance,
-correlation, and repeatability figures. Empirical response-distribution and
-row-level diagnostic figures remain local until the relevant checks are done.
+point summaries, bootstrap records, or aggregate covariance, correlation, and
+repeatability figures. The fourteen-score dog lesson also shows score-level
+percentages of zero responses; the figure contains aggregate percentages only,
+not individual dog records or scores. Empirical row-level response-distribution
+plots and row-level diagnostic figures remain local.

@@ -113,7 +113,7 @@ Rscript analysis/extensions/random-slopes.R
 
 ## Provenance and access
 
-The public site is reproducible as a record of the displayed scripts, derived tables, figures, and settings. It is not a turnkey rerun of the empirical analyses because the raw inputs have different access, reuse, and provenance conditions. Obtain an authorised source file through its dataset-specific route and place them at the paths named in [Prepare data](preparation.html); see [the data-availability instructions](downloads.html#empirical-inputs-obtain-your-own-authorised-copy). The red-knot source note attributes the combined data to work by Kok et al. (2019) and Mathot et al. (2020). If you receive different source files, do not assume the cached objects or figures still apply; rerun preparation and re-check every row and key decision.
+The public site is reproducible as a record of the displayed scripts, derived tables, figures, and settings. It is not a turnkey rerun of the empirical analyses because the raw inputs have different access, reuse, and provenance conditions. Obtain an authorised source file through its dataset-specific route and place them at the paths named in [Prepare data](preparation.html); see [the data-availability instructions](downloads.html#empirical-inputs). The red-knot source note attributes the combined data to work by Kok et al. (2019) and Mathot et al. (2020). If you receive different source files, do not assume the cached objects or figures still apply; rerun preparation and re-check every row and key decision.
 
 ::: {.callout-important}
 ## Re-run, do not silently refresh

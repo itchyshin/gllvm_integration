@@ -18,6 +18,10 @@ The companion is the analytical record for the worked examples. It contains all 
 - Red-knot [correlation figure (PNG)](figures/red-knot-correlation-intervals.png) and [PDF](downloads/figure2-redknots-available-response.pdf); dog [correlation figure (PNG)](figures/dogs-correlation-intervals.png) and [PDF](downloads/figure3-dogs-conditional-ci.pdf)
 - [Fit attempts](downloads/fit_attempts.csv), [acceptance record](downloads/acceptance.csv), [manifest](downloads/manifest.csv), and [software versions](downloads/software_versions.txt)
 
+## Data availability and authorised inputs {#empirical-inputs}
+
+The raw empirical inputs are not included in this website or the reproducibility bundle. Each data source has its own access and reuse conditions. Read the [data-availability and acquisition instructions](downloads/DATA-AVAILABILITY.html) before obtaining an authorised copy or rerunning an example.
+
 ## Available-response red-knot uncertainty record
 
 The red-knot analysis retained 464 periods from 58 birds and 1,779 observed trait values: 464 body-mass, 464 gizzard-mass, 387 BMR and 464 exploration values. The 77 missing BMR cells were left missing; other observed traits from those periods remained in the analysis. This neither imputes BMR nor models why it is missing. Interpretation depends on missingness being ignorable after the recorded year, diet and repeated-measures design.
