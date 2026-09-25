@@ -13,12 +13,14 @@ An ordination is a view of the *shared* part of a fitted covariance model. A tra
 For the Gaussian starting point used in these lessons,
 
 $$
-\mathbf y_{ij}=\mathbf X_{ij}\mathbf B+\mathbf u_i+\mathbf e_{ij},
+\mathbf y_{ij}=\boldsymbol\mu+\mathbf B\mathbf x_{ij}+\mathbf u_i+\mathbf e_{ij},
 \qquad
 \mathbf u_i\sim N(\mathbf0,\boldsymbol\Sigma_B),
 \qquad
 \mathbf e_{ij}\sim N(\mathbf0,\boldsymbol\Sigma_W).
 $$
+
+where $\boldsymbol\mu$ is the vector of trait intercepts, $\mathbf x_{ij}$ holds the covariates and $\mathbf B$ their trait-specific coefficients.
 
 At each level, a low-rank model writes the covariance as
 

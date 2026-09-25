@@ -6,7 +6,7 @@ title: "Red knots: a paired Gaussian lesson"
 **Question.** Across repeated measurements of red knots, which trait associations are stable differences among birds, and which associations occur within a bird across recorded periods?
 :::
 
-This lesson uses four continuous traits in captive red knots: body mass, gizzard mass, basal metabolic rate (BMR), and exploration. It shows an *available-response analysis*: a period remains in the analysis when one trait is missing, so the other observed traits still contribute information.
+This lesson uses four continuous traits in captive red knots: body mass, gizzard mass, basal metabolic rate (BMR), and exploration. The source experiments followed captive birds over two non-breeding seasons, alternating soft and hard diets within each season [@kok2019within; @mathot2020redknots]. Exploration was recorded as the proportion of observation time a bird spent active, so its values lie between 0 and 1. The lesson shows an *available-response analysis*: a period remains in the analysis when one trait is missing, so the other observed traits still contribute information.
 
 ## Start with the data fact
 

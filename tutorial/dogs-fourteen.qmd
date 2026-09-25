@@ -28,7 +28,7 @@ Rscript analysis/dogs14/audit_data.R
 For score $t$ from dog $i$ in study year $j$, the working Gaussian model is
 
 $$
-z_{ijt}=\beta_{0t}+\beta_{1t}j+u_{it}+e_{ijt}.
+y_{ijt}=\mu_t+\beta_t x_{ij}+u_{it}+e_{ijt}.
 $$
 
 At either level $L=B$ or $L=W$, the fitted covariance matrix has the same form:
@@ -37,7 +37,7 @@ $$
 \boldsymbol\Sigma_L=\boldsymbol\Lambda_L\boldsymbol\Lambda_L^{\mathsf T}+\boldsymbol\Psi_L.
 $$
 
-Each score has its own average at study year 0 and its own linear year trend. Here $u_{it}$ is dog $i$'s persistent departure for score $t$, and $e_{ijt}$ is the remaining departure in year $j$; these symbols match the manuscript. The B matrix describes persistent differences **among dogs** after the trends. The W matrix describes departures **within a dog's annual record** from its expected scores. A B correlation and a W correlation answer different biological questions, even when the same score names appear on both axes.
+Here $y_{ijt}$ is the standardised score and $x_{ij}$ the study year. Each score has its own average at study year 0, $\mu_t$, and its own linear year trend, $\beta_t$. Here $u_{it}$ is dog $i$'s persistent departure for score $t$, and $e_{ijt}$ is the remaining departure in year $j$; these symbols match the manuscript. The B matrix describes persistent differences **among dogs** after the trends. The W matrix describes departures **within a dog's annual record** from its expected scores. A B correlation and a W correlation answer different biological questions, even when the same score names appear on both axes.
 
 Here each score is standardised with its own observed mean and sample standard deviation across the same 900 annual records. We hold that scaling, the annual records, the score order, the fixed-effect formula and the Gaussian likelihood constant across rank candidates; each fit re-estimates its coefficients. Only the number of shared B and W axes changes in the specification. Rank zero means no shared axis at that level; trait-specific variation remains.
 

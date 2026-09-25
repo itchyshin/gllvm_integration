@@ -6,7 +6,7 @@ title: "Dogs: repeated behavioural scores across years"
 **Question.** After allowing each score to change linearly with years in study, which behavioural differences are stable among dogs and which co-vary only within a dog's annual records?
 :::
 
-This paired Gaussian example uses a local dog extract associated with the [Behaviour Data Commons record](https://doi.org/10.62291/UBOQ4994): 100 dogs, each assessed annually for nine years (900 complete dog-year records). The four retained C-BARQ scores are trainability, chasing, excitability, and attachment/attention-seeking. The Foundation requires qualified academic users to agree to its [data-use agreement](https://datacommons.morrisanimalfoundation.org/faq/what-are-terms-data-use-agreement); that route does not grant a public redistribution licence. The raw CSV is therefore withheld from the public site and reproducibility bundle. Obtain an authorised copy and place it at `analysis/data/dogs.csv` before running this workflow; see [data availability](downloads.html#empirical-inputs). The input checksum and frozen row accounting are recorded in [Downloads](downloads.html).
+This paired Gaussian example uses a local dog extract associated with the [Behaviour Data Commons record](https://doi.org/10.62291/UBOQ4994). The records are owner-completed Canine Behavioral Assessment and Research Questionnaire (C-BARQ) assessments from the Golden Retriever Lifetime Study: 100 dogs, each assessed annually for nine years (900 complete dog-year records). The four retained C-BARQ scores are trainability, chasing, excitability, and attachment/attention-seeking. The Foundation requires qualified academic users to agree to its [data-use agreement](https://datacommons.morrisanimalfoundation.org/faq/what-are-terms-data-use-agreement); that route does not grant a public redistribution licence. The raw CSV is therefore withheld from the public site and reproducibility bundle. Obtain an authorised copy and place it at `analysis/data/dogs.csv` before running this workflow; see [data availability](downloads.html#empirical-inputs). The input checksum and frozen row accounting are recorded in [Downloads](downloads.html).
 
 The scores are treated as Gaussian teaching responses after standardisation. This is a stated model choice for these supplied scores, not a claim that every questionnaire score or every bounded ordinal measure should receive a Gaussian likelihood.
 
@@ -212,7 +212,7 @@ Both selected fits pass the site’s optimizer, Hessian, and gradient gate. Thei
 
 Repeatability point estimates are 0.32 for trainability, 0.73 for chasing, 0.57 for excitability, and 0.63 for attachment/attention-seeking. At B, the rank-one shared component represents very little trainability variance (0.004), more excitability variance (0.530), and moderate attachment/attention-seeking variance (0.363). Read those as properties of this specified rank-one representation.
 
-In the correlation heatmap, the largest B association is between excitability and attachment/attention-seeking (about 0.44), whereas their W association is about 0.13. Trainability and chasing are close to unassociated at B (about 0.02). These contrasts identify entries in the fitted point matrix, not supported biological effects or interval-backed differences between levels.
+In the correlation heatmap, the largest B association is between excitability and attachment/attention-seeking (about 0.44), whereas their W association is about 0.13. Trainability and chasing are close to unassociated at B (about 0.02). These are point estimates. The [complete interval results](#complete-interval-results) below give each paired B-minus-W contrast with its model-conditional interval: only the excitability and attachment/attention-seeking contrast, 0.308 (0.114, 0.490), excludes zero.
 
 ![Dog-score correlations from the primary glmmTMB fit.](figures/dogs-correlation-intervals.png){#fig-dogs-correlations fig-cap="Dog behaviour-score correlations at two levels. Matrices from the adjusted one-factor model. Within-individual correlations describe annual departures within dogs. In each matrix, the upper triangle gives the point estimate and the lower triangle gives its model-conditional 95% percentile-bootstrap interval." fig-alt="Between-dog and within-dog correlation matrices for trainability, chasing, excitability, and attachment and attention seeking. Upper-triangle cells show point estimates; lower-triangle cells show their matching model-conditional 95% percentile-bootstrap intervals."}
 
@@ -243,7 +243,7 @@ After `Rscript analysis/run_all.R` has written the retained CSV tables, this scr
 
 The data contain 25 exact zero chasing scores, 14 exact zero excitability scores, and two exact zero attachment/attention-seeking scores. Standardisation does not erase that measurement fact. Inspect score definitions, residual behaviour, and an alternative response model before transporting these point summaries to a stronger behavioural or clinical claim.
 
-The retained parametric bootstrap provides conditional 95% percentile intervals for these B/W correlations, their paired B-minus-W contrasts, repeatabilities, and communalities. For example, repeatability is 0.32 (0.23--0.39) for trainability, 0.73 (0.66--0.78) for chasing, 0.57 (0.48--0.64) for excitability, and 0.63 (0.54--0.69) for attachment/attention-seeking. The [correlation ledger](downloads/bootstrap/dogs-legacy/dogs_correlation_intervals.csv) and [trait-summary ledger](downloads/bootstrap/dogs-legacy/dogs_trait_intervals.csv) give all estimates and bounds. Every attempted refit and the retained draw denominators are recorded in the [campaign note](downloads/bootstrap/BOOTSTRAP-CAMPAIGN.html). The [Uncertainty lesson](uncertainty.html) explains the primary `glmmTMB` bootstrap and the matched `gllvmTMB` Wald, bootstrap, and loading-profile routes. These intervals are conditional on the Gaussian approximation, the supplied dogs, the four selected scores, the linear year adjustment, the prescribed rank, and the retained-refit rule; they do not validate a broader behavioural interpretation.
+The retained parametric bootstrap provides conditional 95% percentile intervals for these B/W correlations, their paired B-minus-W contrasts, repeatabilities, and communalities. For example, repeatability is 0.32 (0.23--0.39) for trainability, 0.73 (0.66--0.78) for chasing, 0.57 (0.48--0.64) for excitability, and 0.63 (0.54--0.69) for attachment/attention-seeking. The [correlation ledger](downloads/bootstrap/dogs-legacy/dogs_correlation_intervals.csv) and [trait-summary ledger](downloads/bootstrap/dogs-legacy/dogs_trait_intervals.csv) give all estimates and bounds. The [campaign note](downloads/bootstrap/BOOTSTRAP-CAMPAIGN.html) records the retained draw denominators: 1,993 of 2,000 dog refits. The [Uncertainty lesson](uncertainty.html) explains the primary `glmmTMB` bootstrap and the matched `gllvmTMB` Wald, bootstrap, and loading-profile routes. These intervals are conditional on the Gaussian approximation, the supplied dogs, the four selected scores, the linear year adjustment, the prescribed rank, and the retained-refit rule; they do not validate a broader behavioural interpretation.
 
 ## Complete interval results
 
@@ -251,7 +251,7 @@ The figures show the covariance pattern compactly. The tables below give the com
 
 ### Trait-level summaries
 
-| Score | Adjusted repeatability, $R$ | Between-dog communality, $c_B^2$ | Within-year communality, $c_W^2$ |
+| Score | Adjusted repeatability, $R$ | Between-dog communality, $c_B^2$ | Within-dog communality, $c_W^2$ |
 |---|---:|---:|---:|
 | Trainability | 0.316 (0.229, 0.389) | 0.004 (0.000, 0.124) | 0.033 (0.003, 0.101) |
 | Chasing | 0.728 (0.657, 0.780) | 0.105 (0.005, 0.339) | 0.108 (0.034, 0.237) |
@@ -260,7 +260,7 @@ The figures show the covariance pattern compactly. The tables below give the com
 
 ### Correlations and the direct level contrast
 
-| Score pair | Between dogs, $r_B$ | Within years, $r_W$ | Difference, $r_B-r_W$ |
+| Score pair | Between dogs, $r_B$ | Within dogs, $r_W$ | Difference, $r_B-r_W$ |
 |---|---:|---:|---:|
 | Attachment/attention seeking–chasing | 0.195 (0.041, 0.386) | 0.109 (0.045, 0.170) | 0.086 (-0.083, 0.295) |
 | Attachment/attention seeking–excitability | 0.438 (0.248, 0.601) | 0.131 (0.064, 0.193) | 0.308 (0.114, 0.490) |

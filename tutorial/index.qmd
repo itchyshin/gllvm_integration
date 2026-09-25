@@ -39,7 +39,7 @@ Read all chapters and use [Report & reproduce](report-reproduce.html) to rerun t
 
 You should be comfortable with R data frames, a univariate mixed model, and the distinction between a variance and a correlation. The [framework](framework.html) explains the notation alongside biological examples, and introduces the multivariate quantities before any package syntax. For the core lessons, allow time to inspect the data and interpret the figures, not only to run the models.
 
-The saved point-estimate outputs were rendered in R 4.6.0 with glmmTMB 1.1.14 and gllvmTMB 0.7.1. The separately retained Totoro bootstrap campaign used its source-locked R 4.5.3 environment. These are version records, not a locked software environment. Install the supporting packages from CRAN and follow the [gllvmTMB source repository](https://github.com/itchyshin/gllvmTMB) for its development build:
+The saved point-estimate outputs were rendered in R 4.6.0 with glmmTMB 1.1.14 and gllvmTMB 0.7.1. The separately retained Totoro bootstrap campaign used its source-locked R 4.5.3 environment. These are version records, not a locked software environment. Install the supporting packages from CRAN and follow the [gllvmTMB source repository](https://github.com/itchyshin/gllvmTMB) for its development build. `gllvmTMB` is still experimental, and its interface may change between development builds. `glmmTMB` provides the primary fits in these lessons, and `gllvmTMB` is used as a matched implementation check.
 
 ```r
 # Installs the current development build; it is not a historical 0.7.1 source pin.

@@ -281,6 +281,32 @@ Here the variances are conditional on the specified fixed effects. A high repeat
 
 Read both quantities with their denominator in mind. Repeatability partitions a trait's variance across levels; communality partitions its variance within one level. Their point estimates and uncertainty also depend on the response scale and model specification. The worked examples calculate both directly from the same covariance matrices.
 
+## Phenotypic correlation mixes the two levels
+
+A raw correlation between two traits, measured across all records, is closest to the **phenotypic** correlation. Conditional on the covariates in the mean model, the phenotypic covariance matrix is the sum of the two levels,
+
+$$
+\boldsymbol{\Sigma}_P=\mathrm{Var}(\mathbf{y}_{ij}\mid\mathbf{x}_{ij})=\boldsymbol{\Sigma}_B+\boldsymbol{\Sigma}_W,
+\qquad
+\mathbf{C}_P=\mathbf{D}_P^{-1/2}\boldsymbol{\Sigma}_P\mathbf{D}_P^{-1/2},
+\qquad
+\mathbf{D}_P=\mathrm{diag}(\boldsymbol{\Sigma}_P).
+$$
+
+For traits $t$ and $m$, the phenotypic correlation is a weighted sum of the B and W correlations, with weights set by the two repeatabilities:
+
+$$
+r_{P,tm}=r_{B,tm}\sqrt{R_tR_m}+r_{W,tm}\sqrt{(1-R_t)(1-R_m)}.
+$$
+
+This is why a phenotypic correlation cannot tell a behavioural syndrome ($\mathbf{C}_B$) from coordinated within-individual variation ($\mathbf{C}_W$).
+
+The manuscript's Figure 1 uses traits standardised to unit total variance. For its illustrative trait, the B and W variances are each 0.5, so $R=0.5$. The B variance splits into shared variance 0.35 and unique variance 0.15, giving $c_B^2=0.35/0.5=0.7$. The W variance splits into 0.20 and 0.30, giving $c_W^2=0.20/0.5=0.4$.
+
+Now take two such traits, each with $R=0.5$. Suppose, for illustration only, that $r_B=0.6$ and $r_W=-0.2$. Both weights are 0.5, so $r_P=0.6(0.5)+(-0.2)(0.5)=0.2$. A modest positive phenotypic correlation hides a strong positive B correlation and a negative W correlation. The weights need not sum to one. If $R_t=0.8$ and $R_m=0.2$, both weights are $\sqrt{0.16}=0.4$, and the same $r_B$ and $r_W$ give $r_P=0.16$. In general $\sqrt{R_tR_m}+\sqrt{(1-R_t)(1-R_m)}\le 1$, with equality only when $R_t=R_m$.
+
+These values illustrate the algebra and are not empirical estimates. With covariates in the mean model, a raw pooled correlation also contains variation explained by those covariates, so it need not equal $\mathbf{C}_P$.
+
 ::: {.callout-tip}
 ## Reader checkpoint: three related quantities, three questions
 
