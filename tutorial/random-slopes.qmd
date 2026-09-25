@@ -70,6 +70,19 @@ therefore a constraint at a particular reference, not an invariant biological
 claim. Centre temperature where the intercept is scientifically meaningful and
 report that value.
 
+To summarise repeatability over the observed temperatures rather than at one
+value, average $V_{B,t}(x)$ over the temperature distribution. With
+$X=\mathrm{temp}$, $\mu_X=\mathbb{E}[X]$ and $\sigma_X^2=\mathrm{Var}(X)$,
+
+$$
+V^{\mathrm{marg}}_{B,t}=\mathrm{Var}(u_{it})+2\mu_X\,\mathrm{Cov}(u_{it},b_{it})
++(\sigma_X^2+\mu_X^2)\,\mathrm{Var}(b_{it}),\qquad
+R_t^{\mathrm{marg}}=\frac{V^{\mathrm{marg}}_{B,t}}{V^{\mathrm{marg}}_{B,t}+\mathrm{Var}(e_{ijt})}.
+$$
+
+When temperature is centred at its mean ($\mu_X=0$), the first expression
+reduces to $\mathrm{Var}(u_{it})+\sigma_X^2\,\mathrm{Var}(b_{it})$.
+
 ## A complete univariate fit in glmmTMB
 
 The simulation has 36 individuals and seven measurements spanning the same
@@ -202,6 +215,56 @@ $\mathbf{A}(x)\boldsymbol{\Sigma}^{(\mathrm{aug})}_B\mathbf{A}(x)^\mathsf{T}$.
 It answers a different question from the trait-specific repeatability curves:
 how do two traits vary together among individuals at the same temperature?
 
+### Communality with random slopes
+
+With a reduced-rank individual block, the intercept and slope deviations each
+have a shared part and a trait-specific part. Write the intercept and slope
+blocks of $\boldsymbol{\Sigma}^{(\mathrm{aug})}_B$ as
+
+$$
+\boldsymbol{\Sigma}^{(u)}_B=\boldsymbol{\Lambda}_u\boldsymbol{\Lambda}_u^{\mathsf T}+\boldsymbol{\Psi}_u,
+\qquad
+\boldsymbol{\Sigma}^{(b)}_B=\boldsymbol{\Lambda}_b\boldsymbol{\Lambda}_b^{\mathsf T}+\boldsymbol{\Psi}_b,
+\qquad
+\boldsymbol{\Sigma}^{(u,b)}_B=\boldsymbol{\Lambda}_u\boldsymbol{\Lambda}_b^{\mathsf T},
+$$
+
+where $\boldsymbol{\Lambda}_u$ and $\boldsymbol{\Lambda}_b$ are the intercept
+and slope rows of the loading matrix. The manuscript's Appendix B defines three
+communalities. Choose the one that matches the question.
+
+- **Intercept (personality) communality**, at the reference temperature:
+  $c_{B,t}^2=(\boldsymbol{\Lambda}_u\boldsymbol{\Lambda}_u^{\mathsf T})_{tt}/(\boldsymbol{\Sigma}^{(u)}_B)_{tt}$.
+  This is the main-text $c_B^2$ applied to the intercept block.
+- **Communality at a focal temperature** $x$: the shared part of
+  $\boldsymbol{\Sigma}_B(x)$ is
+  $(\boldsymbol{\Lambda}_u+x\boldsymbol{\Lambda}_b)(\boldsymbol{\Lambda}_u+x\boldsymbol{\Lambda}_b)^{\mathsf T}$,
+  so $c^2_{t\mid x}$ is its $t$th diagonal entry divided by
+  $[\boldsymbol{\Sigma}_B(x)]_{tt}$.
+- **Marginalised communality**: average both the shared and the total matrices
+  over the temperature distribution, then take the ratio of their $t$th
+  diagonal entries (below).
+
+For the marginalised communality, the averaged shared matrix is
+
+$$
+\boldsymbol{\Sigma}^{\mathrm{common,marg}}_B=\boldsymbol{\Lambda}_u\boldsymbol{\Lambda}_u^{\mathsf T}
++\mu_X\big(\boldsymbol{\Lambda}_u\boldsymbol{\Lambda}_b^{\mathsf T}+\boldsymbol{\Lambda}_b\boldsymbol{\Lambda}_u^{\mathsf T}\big)
++(\sigma_X^2+\mu_X^2)\,\boldsymbol{\Lambda}_b\boldsymbol{\Lambda}_b^{\mathsf T},
+$$
+
+and $\boldsymbol{\Sigma}^{\mathrm{marg}}_B$ has the same form with the full
+blocks $\boldsymbol{\Sigma}^{(u)}_B$, $\boldsymbol{\Sigma}^{(u,b)}_B$,
+$\boldsymbol{\Sigma}^{(b,u)}_B$ and $\boldsymbol{\Sigma}^{(b)}_B$ in place of the
+loading products. Then
+$c^{2,\mathrm{marg}}_t=[\boldsymbol{\Sigma}^{\mathrm{common,marg}}_B]_{tt}/[\boldsymbol{\Sigma}^{\mathrm{marg}}_B]_{tt}$.
+
+The first is a property of the reference temperature. The second and third describe how
+strongly the shared axes structure the realised among-individual variance. The
+downloadable script reports covariance and repeatability curves; it does not
+compute these communalities. Each is a ratio of entries from the same fitted
+matrices, so it can be added in a few lines after extraction.
+
 All figures in this lesson use **ggplot2**, with the complete plotting code below. Individual reaction norms use labelled panels, and trait curves use both colour and line type so the message does not depend on colour alone. Each plotting function writes a PNG for the page and a vector PDF for reuse.
 
 ## Group-specific covariance: female and male animals
@@ -241,7 +304,25 @@ A person sees only one sex for each animal. Thus the data directly identify
 female and male covariance matrices, but do not by themselves uniquely
 identify every separate intercept--sex-coefficient covariance in the equation
 above. For this reason the runnable example fits one covariance model per sex;
-it reports the direct group-specific targets. A joint 0/1 random-slope model
+it reports the direct group-specific targets.
+
+When each sex has a reduced-rank B matrix, communality can also differ by sex.
+With the joint parameterisation, female deviations have shared part
+$\boldsymbol{\Lambda}_\nu\boldsymbol{\Lambda}_\nu^{\mathsf T}$ and male
+deviations have shared part
+$(\boldsymbol{\Lambda}_\nu+\boldsymbol{\Lambda}_\omega)(\boldsymbol{\Lambda}_\nu+\boldsymbol{\Lambda}_\omega)^{\mathsf T}$, so
+
+$$
+c_t^{2(F)}=\frac{(\boldsymbol{\Lambda}_\nu\boldsymbol{\Lambda}_\nu^{\mathsf T})_{tt}}{(\boldsymbol{\Sigma}^{(F)}_B)_{tt}},
+\qquad
+c_t^{2(M)}=\frac{\big((\boldsymbol{\Lambda}_\nu+\boldsymbol{\Lambda}_\omega)(\boldsymbol{\Lambda}_\nu+\boldsymbol{\Lambda}_\omega)^{\mathsf T}\big)_{tt}}{(\boldsymbol{\Sigma}^{(M)}_B)_{tt}}.
+$$
+
+With separate rank-one-plus-$\boldsymbol{\Psi}$ fits per sex, use each fit's
+own loadings in the numerator. A difference between $c_t^{2(F)}$ and
+$c_t^{2(M)}$ says the sexes differ in how strongly trait $t$ takes part in the
+shared pattern, not only in repeatability. The runnable example uses
+unstructured matrices, so it has no communality to report. A joint 0/1 random-slope model
 can be a parsimonious constrained parameterisation, but it should be used only
 when its constraints and identifiability are made explicit.
 
