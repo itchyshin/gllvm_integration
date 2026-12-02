@@ -3,15 +3,12 @@ body { color: #1d2a33; line-height: 1.65; }
 h1, h2, h3 { color: #173f5f; font-weight: 700; }
 h1.title { max-width: 850px; font-size: clamp(2.1rem, 4vw, 3.5rem); }
 .subtitle { color: #527076; font-size: 1.2rem; }
-.hero { background: linear-gradient(135deg, #e8f4f5 0%, #fff8e7 100%); border-left: 6px solid #d88c32; border-radius: .5rem; padding: 1.5rem 1.7rem; margin: 1rem 0 2rem; }
+.hero { border-left: 3px solid #567278; padding: .25rem 1rem; margin: 1rem 0 2rem; }
 .hero p:last-child { margin-bottom: 0; }
-.path { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .8rem; margin: 1.2rem 0; }
-.path > div { background: #f4f8f8; border-top: 4px solid #3a8792; padding: 1rem; border-radius: .35rem; }
-.path strong { color: #173f5f; }
 .question { color: #7a4218; font-size: 1.18rem; font-weight: 650; }
 .code-guidance { border-left: 4px solid #d88c32; background: #fff9ed; padding: .85rem 1rem; margin: 1rem 0; }
 .evidence-boundary { border-left: 4px solid #965c8c; background: #f9f2f8; padding: .85rem 1rem; margin: 1rem 0; }
-pre.sourceCode { font-size: .86rem; border-radius: .35rem; }
+pre.sourceCode { font-size: .86rem; border-radius: 0; }
 .nav-footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #dbe5e6; }
 .quarto-title-banner { background: #f6faf9; }
 table { font-size: .94rem; }
@@ -44,7 +41,7 @@ mjx-container[display="true"]:focus-visible { outline: 3px solid #1769aa; outlin
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   border: 1px solid #aab5c0;
-  border-radius: .25rem;
+  border-radius: 0;
   padding: .25rem;
 }
 .notation-table-scroll:focus-visible {
@@ -69,7 +66,7 @@ mjx-container[display="true"]:focus-visible { outline: 3px solid #1769aa; outlin
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   border: 1px solid #aab5c0;
-  border-radius: .25rem;
+  border-radius: 0;
   padding: .25rem;
 }
 .data-table-scroll:focus-visible {
@@ -94,7 +91,7 @@ mjx-container[display="true"]:focus-visible { outline: 3px solid #1769aa; outlin
   min-width: 0;
   border: 1px solid #aab5c0;
   border-left: .3rem solid #1769aa;
-  border-radius: .25rem;
+  border-radius: 0;
   padding: .9rem;
 }
 .failure-card h3 { font-size: 1rem; margin-top: 0; }

@@ -15,25 +15,13 @@ The main route follows Arctic charr and dogs from the raw data to the model, cor
 
 The repository includes the original Arctic charr workbook, compiled red-knot data and a modified dog dataset with randomized IDs. The data notes give citations, checksums and the required dog acknowledgment. The main charr preparation retains 21,278 observed values across nine traits; the main dog preparation retains 9,000 values across ten scores. The six-trait red-knot extension keeps all 2,101 observed responses, including records with missing traits. [Prepare data](preparation.html) shows how each input is checked and transformed. No example requires readers to fetch its analysis data from another repository.
 
-## Choose a route
+## Where to start
 
-::: {.path}
+1. **Learn the idea.** Read the [framework](framework.html) and see how we [prepare the repeated measurements](preparation.html).
+2. **Work through an example.** Start with [Arctic charr](charr.html) or [dogs](dogs-main-ten.html). Each lesson takes one pair of behaviours from the data to a fitted correlation and its figure.
+3. **Run the code.** Get the [data, scripts and figure code](downloads.html), then follow the [reproduction instructions](report-reproduce.html). To analyse your own measurements, start with the [own-data lesson](use-your-data.html).
 
-::: {.cell}
-**Main route**
-Read [Framework](framework.html), [Prepare data](preparation.html), [Arctic charr](charr.html), and [Dogs](dogs-main-ten.html). Then visit [Diagnostics](diagnostics.html), [Uncertainty](uncertainty.html), and [Report and reproduce](report-reproduce.html). The optional [own-data lesson](use-your-data.html) shows how to apply the same checks to your dataset.
-:::
-
-::: {.cell}
-**Extensions**
-Explore [Model complexity](complexity.html), the [earlier four-score dog example](dogs.html), the [six-trait red-knot example](red-knots.html), the [fourteen-score dog analysis](dogs-fourteen.html), [Ordination](ordination.html), and [simulated random slopes](random-slopes.html). These add useful analyses to the two main examples without replacing them as the tutorial's central route.
-:::
-
-::: {.cell}
-**Advanced path**  
-Read all chapters and use [Report and reproduce](report-reproduce.html) to prepare, fit and check the examples from the files included here.
-:::
-:::
+For a different dataset or model, try [red knots](red-knots.html), [alternative dog models](dogs-fourteen.html), or [simulated random slopes](random-slopes.html).
 
 ## Before you start
 

@@ -96,6 +96,8 @@ website:
     right:
       - href: downloads.html
         text: Data and code
+      - href: https://github.com/itchyshin/gllvm_integration
+        text: GitHub
   sidebar:
     style: docked
     search: true
