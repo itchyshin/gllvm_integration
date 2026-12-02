@@ -14,8 +14,8 @@ if (is.na(d_B) || is.na(d_W) || !(d_B %in% 0:3) || !(d_W %in% 0:3)) {
 output_dir <- args[[3L]]
 dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
 root <- normalizePath(getwd(), mustWork = TRUE)
-source_path <- file.path(root, "analysis", "data", "dogs.csv")
-if (!file.exists(source_path)) stop("Private source data are unavailable.")
+source_path <- file.path(root, "tutorial", "data", "dogs-modified.csv")
+if (!file.exists(source_path)) stop("Bundled modified dog data are unavailable.")
 suppressPackageStartupMessages(library(glmmTMB))
 
 score_names <- c(
@@ -30,13 +30,13 @@ raw <- utils::read.csv(source_path, check.names = FALSE)
 trimmed <- trimws(names(raw))
 if (anyDuplicated(trimmed)) stop("Trimming source column names creates duplicates.")
 names(raw) <- trimmed
-required <- c("subject_id", "year_in_study", score_names)
-if (!all(required %in% names(raw))) stop("Expected source fields are missing.")
-raw <- raw[order(raw$subject_id, raw$year_in_study), required]
-if (nrow(raw) != 900L || length(unique(raw$subject_id)) != 100L ||
-    any(table(raw$subject_id) != 9L) ||
-    !identical(sort(unique(raw$year_in_study)), 0:8) ||
-    anyNA(raw) || anyDuplicated(raw[c("subject_id", "year_in_study")])) {
+required <- c("dog_id", "study_year", score_names)
+if (!all(required %in% names(raw))) stop("Expected modified source fields are missing.")
+raw <- raw[order(raw$dog_id, raw$study_year), required]
+if (nrow(raw) != 900L || length(unique(raw$dog_id)) != 100L ||
+    any(table(raw$dog_id) != 9L) ||
+    !identical(sort(unique(raw$study_year)), 0:8) ||
+    anyNA(raw) || anyDuplicated(raw[c("dog_id", "study_year")])) {
   stop("The declared 100-dog, nine-year complete panel was not recovered.")
 }
 if (!all(vapply(raw[score_names], is.numeric, logical(1)))) stop("All scores must be numeric.")
@@ -46,12 +46,12 @@ if (any(!is.finite(score_sds)) || any(score_sds <= 0)) stop("Invalid score scali
 wide <- raw
 wide[score_names] <- Map(function(x, m, s) (x - m) / s,
                          raw[score_names], score_means, score_sds)
-wide$individual <- factor(wide$subject_id)
-wide$occasion <- interaction(wide$individual, wide$year_in_study,
+wide$individual <- factor(wide$dog_id)
+wide$occasion <- interaction(wide$individual, wide$study_year,
                              drop = TRUE, sep = "__")
 long <- do.call(rbind, lapply(score_names, function(nm) {
   data.frame(individual = wide$individual, occasion = wide$occasion,
-             year_in_study = wide$year_in_study, trait = nm,
+             year_in_study = wide$study_year, trait = nm,
              value = wide[[nm]])
 }))
 long$trait <- factor(long$trait, levels = score_names)

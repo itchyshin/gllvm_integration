@@ -1,0 +1,2 @@
+path,sha256,rows,source_sha256,description
+dogs-correlation-contrasts.csv,53f0aa9d49eeafe512a224e34f8c510474c97cbfbad88c705455a2feb96eb439,45,408875588bf4741d6e57109b9e6b8792b934ffeb74f2a31593c19232eef9f3c5,Archived between-minus-within dog correlation contrasts; 1095 paired bootstrap refits

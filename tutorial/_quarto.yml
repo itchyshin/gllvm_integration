@@ -1,7 +1,29 @@
 project:
   type: website
   output-dir: _site
+  render:
+    - index.qmd
+    - framework.qmd
+    - preparation.qmd
+    - charr.qmd
+    - dogs-main-ten.qmd
+    - dogs.qmd
+    - use-your-data.qmd
+    - diagnostics.qmd
+    - uncertainty.qmd
+    - complexity.qmd
+    - dogs-fourteen.qmd
+    - ordination.qmd
+    - report-reproduce.qmd
+    - random-slopes.qmd
+    - red-knots.qmd
+    - downloads.qmd
   resources:
+    - data/arctic-charr-original.xlsx
+    - data/red-knots-original.csv
+    - data/dogs-modified.csv
+    - data/README.md
+    - data/*.R
     - downloads/*.csv
     - downloads/*.json
     - downloads/*.pdf
@@ -12,9 +34,12 @@ project:
     - downloads/*.txt
     - downloads/*.zip
     - downloads/bootstrap/**
+    - downloads/charr/**
+    - downloads/dogs-main-ten/**
     - downloads/extensions/**
     - downloads/dogs14/**
     - "!downloads/data/**"
+    - "!_site/**"
     - "!downloads/marginal_residuals.csv"
     - "!downloads/marginal-qq*"
     - "!downloads/marginal-residuals*"
@@ -42,20 +67,24 @@ website:
             text: Framework
           - href: preparation.qmd
             text: Prepare data
+          - href: charr.qmd
+            text: Arctic charr
+          - href: dogs-main-ten.qmd
+            text: Dogs
           - href: use-your-data.qmd
             text: Use your data
-          - href: red-knots.qmd
-            text: Red knots
-          - href: dogs.qmd
-            text: Dogs
           - href: diagnostics.qmd
             text: Diagnostics
           - href: uncertainty.qmd
             text: Uncertainty
       - text: Extensions
         menu:
+          - href: dogs.qmd
+            text: Earlier four-score dog analysis
           - href: complexity.qmd
             text: Model complexity
+          - href: red-knots.qmd
+            text: Six-trait red knots
           - href: dogs-fourteen.qmd
             text: Fourteen dog scores
           - href: ordination.qmd
@@ -63,10 +92,10 @@ website:
           - href: report-reproduce.qmd
             text: Report and reproduce
           - href: random-slopes.qmd
-            text: "Final lesson: random slopes"
+            text: "Optional extension: random slopes"
     right:
       - href: downloads.html
-        text: Downloads
+        text: Data and code
   sidebar:
     style: docked
     search: true
@@ -74,9 +103,13 @@ website:
       - index.qmd
       - framework.qmd
       - preparation.qmd
+      - charr.qmd
+      - href: dogs-main-ten.qmd
+        text: Dogs
+      - href: dogs.qmd
+        text: Earlier four-score dog analysis
       - use-your-data.qmd
       - red-knots.qmd
-      - dogs.qmd
       - diagnostics.qmd
       - uncertainty.qmd
       - complexity.qmd

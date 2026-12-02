@@ -137,7 +137,7 @@ s11 <- if (length(args) == 2L) normalizePath(args[[2L]], mustWork = TRUE) else {
   candidates <- candidates[grepl("^sensitivity11-", basename(candidates))]
   baseline_fit_md5 <- unname(tools::md5sum(file.path(grid, "B3_W3.fit.rds")))
   baseline_receipt <- readRDS(file.path(grid, "B3_W3.receipt.rds"))
-  source_md5 <- unname(tools::md5sum(file.path(root, "analysis", "data", "dogs.csv")))
+  source_md5 <- unname(tools::md5sum(file.path(root, "tutorial", "data", "dogs-modified.csv")))
   if (!identical(baseline_receipt$input_md5, source_md5))
     stop("Rank-three baseline was fitted to a different source file.")
   required <- c("change_summary.csv", "trait_indices.csv", "pairwise_comparison.csv")

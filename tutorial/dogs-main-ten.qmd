@@ -1,0 +1,525 @@
+---
+title: "Do dogs that differ in one behaviour differ in others?"
+subtitle: "Following ten owner-reported behaviours across nine annual records"
+---
+
+::: {.hero}
+**Our question.** Dogs that are usually more fearful of other dogs may also be more sensitive to touch. But in years when one dog is more fearful than expected for that dog and year, is its touch-sensitivity score also higher? We can ask both questions because each dog was assessed repeatedly.
+:::
+
+When you run a terminal command in this lesson, start from the repository root, the folder containing `tutorial/` and `analysis/`. In RStudio, open the downloaded repository as an RStudio Project first.
+
+## Follow one dog across three years
+
+The Foundation supplied a teaching extract containing nine annual records for each of 100 dogs. Each row in the [modified data](data/dogs-modified.csv) represents one dog in one study year. Dog IDs have been replaced with randomized labels that preserve the link between a dog's records. The [data notes](data/README.md) identify the data source, required acknowledgement and sharing conditions.
+
+First, I locate the `tutorial/` folder so the following steps can find the included data from either the repository root or inside `tutorial/`.
+
+```{r}
+# Use the repository's tutorial/ folder when running from the root.
+# When rendering this page inside tutorial/, use the current folder instead.
+tutorial_dir <- "tutorial"
+if (!dir.exists(tutorial_dir)) tutorial_dir <- "."
+```
+
+The data are in a comma-separated file, which base R can read with `read.csv()`. I print a few columns to see what each row contains.
+
+```{r}
+dog_data_path <- file.path(tutorial_dir, "data", "dogs-modified.csv")
+dogs <- read.csv(dog_data_path)
+head(dogs[, c("study_year", "score_dog_directed_fear", "score_touch_sensitivity")])
+```
+
+Each row is one dog-year record. Owner-reported C-BARQ composite scores range from 0 to 4. The ID in this file is a randomized label that links repeated records for the same dog. I use it to select one dog and put its records in year order. The ID is not printed.
+
+```{r}
+example_dog_id <- dogs$dog_id[1]
+one_dog <- subset(dogs, dog_id == example_dog_id)
+one_dog <- one_dog[order(one_dog$study_year), ]
+one_dog[1:3, c("study_year", "score_dog_directed_fear", "score_touch_sensitivity")]
+```
+
+These are the first three years for this dog. Now I give the two scores shorter labels and put the same rows in a table.
+
+```{r}
+three_years <- one_dog[1:3, c(
+  "study_year", "score_dog_directed_fear", "score_touch_sensitivity"
+)]
+names(three_years) <- c("Study year", "Dog-directed fear", "Touch sensitivity")
+knitr::kable(
+  three_years,
+  row.names = FALSE,
+  caption = "Three annual records from one dog. Its randomized ID is used to select the records but is not shown."
+)
+```
+
+The scores vary across years for this dog. Three rows cannot establish a within-dog correlation. That estimate uses the repeated records from all dogs. Comparing dogs with one another answers a separate question.
+
+Study year is coded 0 to 8, with 0 marking the first annual assessment. Before we look at the model results, I check why the example uses ten of the fourteen measured scores.
+
+The extract has 14 scores. We keep the ten scores for which fewer than half of the 900 values are exactly zero. This was a post hoc choice for a manageable Gaussian teaching example. It reduces the most pronounced concentrations at zero; it does not establish that the retained scores are normally distributed. All 900 records and all 9,000 values for the ten chosen scores are retained.
+
+```{r}
+# Find the score columns by their shared name prefix.
+score_names <- grep("^score_", names(dogs), value = TRUE)
+# Calculate the zero fraction separately for each behaviour.
+zero_fraction <- colMeans(dogs[score_names] == 0)
+round(zero_fraction, 3)
+```
+
+This output shows the fraction of dog-year records scored exactly zero for each behaviour. I remove the shared `score_` prefix and replace underscores with spaces to make a labelled table that is easier to read.
+
+```{r}
+behaviour_names <- sub("^score_", "", names(zero_fraction))
+behaviour_names <- gsub("_", " ", behaviour_names)
+zero_fraction_table <- data.frame(
+  Behaviour = behaviour_names,
+  Fraction_zero = round(zero_fraction, 3),
+  row.names = NULL
+)
+knitr::kable(
+  zero_fraction_table,
+  row.names = FALSE,
+  caption = "Fraction of records scored zero for each behaviour. The selection rule uses the unrounded fractions."
+)
+```
+
+The selection rule retains scores with a zero fraction below 0.5. The four more zero-concentrated scores are available in the [fourteen-score extension](dogs-fourteen.html).
+
+```{r}
+retained_scores <- names(zero_fraction)[zero_fraction < 0.5]
+retained_scores
+```
+
+## What are the two correlations asking?
+
+The **between-dog correlation** asks whether dogs rated as more fearful than other dogs tend also to have higher touch-sensitivity scores. The **within-dog correlation** asks whether a dog's touch-sensitivity score is higher in years when its fear score is higher than expected after accounting for the dog's usual level and the average study-year trend. We allow each score to change linearly with study year before estimating these associations. The year effect describes an average trend across dogs, and does not by itself distinguish ageing from other changes over the study.
+
+**Predict.** If the between-dog correlation is 0.50 and the within-dog correlation is 0.17, what is the between-minus-within difference? Calculate it before looking below.
+
+```{r}
+between_minus_within <- 0.50 - 0.17
+between_minus_within
+```
+
+The rounded values give a difference of 0.33. The exact archived estimates later in this lesson give a difference of 0.327. The example pair was chosen after inspecting the results to illustrate the comparison.
+
+## Correlations: between dogs and within dogs
+
+In each matrix, the upper triangle gives a correlation estimate. The lower triangle gives the lower and upper limits of its 95% bootstrap interval. A star marks an interval that excludes zero. Read the same pair in both matrices to compare between-dog and within-dog associations.
+
+![Two stacked matrices for ten dog behaviours. The upper matrix shows between-dog correlations, and the lower shows within-dog correlations. Each upper triangle contains point estimates; the lower triangle gives lower and upper 95% bootstrap limits.](figures/figure-gallery/figure-3-dog-correlations.png){fig-alt="Two ten-trait matrices compare correlations between dogs (top) and within dogs across years (bottom). The upper triangle gives estimates and asterisks where the unrounded pointwise interval excludes zero. The lower triangle gives lower and upper 95% limits. Behaviour names are below the lower matrix."}
+
+::: {.figure-tools}
+[Open full-size Figure 3](figures/figure-gallery/figure-3-dog-correlations.png){target="_blank"} · [Download vector PDF](figures/figure-gallery/figure-3-dog-correlations.pdf) · [View the full R source](downloads.html#fig-gallery-3)
+:::
+
+The full plotting code is shown beside this figure in the [Figure Gallery](downloads.html#fig-gallery-3), where you can copy it or [download the R script](downloads/figure-gallery/make-figure-3.R). It draws the matrix from the archived aggregate estimates and interval limits; it does not refit the models or rerun the bootstrap. The [Figure Gallery README](downloads/figure-gallery/README.md) lists its R package requirements and where it saves the plot.
+
+The matrix is a compact view of 45 behaviour pairs at two levels. The table below gives the same values in text, so you can compare each pair without relying on the colours or small labels in the figure. Each estimate is followed by its pointwise 95% parametric-bootstrap interval.
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show how the table is made from the included results"
+dog_correlation_path <- file.path(
+  tutorial_dir, "downloads", "figure-gallery", "data", "dogs-correlations.csv"
+)
+dog_correlations <- read.csv(dog_correlation_path)
+
+between_dogs <- subset(dog_correlations, level == "Between dogs")
+within_dogs <- subset(dog_correlations, level == "Within dogs")
+
+dog_correlation_table <- merge(
+  between_dogs[, c("trait1", "trait2", "estimate", "lower_95", "upper_95")],
+  within_dogs[, c("trait1", "trait2", "estimate", "lower_95", "upper_95")],
+  by = c("trait1", "trait2"),
+  suffixes = c("_between", "_within"),
+  sort = FALSE
+)
+
+dog_correlation_table$`Between dogs` <- with(
+  dog_correlation_table,
+  sprintf("%.2f [%.2f, %.2f]", estimate_between, lower_95_between, upper_95_between)
+)
+dog_correlation_table$`Within dogs` <- with(
+  dog_correlation_table,
+  sprintf("%.2f [%.2f, %.2f]", estimate_within, lower_95_within, upper_95_within)
+)
+dog_correlation_table$`Behaviour pair` <- paste(
+  dog_correlation_table$trait1,
+  dog_correlation_table$trait2,
+  sep = " and "
+)
+
+dog_correlation_table <- dog_correlation_table[, c(
+  "Behaviour pair", "Between dogs", "Within dogs"
+)]
+names(dog_correlation_table) <- c(
+  "Behaviour pair",
+  "Between-dog correlation [95% interval]",
+  "Within-dog correlation [95% interval]"
+)
+
+knitr::kable(
+  dog_correlation_table,
+  format = "html",
+  row.names = FALSE,
+  table.attr = 'class="mobile-results-table"',
+  caption = "All 45 dog behaviour pairs. Entries show the correlation estimate and its pointwise 95% parametric-bootstrap interval."
+)
+```
+
+The values come from the included aggregate results used to draw Figure 3; this table does not refit the models or rerun the bootstrap. You can also [download the correlation data as CSV](downloads/figure-gallery/data/dogs-correlations.csv).
+
+To redraw the displayed matrix from those bundled result tables, run this command from the repository root:
+
+```sh
+Rscript --vanilla tutorial/downloads/figure-gallery/make-figure-3.R
+```
+
+For dog-directed fear and touch sensitivity, the estimated correlation was **0.501** between dogs (95% interval 0.327 to 0.642) and **0.174** within dogs (0.114 to 0.239). Dogs usually rated as more fearful also tended to receive higher touch-sensitivity scores. Across years, deviations in the two scores were positively associated, but the estimated association was weaker.
+
+In Figure 3, find the row and column labelled *Dog-directed fear* and *Touch sensitivity*. The upper triangle shows each point estimate; the lower triangle shows its lower and upper interval limits. Read the same trait pair in both matrices to compare the levels.
+
+We compare the levels by calculating the difference in each *paired* bootstrap refit. For each simulated dataset, we subtract its within-dog correlation from its between-dog correlation, then take percentiles of those differences. For fear and touch sensitivity, the observed between-minus-within difference was **0.327**, with a 95% interval from **0.139 to 0.491**. Because this interval is above zero, the fitted association was stronger between dogs than within dogs in this example. The [downloadable contrast table](downloads/dogs-main-ten/dogs-correlation-contrasts.csv) lists all 45 pairwise differences and their percentile limits. The selected saved result is shown here:
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show how the interval table is made"
+contrast_path <- "tutorial/downloads/dogs-main-ten/dogs-correlation-contrasts.csv"
+if (!file.exists(contrast_path)) {
+  contrast_path <- "downloads/dogs-main-ten/dogs-correlation-contrasts.csv"
+}
+dog_contrasts <- read.csv(contrast_path)
+selected_contrast <- subset(
+  dog_contrasts,
+  trait1 == "Dog-directed fear" & trait2 == "Touch sensitivity"
+)
+contrast_display <- data.frame(
+  quantity = "Between minus within",
+  result = sprintf(
+    "%.3f (%.3f to %.3f); %s paired refits",
+    selected_contrast$estimate,
+    selected_contrast$lower_95,
+    selected_contrast$upper_95,
+    selected_contrast$retained_paired_refits
+  )
+)
+names(contrast_display) <- c(
+  "Quantity", "Estimate (95% interval) and paired refits"
+)
+knitr::kable(
+  contrast_display,
+  format = "html",
+  row.names = FALSE,
+  table.attr = 'class="mobile-results-table"',
+  caption = "Direct parametric-bootstrap contrast for dog-directed fear and touch sensitivity."
+)
+```
+
+Separate intervals for the two correlations do not directly answer this comparison. The model describes the scores and does not establish why they are associated; owner reporting may contribute to their covariance.
+
+The repository also includes the derived target values from the 1,095 retained paired refits. Draw numbers are shuffled and reassigned, and the file contains no individual dog records or fitted objects. I first keep the saved draws for fear and touch sensitivity and check how many paired refits they contain. Then I calculate the 95% interval from those values:
+
+```{r}
+dog_draw_path <- "tutorial/downloads/bootstrap/main-examples/dogs-target-draws.csv.gz"
+if (!file.exists(dog_draw_path)) {
+  dog_draw_path <- "downloads/bootstrap/main-examples/dogs-target-draws.csv.gz"
+}
+dog_target_draws <- read.csv(gzfile(dog_draw_path))
+# Keep draws for between-dog minus within-dog correlation in these behaviours.
+fear_touch_draws <- subset(
+  dog_target_draws,
+  quantity == "correlation_contrast" &
+    level == "between_minus_within" &
+    trait_1 == "Dog-directed fear" & trait_2 == "Touch sensitivity"
+)
+nrow(fear_touch_draws)
+
+data.frame(
+  lower_95 = sprintf("%.3f", quantile(fear_touch_draws$value, 0.025, names = FALSE)),
+  upper_95 = sprintf("%.3f", quantile(fear_touch_draws$value, 0.975, names = FALSE))
+)
+```
+
+The [bootstrap draw guide](downloads/bootstrap/main-examples/README.md) describes these files and their limits. The included [base-R script](downloads/bootstrap/main-examples/summarise-draws.R) calculates intervals for every listed target.
+
+The intervals are pointwise percentiles from a parametric bootstrap. Of 1,200 simulated datasets, 1,095 met the recorded paired eligibility rules. For each retained dataset, both level estimates came from the same selected `glmmTMB` refit. The intervals are conditional on the fitted model and those rules. We have not tested how often this procedure captures the true values in repeated studies, so the intervals should not be read as a verified 95% success rate. The repository provides anonymised, derived target draws so readers can recalculate the displayed percentiles. It does not include original replicate IDs, fitted objects, individual simulated responses, or the campaign runner needed to rerun or audit the full bootstrap campaign.
+
+<details>
+<summary>How were the dog bootstrap refits selected?</summary>
+
+For each package, an initial fit with positive between-dog unique variances had to pass the eligibility checks. We then selected the highest-likelihood eligible fit from the two starts. In 1,111 datasets, each package had an eligible fit from this positive-between start. Sixteen were then excluded because an ineligible candidate had a log likelihood more than 0.001 higher than the selected candidate in at least one package. The remaining 1,095 paired datasets were retained. A positive Hessian in both packages was not required; 721 retained pairs met that additional condition. The level estimates in each retained dataset came from the same selected `glmmTMB` refit.
+
+</details>
+
+## Ordination: how do all ten behaviours vary together?
+
+The correlation matrices answer pairwise questions. The ordination gives a view of the joint pattern across all ten scores. The model uses three shared axes at each level. An axis is a summary direction for behaviours that vary together. Each arrow shows a behaviour's loading, which tells how strongly and in which direction it contributes to an axis. We use varimax, an orthogonal rotation, to turn the axes for easier interpretation. It changes the display, not the covariance represented by the model. We rotate the between- and within-dog axes separately, and rotate the dog positions with them. Thus, axis 1 between dogs need not describe the same combination of behaviours as axis 1 within dogs. Panel A has one model-estimated point for each dog; panel B has one point for each dog-year record.
+
+The numbers beside the loading arrows refer to the [dog trait key](downloads/figure-gallery/data/dogs-figure4-trait-key.csv). Use it to match each numbered arrow to its behaviour. The plotted points are estimated dog or dog-year scores, not individual behaviours.
+
+If the panels look small on a narrow screen or at 200% zoom, press Tab until the figure has a visible outline, then use the arrow keys to scroll horizontally. The tables below give the exact values.
+
+::: {.main-figure-scroll tabindex="0" role="region" aria-label="Scrollable six-panel dog figure. Use horizontal scrolling to inspect the panels."}
+![Dog ordinations in all three two-axis views at each level, with communality and repeatability below.](figures/figure-gallery/figure-4.png){fig-alt="Panel A shows three projections of estimated between-dog scores and panel B shows the corresponding within-dog scores. Points are estimated dog or dog-year positions; numbered arrows show trait loadings enlarged fivefold for display and are identified in the key below the figure. Panel C shows between- and within-dog communalities. Blue circles are between-dog estimates and orange triangles are within-dog estimates; capped horizontal lines are 95% parametric-bootstrap percentile limits for all ten traits at both levels. Panel D shows repeatability estimates with pointwise 95% parametric-bootstrap percentile limits. A key names all ten behaviours."}
+:::
+
+::: {.figure-tools}
+[Open full-size Figure 4](figures/figure-gallery/figure-4.png){target="_blank"} · [Download vector PDF](figures/figure-gallery/figure-4.pdf) · [View the full R source](downloads.html#fig-gallery-4)
+:::
+
+The full code for the six ordination projections, communality and repeatability is shown beside Figure 4 in the [Figure Gallery](downloads.html#fig-gallery-4), and is available as a [downloadable R script](downloads/figure-gallery/make-figure-4.R). It uses the bundled, ID-free score coordinates, loadings and summary tables. The script redraws the figure but does not refit the model or rerun the bootstrap. The [Figure Gallery README](downloads/figure-gallery/README.md) lists its R package requirements and output paths.
+
+The [communality table](downloads/figure-gallery/data/dogs-figure4-communalities.csv) and [repeatability table](downloads/figure-gallery/data/dogs-figure4-repeatability.csv) provide the plotted estimates and limits for each behaviour. The [rotated dog scores](downloads/figure-gallery/data/dogs-figure4-scores-id-free.csv) and [loadings](downloads/figure-gallery/data/dogs-figure4-loadings.csv) provide the values shown in the six ordination panels. On a small screen, open the full-size figure or use these tables to inspect the plotted values.
+
+In panel C, circles and triangles are point estimates, and capped horizontal lines show 95% parametric-bootstrap percentile limits. The scale leaves a small margin beyond 1 so limits at the upper bound do not end on the plot frame. Use the communality table to read exact endpoints when a short line is partly covered by its marker.
+
+To redraw this figure from those bundled inputs, run this command from the repository root:
+
+```sh
+Rscript --vanilla tutorial/downloads/figure-gallery/make-figure-4.R
+```
+
+The fear–touch matrix correlation combines their shared covariance across all three axes and scales it by each behaviour's full variation, including the part not represented by the shared axes. In the between-dog projection of axes 1 and 3, dog-directed fear and touch sensitivity point in a similar direction along axis 3, which suggests a positive association. The two-axis picture helps us see the broader pattern, but it cannot give the full matrix correlation. The Figure Gallery also supplies the separately rotated scores and loadings, and the full trait key.
+
+### Communality: how much variation follows the shared pattern?
+
+Communality is the fraction of a score's variance at one level represented by the shared axes. For energy, it was **0.627** between dogs (95% interval 0.418 to 0.970) and **0.134** within dogs (0.055 to 0.273). The between-minus-within communality difference was **0.492** (0.237 to 0.823), calculated from unrounded estimates. Because this interval is above zero, the fitted shared pattern accounts for a larger fraction of stable energy differences among dogs than of annual departures within dogs. The wide between-dog interval still leaves uncertainty about the size of that difference.
+
+### Repeatability: how much variation lies between dogs?
+
+Repeatability divides the between-dog variance by the sum of the between- and within-dog variances. For energy it was **0.567** (95% interval 0.485 to 0.636). In other words, just over half of the modelled variation in energy was associated with differences between dogs after accounting for the year trend. Communality uses the variance at one level as its denominator, so the two quantities answer different questions.
+
+The [repeatability table](downloads/figure-gallery/data/dogs-figure4-repeatability.csv) gives estimates and intervals for all ten behaviours. Chasing had the highest point estimate, 0.728, and trainability the lowest, 0.317.
+
+## Fit the same model in both packages
+
+The included [preparation script](data/prepare-dogs.R) selects the ten scores, standardises each score, and constructs one common long data set. It centres study year at the fifth record and divides it by $\sqrt{60/9}$, so that `year_c = 0` at that record. Run this terminal command from the repository root:
+
+```sh
+Rscript --vanilla tutorial/data/prepare-dogs.R
+```
+
+The resulting file is `analysis/cache/tutorial-data/dogs-ten-year-adjusted.rds`. Both packages use the same 9,000 scores, the average year trend and three shared axes at each level. Comparing the fits checks whether the packages describe similar patterns among dogs and across years.
+
+For a single run that fits both packages, checks the fits, saves them and prints the selected correlations and variance summaries, run this script from the repository root:
+
+```sh
+Rscript --vanilla tutorial/downloads/dogs-main-ten/fit-dogs-main-ten.R
+```
+
+[Download the dog fit script](downloads/dogs-main-ten/fit-dogs-main-ten.R) if you prefer to save it before running it.
+
+The script saves a short check table and the fresh point estimates under `analysis/cache/tutorial-data/`. First check `passes_teaching_screen` in the fit-checks file and `fit_passes_teaching_screen` in the point-results file. If a fit does not pass, treat its estimates as a diagnostic example rather than a checked result. The fit results behind Figures 3 and 4 are archived separately, so running a new fit does not replace the estimates or intervals shown above.
+
+<details>
+<summary>Optional: fit the models step by step and inspect the checks</summary>
+
+The following route is for readers who want to see the model calls in R. Use it instead of the one-command script above. It creates fitted objects in the current R session, including `fit_glmm_mapped`, which is used by the year-effects calculation below. The commands are set not to run when the page is rendered. In the recorded run on the bundled randomized-ID data, the independent `glmmTMB` and `gllvmTMB` fits took about 17 and 101 seconds, respectively; times depend on the computer and software. These calls produce fresh fits, so their numerical results need not equal the archived values shown above.
+
+The packages write the same covariance model in different ways. In `glmmTMB`, `rr()` describes the shared axes, while `diag()` and trait-specific Gaussian dispersion supply unique variance. In `gllvmTMB`, `unique = TRUE` includes the corresponding trait-specific variances. Its Gaussian fit also has a small fixed observation variance (about $10^{-6}$); include this once in the within-dog variance, without adding another residual term.
+
+```{r}
+#| eval: false
+library(glmmTMB)
+library(gllvmTMB)
+prepared <- readRDS("analysis/cache/tutorial-data/dogs-ten-year-adjusted.rds")
+d <- prepared$long
+
+set.seed(20261130)
+fit_glmm <- glmmTMB(
+  value ~ 0 + trait + trait:year_c +
+    rr(0 + trait | individual, d = 3) + diag(0 + trait | individual) +
+    rr(0 + trait | occasion, d = 3),
+  data = d, family = gaussian(), dispformula = ~ 0 + trait, REML = FALSE,
+  control = glmmTMBControl(optCtrl = list(iter.max = 1500, eval.max = 2000))
+)
+
+set.seed(20261130)
+fit_gllvm <- gllvmTMB(
+  value ~ 0 + trait + trait:year_c +
+    latent(0 + trait | individual, d = 3, unique = TRUE) +
+    latent(0 + trait | occasion, d = 3, unique = TRUE),
+  data = d, trait = "trait", unit = "individual", unit_obs = "occasion",
+  family = gaussian(), REML = FALSE,
+  control = gllvmTMBcontrol(
+    optimizer = "nlminb", n_init = 1, init_jitter = 0,
+    start_method = list(method = "indep"),
+    optArgs = list(control = list(iter.max = 1500, eval.max = 2000))
+  )
+)
+```
+
+Check convergence, gradients, the Hessian and reconstructed covariance matrices before treating fresh fits as matching. The optimiser tries to minimise a quantity, here the negative log-likelihood. The gradient measures how sensitive that quantity is to very small changes in the fitted parameters. A smaller maximum absolute gradient means the quantity changes less under those small adjustments. The Hessian describes its curvature around that point; a positive-definite Hessian is consistent with a local minimum of the negative log-likelihood. Neither check proves that the fit is the best solution. For these point fits, the recorded screen required convergence code zero, finite likelihood and estimates, maximum absolute gradient no greater than 0.01, a positive-definite Hessian, and a valid covariance reconstruction. The 0.01 threshold is a numerical screen for this analysis, not a biological cutoff. It is separate from the paired-bootstrap retention rule above.
+
+On the bundled, randomized-ID dog data, the independent `glmmTMB` start had AIC 18,960.066 and a positive Hessian, but its maximum absolute gradient was 0.0373. It therefore did not pass the 0.01 gradient screen. The independent `gllvmTMB` start had AIC 18,958.934 and gradient 0.00306, so it passed that screen. The independent fits also gave different between-dog covariance matrices: their largest absolute difference was 0.108, compared with 0.00089 within dogs. These are differences between entries of covariance matrices on the standardised-score variance scale, not differences between correlations. Both fits placed at least one between-dog unique variance near zero, where the likelihood can be difficult to optimise. This boundary is a plausible contributor to the discrepancy, but it does not by itself explain it.
+
+Starting `glmmTMB` from the `gllvmTMB` estimates and then using BFGS, a second optimisation algorithm, gave a `glmmTMB` fit that passed the numerical screen (maximum absolute gradient 0.00317, positive Hessian) and had AIC 18,958.934. Its reconstructed between- and within-dog covariance matrices differed from the `gllvmTMB` matrices by at most 1.4e-6 after including the small Gaussian observation variance once. Thus, the packages gave nearly identical covariance estimates for this mapped-start comparison, while independent starts led to different solutions. This is evidence about these fits, not a guarantee that the optimisers will agree for every dataset or start. The code blocks below first check the independent fits and then reproduce the mapped-start comparison using `gllvmTMB` 0.7.1 object parameters; those parameter names are package-version-specific. The gallery figures use the separately archived fit and bootstrap; do not combine a new fit with those archived intervals unless you establish that they refer to the same fitted model.
+
+The code below applies the recorded screen to the two fresh independent fits. The matrix helpers are defined in the analysis pipeline; they reconstruct each level's shared, unique and total covariance using the package-specific extractors. `extract_Sigma(..., link_residual = "none")` omits gllvmTMB's small fixed Gaussian observation variance, so the code adds it once to within-dog unique and total variance before comparing marginal matrices. The two values at the end report the largest entry-wise gap in the total covariance matrices. A larger difference is a reason to inspect the fits, not to average their estimates.
+
+```{r}
+#| eval: false
+source("analyses/full-traits/R/pipeline.R")
+traits <- prepared$traits
+mats_glmm <- extract_glmm(fit_glmm, traits, db = 3, dw = 3)
+mats_gllvm <- extract_gllvm(fit_gllvm, traits, db = 3, dw = 3)
+observation_variance <- fit_gllvm$report$sigma_eps^2
+mats_gllvm$W__unique <- mats_gllvm$W__unique + diag(observation_variance, length(traits))
+mats_gllvm$W__total <- mats_gllvm$W__total + diag(observation_variance, length(traits))
+
+fit_screen <- function(fit, engine, matrices) {
+  if (engine == "glmmTMB") {
+    convergence <- fit$fit$convergence
+    positive_hessian <- isTRUE(fit$sdr$pdHess)
+    max_gradient <- max(abs(fit$obj$gr(fit$fit$par)))
+    parameters <- fit$fit$par
+  } else {
+    convergence <- fit$fit_health$convergence
+    positive_hessian <- isTRUE(fit$fit_health$pd_hessian)
+    max_gradient <- fit$fit_health$max_gradient
+    parameters <- fit$opt$par
+  }
+  finite_likelihood <- is.finite(as.numeric(logLik(fit)))
+  finite_estimates <- all(is.finite(parameters))
+  covariance_valid <- validate_matrices(matrices, db = 3, dw = 3)
+  data.frame(
+    engine = engine, AIC = AIC(fit), convergence = convergence,
+    finite_likelihood = finite_likelihood, finite_estimates = finite_estimates,
+    positive_hessian = positive_hessian, max_gradient = max_gradient,
+    covariance_valid = covariance_valid,
+    passes_screen = convergence == 0 && finite_likelihood && finite_estimates &&
+      positive_hessian && is.finite(max_gradient) && max_gradient <= 0.01 &&
+      covariance_valid
+  )
+}
+
+rbind(fit_screen(fit_glmm, "glmmTMB", mats_glmm),
+      fit_screen(fit_gllvm, "gllvmTMB", mats_gllvm))
+c(between_covariance_gap = max(abs(mats_glmm$B__total - mats_gllvm$B__total)),
+  within_covariance_gap = max(abs(mats_glmm$W__total - mats_gllvm$W__total)))
+```
+
+The independent `glmmTMB` start does not pass the screen above. To see whether the fits can be brought into closer agreement, we can initialise a second `glmmTMB` fit with the fixed effects and covariance parameters from `gllvmTMB`, then optimise those parameters with BFGS. This is a sensitivity check, not an independent comparison of the two optimisers.
+
+```{r}
+#| eval: false
+p <- fit_gllvm$opt$par
+epsilon <- as.numeric(fit_gllvm$report$sigma_eps)
+start_from_gllvm <- list(
+  beta = unname(p[names(p) == "b_fix"]),
+  theta = unname(c(p[names(p) == "theta_rr_B"],
+                   p[names(p) == "theta_diag_B"],
+                   p[names(p) == "theta_rr_W"])),
+  betadisp = unname(log(sqrt(exp(2 * p[names(p) == "theta_diag_W"]) + epsilon^2)))
+)
+
+fit_glmm_mapped <- glmmTMB(
+  value ~ 0 + trait + trait:year_c +
+    rr(0 + trait | individual, d = 3) + diag(0 + trait | individual) +
+    rr(0 + trait | occasion, d = 3),
+  data = d, family = gaussian(), dispformula = ~ 0 + trait, REML = FALSE,
+  start = start_from_gllvm,
+  control = glmmTMBControl(
+    optimizer = optim, optArgs = list(method = "BFGS"),
+    optCtrl = list(maxit = 3000, reltol = 1e-12)
+  )
+)
+
+mats_glmm_mapped <- extract_glmm(fit_glmm_mapped, traits, db = 3, dw = 3)
+rbind(fit_screen(fit_glmm_mapped, "glmmTMB", mats_glmm_mapped))
+c(between_covariance_gap = max(abs(mats_glmm_mapped$B__total - mats_gllvm$B__total)),
+  within_covariance_gap = max(abs(mats_glmm_mapped$W__total - mats_gllvm$W__total)))
+```
+
+The [diagnostics lesson](diagnostics.html) explains the checks and covariance reconstruction for the archived examples. The [Figure Gallery README](downloads/figure-gallery/README.md) lists the plotting packages, input tables and output paths.
+
+For a qualified `gllvmTMB` fit, the package can extract scores and loadings and make a varimax-rotated ordination directly. These commands show one of the three projections for each level; replace `c(1, 2)` with `c(1, 3)` or `c(2, 3)` for the others. The extractor returns the fitted coordinates; the plot method applies varimax. The archived figure uses separately varimax-rotated `glmmTMB` scores and loadings, so a fresh native plot need not have the same orientation or coordinates.
+
+```{r}
+#| eval: false
+ordination_B <- gllvmTMB::extract_ordination(fit_gllvm, level = "unit")
+ordination_W <- gllvmTMB::extract_ordination(fit_gllvm, level = "unit_obs")
+head(ordination_B$scores)
+ordination_B$loadings
+
+plot(fit_gllvm, type = "ordination", level = "unit", axes = c(1, 2),
+     rotation = "varimax", sign_anchor = "auto")
+plot(fit_gllvm, type = "ordination", level = "unit_obs", axes = c(1, 2),
+     rotation = "varimax", sign_anchor = "auto")
+```
+
+</details>
+
+## What changed over study years?
+
+The table gives the estimated average change in each standardised score per study year. The 95% intervals are normal-based Wald intervals calculated from the coefficient and its standard error, rather than bootstrap intervals. Trainability increased on average by about 0.149 standard deviations per study year; energy decreased by about 0.129. These averages do not mean that every dog changed at the same rate.
+
+| Behaviour | Change per year | SE | Lower 95% | Upper 95% |
+|---|---:|---:|---:|---:|
+| Stranger-directed aggression | 0.000 | 0.008 | -0.015 | 0.015 |
+| Dog-directed aggression | 0.047 | 0.008 | 0.032 | 0.062 |
+| Dog-directed fear | -0.020 | 0.009 | -0.036 | -0.003 |
+| Trainability | 0.149 | 0.010 | 0.130 | 0.169 |
+| Chasing | -0.026 | 0.007 | -0.039 | -0.013 |
+| Nonsocial fear | 0.015 | 0.007 | 0.001 | 0.030 |
+| Touch sensitivity | 0.002 | 0.008 | -0.013 | 0.018 |
+| Excitability | -0.037 | 0.008 | -0.054 | -0.021 |
+| Attachment and attention seeking | -0.024 | 0.008 | -0.040 | -0.009 |
+| Energy | -0.129 | 0.008 | -0.144 | -0.113 |
+
+<details>
+<summary>Optional: recreate the year-effect table from a fresh fit</summary>
+
+The table uses the `glmmTMB` fit that passed the numerical screen after starting from the `gllvmTMB` estimates. To recreate it, first run the optional fitting section above through the mapped-start check. The model used a scaled version of study year, where $x=(\text{year}-4)/\sqrt{60/9}$. First, extract each score's year coefficient and standard error from that fit:
+
+```{r}
+#| eval: false
+beta <- glmmTMB::fixef(fit_glmm_mapped)$cond
+V <- as.matrix(vcov(fit_glmm_mapped)$cond)
+year_terms <- grep(":year_c$", names(beta), value = TRUE)
+year_coefficients <- data.frame(
+  term = year_terms,
+  coefficient = unname(beta[year_terms]),
+  se = sqrt(diag(V)[year_terms])
+)
+year_coefficients
+```
+
+These coefficients describe change for a one-unit increase in the scaled year. To express change per study year, divide each estimate and standard error by $\sqrt{60/9}$. The interval is the estimate plus or minus 1.96 standard errors:
+
+```{r}
+#| eval: false
+year_scale <- sqrt(60 / 9)
+# Cutoff for a two-sided 95% normal interval (about 1.96).
+critical_value <- qnorm(0.975)
+year_effects <- data.frame(
+  term = sub(":year_c$", "", year_coefficients$term),
+  change_per_year = year_coefficients$coefficient / year_scale,
+  se = year_coefficients$se / year_scale
+)
+year_effects$lower_95 <- year_effects$change_per_year - critical_value * year_effects$se
+year_effects$upper_95 <- year_effects$change_per_year + critical_value * year_effects$se
+year_effects
+```
+
+This is a normal-based Wald interval. It differs from the parametric-bootstrap intervals used for the correlations and communalities.
+
+</details>
+
+## How many shared axes?
+
+We use three between-dog and three within-dog axes in the main figure so all three two-axis projections can be shown. Among the ranks tested in the archived comparison, the qualified four-between/three-within fit had the lowest AIC in both packages, about 7.87 lower than the three/three fit. A four/four attempt had a competitive raw AIC but did not meet the recorded qualification rules. These results describe the tested candidates for these ten scores and the chosen mean model; they do not establish a unique biological number of axes.
+
+| Axes between / within | `glmmTMB` qualified AIC | `gllvmTMB` qualified AIC |
+|---|---:|---:|
+| 3 / 3 | 18,958.937 | 18,958.937 |
+| 4 / 3 | 18,951.070 | 18,951.070 |
+| 4 / 4 | Not qualified | Not qualified |
+
+For the complete figure code and numerical inputs, continue to the [Figure Gallery](downloads.html#figure-gallery). The [uncertainty lesson](uncertainty.html) explains the paired-bootstrap idea; the current archived dog campaign needs its complete standalone runner and replicate receipts before it can be rerun from this tutorial.
+
+::: {.nav-footer}
+Next: [Diagnostics: decide what these fitted results can support.](diagnostics.html) · [Uncertainty: read the intervals and compare levels.](uncertainty.html)
+:::

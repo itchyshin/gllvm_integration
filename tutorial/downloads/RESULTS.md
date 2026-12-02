@@ -90,16 +90,16 @@ dogs: objective difference 8.32e-08; maximum total-covariance differences B 1.54
     dogs                      exact_zero_score_chasing    25
     dogs                 exact_zero_score_excitability    14
     dogs exact_zero_score_attachment_attention_seeking     2
-                                                                                                         detail
- Santi supplied extract; sha256=6990e9aa38751a0e19836bfdc3192579685de51d56fcda1dac3c2b8fe3fbecac; path=dogs.csv
-                                                                                              four score traits
-                                                                                                     subject_id
-                                                                                       subject_id:year_in_study
-                                                                                                    0 through 8
-                                                                                             score_trainability
-                                                                                                  score_chasing
-                                                                                             score_excitability
-                                                                             score_attachment_attention_seeking
+                                                                                                                                     detail
+ Morris Animal Foundation modified extract; sha256=28d226dfc29dc88ceca644ba5570b32789c3df98835fabf7698be91ebd7664c1; path=dogs-modified.csv
+                                                                                                                          four score traits
+                                                                                                                          randomized dog_id
+                                                                                                                          dog_id:study_year
+                                                                                                                                0 through 8
+                                                                                                                         score_trainability
+                                                                                                                              score_chasing
+                                                                                                                         score_excitability
+                                                                                                         score_attachment_attention_seeking
 ```
 
 Red knots use mass, gizzard mass, BMR, and exploration. The period key is `RNR:year:replicate`; BMR is measured separately from the exploration observation, so W is within-period covariance, not an assertion that all traits are simultaneous. Dogs use four supplied C-BARQ scores on all 900 repeated records (100 dogs by nine annual observations), with score-specific linear year trends.

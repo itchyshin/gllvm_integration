@@ -53,16 +53,57 @@ prepared$repeats
 prepared$scaling
 ```
 
+The function prints a summary of the input and retained rows. The three tables
+above answer different questions: `trait_audit` counts observed and missing
+values for each trait, `repeats` counts retained occasions for each animal,
+and `scaling` records the number of values, mean and standard deviation used
+for each trait. Keep these tables beside the fitted model so another reader
+can see what data the model used and how each response was standardised.
+
 The starter stops on duplicate individual--occasion--trait rows, missing identifiers, non-numeric or infinite responses, constant traits, inconsistent occasion-level predictors, and data without repeat structure. It reports missing trait measurements separately from absent trait rows. It constructs a globally unique occasion key, so a label such as `first` can recur across individuals without silently combining observations.
 
-If you deliberately choose `missing = "complete_occasions"`, an entire occasion is removed when any selected trait or predictor is missing. That is a transparent complete-case analysis, not a missing-data model. The saved audit and scaling record belong beside your fitted result. If you choose an available-response likelihood instead, state that choice before fitting and follow the [red-knot example](red-knots.html#keep-observed-responses-when-bmr-is-missing), which shows how observed traits can remain when one response is missing.
+Read the printed audit before fitting. For each trait, check `observed_values`
+and `missing_values`. In `repeats`, check that animals have multiple retained
+occasions. In `scaling`, check that each trait has a finite mean and a positive
+standard deviation. Those values show the transformation used when
+`standardise = TRUE`.
+
+If you deliberately choose `missing = "complete_occasions"`, an entire occasion is removed when any selected trait or predictor is missing. That is a transparent complete-case analysis, not a missing-data model. The saved audit and scaling record belong beside your fitted result. If you choose an available-response likelihood instead, state that choice before fitting and follow the [red-knot example](red-knots.html#keep-each-observed-response), which shows how observed traits can remain when one response is missing.
 
 ## Separate predictor effects before fitting
 
-A predictor such as temperature, food availability or body condition can vary both among animals and across an animal's visits. A single `trait:temperature` term combines those two sources of association. Use it only when that combined effect is your stated target. If the biology distinguishes animals that usually experience warmer conditions from a particular warmer-than-usual visit, create an individual mean and an individual-centred deviation before fitting. The starter has already checked that an occasion-level predictor has the same value on every trait row from that occasion.
+A predictor such as temperature, food availability or body condition can vary both among animals and across an animal's visits. A single `trait:temperature` term combines those two sources of association. Use it only when that combined effect is your stated target. If the biology distinguishes animals that usually experience warmer conditions from a particular warmer-than-usual visit, separate the animal's average temperature from each visit's departure from that average. The starter has already checked that an occasion-level predictor has the same value on every trait row from that occasion.
 
-```r
-#| eval: false
+For example, animal A has temperatures of 15 and 17, so its average is 16.
+Animal B has temperatures of 18 and 20, so its average is 19. The within-animal
+values show each visit's difference from that animal's own average:
+
+```{r}
+temperature_example <- data.frame(
+  animal = c("A", "A", "B", "B"),
+  temperature = c(15, 17, 18, 20)
+)
+temperature_example$temperature_between <- ave(
+  temperature_example$temperature,
+  temperature_example$animal,
+  FUN = mean
+)
+temperature_example$temperature_within <- with(
+  temperature_example,
+  temperature - temperature_between
+)
+knitr::kable(
+  temperature_example,
+  caption = "Averages and within-animal temperature departures in a small example."
+)
+```
+
+Here `ave()` puts each animal's mean on both of its rows. Subtracting that mean
+leaves a negative value for a cooler-than-usual visit and a positive value for
+a warmer-than-usual visit. The reusable function below applies the same
+calculation to your prepared data. Copy and run this block in your R session; the code is shown but not run when the tutorial is built.
+
+```{r, eval=FALSE}
 add_within_between <- function(data, predictor, individual = "individual") {
   stopifnot(is.numeric(data[[predictor]]), !anyNA(data[[predictor]]))
   between <- ave(data[[predictor]], data[[individual]], FUN = mean)
@@ -78,10 +119,11 @@ my_long <- add_within_between(my_long, "temperature")
 
 ## Fit a small first model
 
+The next code blocks are for you to copy and run in your own R session. The tutorial build does not execute them because they need your data, so the fitted objects and output will be specific to your analysis.
+
 The first `glmmTMB` fit below has one shared axis and a trait-specific unique variance at both levels. It uses separate between- and within-individual temperature effects because the preceding example created them. If your question deliberately uses one combined occasion-level effect, replace both terms by `trait:temperature`; with no predictors, remove them all. Do not add random slopes because they look sophisticated: they answer a different question.
 
-```r
-#| eval: false
+```{r, eval=FALSE}
 library(glmmTMB)
 
 fit_glmm <- glmmTMB(
@@ -95,8 +137,7 @@ fit_glmm <- glmmTMB(
 
 The corresponding `gllvmTMB` specification uses `unique = TRUE`, which represents the same shared-plus-diagonal target as the `rr()` plus `diag()` terms above. This is the route used below for an executable package-supported bootstrap.
 
-```r
-#| eval: false
+```{r, eval=FALSE}
 library(gllvmTMB)
 
 fit_gllvm <- gllvmTMB(
@@ -112,8 +153,7 @@ fit_gllvm <- gllvmTMB(
 
 Do this before reading correlations. These are checks of *your fitted object*, not the saved result tables used in the examples.
 
-```r
-#| eval: false
+```{r, eval=FALSE}
 summary(fit_glmm)
 glmmTMB::diagnose(fit_glmm)
 
@@ -130,8 +170,7 @@ If either fit reports a boundary estimate, failed Hessian, large gradient, suspi
 
 For an executable first bootstrap on your own data, use the fitted `gllvmTMB` object and retain the failure count and draws. The example requests covariance matrices, adjusted repeatability, and communality. In `bootstrap_Sigma()`, repeatability is named `ICC`; `R` instead denotes a correlation matrix. Calculate a B-minus-W contrast within each draw when that is your question; do not compare two marginal intervals.
 
-```r
-#| eval: false
+```{r, eval=FALSE}
 set.seed(20260908)
 own_boot <- gllvmTMB::bootstrap_Sigma(
   fit_gllvm,
@@ -152,8 +191,7 @@ saveRDS(own_boot, "own-data-bootstrap.rds")
 
 For a direct B-minus-W contrast, extract the same trait pair from both matrices in every successful draw, then take percentiles of their difference. Replace the two trait names below with a pair from your declared suite.
 
-```r
-#| eval: false
+```{r, eval=FALSE}
 correlation_from_draw <- function(draw, component, trait_1, trait_2) {
   x <- draw[[component]]
   if (is.null(x)) return(NA_real_)
@@ -182,7 +220,7 @@ The faster `extract_correlations(..., method = "wald")` route needs a justified 
 
 ## What you can now report
 
-You now have an auditable long data frame, a declared first covariance target, numerical checks on the fitted objects, and a retained model-conditional bootstrap. [Report and reproduce](report-reproduce.html) gives a reporting template. Before biological interpretation, revisit your response process, rank choice, residual diagnostics, and whether your chosen occasions support a within-individual question.
+By completing the steps above, you will have an auditable long data frame, a declared first covariance target, numerical checks on the fitted objects, and a retained model-conditional bootstrap. [Report and reproduce](report-reproduce.html) gives a reporting template. Before biological interpretation, revisit your response process, rank choice, residual diagnostics, and whether your chosen occasions support a within-individual question.
 
 ::: {.nav-footer}
 Next: [Red knots: see the same route applied to a biological example.](red-knots.html) · Then: [Diagnostics](diagnostics.html) and [Uncertainty](uncertainty.html).

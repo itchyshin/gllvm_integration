@@ -1,34 +1,54 @@
 ---
-title: "Downloads"
+title: "Data and code"
 toc-location: body
 ---
 
-These files are copies of the retained analysis artefacts used in the site. Rendering the tutorial does not fit models or regenerate the empirical results.
+This page is the index for the data, result tables, and code used in the tutorial. The worked lessons explain the analyses; this page helps readers find the files and reproduce them. A saved-result render with `quarto render tutorial --no-execute` skips the enabled document chunks. A plain `quarto render tutorial` runs enabled chunks, including diagnostic summaries, but it does not rerun the empirical model fits. Refit those with the analysis scripts listed in [Report and reproduce](report-reproduce.html).
 
-**Start with the [reproducibility bundle](downloads/reproduction.zip).** It contains the tutorial, executable scripts, derived tables, figure sources and the retained uncertainty record. It deliberately omits raw empirical inputs. Obtain an authorised copy of each source file before rerunning the workflow; see [Data availability](downloads/DATA-AVAILABILITY.html).
+The [Report and reproduce page](report-reproduce.html) gives the command sequence and lists the analysis scripts. The example input files and their source notes are included in [the data folder](data/README.md); this page provides saved result tables, figures, scripts, and model records.
 
 ## What the companion provides
 
 The companion is the analytical record for the worked examples. It contains all fixed-effect coefficients, covariance and correlation tables, model diagnostics, bootstrap records and figure sources. The manuscript reports the selected scientific results and theoretical appendices; there is no separate journal supplement.
 
-- [Frozen specification](downloads/SPEC.html) and [result record](downloads/RESULTS.html)
-- [Red-knot missingness audit](downloads/red_knots_missingness_audit.csv), [fixed effects](downloads/red_knots_fixed_effects.csv), [covariance](downloads/red_knots_covariance.csv), [correlations](downloads/red_knots_correlation.csv), [repeatability](downloads/red_knots_repeatability.csv), [communalities](downloads/red_knots_communalities.csv), and [engine comparison](downloads/red_knots_engine_agreement.csv)
+- [Frozen specification](downloads/SPEC.md) and [result record](downloads/RESULTS.md)
+- The [six-trait red-knot extension](red-knots.html) has its own [six-panel figure](figures/red-knots-intercept-six-panel.png), [point estimates](downloads/extensions/red-knots-intercept-summary.csv), [correlations](downloads/extensions/red-knots-intercept-correlations.csv), [2/2 fit diagnostics](downloads/extensions/red-knots-intercept-fit-diagnostics.csv), and [two-engine rank comparison](downloads/extensions/red-knots-intercept-rank-grid.csv). Run [the matched 2/2 fits](downloads/extensions/fit_red_knots_intercept_only.R) and [the rank grid](downloads/extensions/fit_red_knots_rank_grid.R) from the repository root to recreate them. These outputs are not the earlier adjusted-model bootstrap below.
+- Archived four-trait red-knot adjusted-model outputs: [missingness audit](downloads/red_knots_missingness_audit.csv), [fixed effects](downloads/red_knots_fixed_effects.csv), [covariance](downloads/red_knots_covariance.csv), [correlations](downloads/red_knots_correlation.csv), [repeatability](downloads/red_knots_repeatability.csv), [communalities](downloads/red_knots_communalities.csv), and [engine comparison](downloads/red_knots_engine_agreement.csv)
 - [Dog fixed effects](downloads/dogs_fixed_effects.csv), [covariance](downloads/dogs_covariance.csv), [correlations](downloads/dogs_correlation.csv), [repeatability](downloads/dogs_repeatability.csv), [communalities](downloads/dogs_communalities.csv), and [engine comparison](downloads/dogs_engine_agreement.csv)
-- The [fourteen-score dog lesson](dogs-fourteen.html) has a separate exploratory record. It compares all 16 between/within rank pairs on the same 900 annual records; the four-score point estimates and bootstrap intervals above remain a different analysis. Download its [specification](downloads/dogs14/SPEC.md), [aggregate score audit](downloads/dogs14/score_audit.csv), [year-by-year non-zero counts](downloads/dogs14/score_by_year.csv), [rank ledger](downloads/dogs14/rank_grid_refined.csv), [fixed-effect point estimates](downloads/dogs14/selected_fixed_effects.csv), [observation summary](downloads/dogs14/observation_screen_summary.csv), [rank changes](downloads/dogs14/rank_change_summary.csv), [rank-specific trait summaries](downloads/dogs14/rank_trait_indices.csv), [pairwise rank comparisons](downloads/dogs14/rank_pairwise_comparison.csv), and [11-score sensitivity summaries](downloads/dogs14/suite11_change_summary.csv), [trait summaries](downloads/dogs14/suite11_trait_indices.csv), and [pairwise comparisons](downloads/dogs14/suite11_pairwise_comparison.csv). The [trait-loading values](downloads/dogs14/model_canonical_loadings.csv), [selected-fit source manifest](downloads/dogs14/ordination_source_manifest.csv), and [ordination rebuild notes](downloads/dogs14/ORDINATION-README.md) accompany the [static rank-one figure](figures/dogs14-ordination-11.png), six static rank-three projections, and [interactive between-dog](figures/dogs14-ordination-B-interactive.html) and [within-dog](figures/dogs14-ordination-W-interactive.html) loading views. The downloadable R and Python scripts are in the [reproducibility bundle](downloads/reproduction.zip).
+- The [fourteen-score dog lesson](dogs-fourteen.html) has a separate exploratory record. It compares all 16 between/within rank pairs on the same 900 annual records; the four-score point estimates and bootstrap intervals above remain a different analysis. Download its [specification](downloads/dogs14/SPEC.md), [aggregate score audit](downloads/dogs14/score_audit.csv), [year-by-year non-zero counts](downloads/dogs14/score_by_year.csv), [rank ledger](downloads/dogs14/rank_grid_refined.csv), [fixed-effect point estimates](downloads/dogs14/selected_fixed_effects.csv), [observation summary](downloads/dogs14/observation_screen_summary.csv), [rank changes](downloads/dogs14/rank_change_summary.csv), [rank-specific trait summaries](downloads/dogs14/rank_trait_indices.csv), [pairwise rank comparisons](downloads/dogs14/rank_pairwise_comparison.csv), and [11-score sensitivity summaries](downloads/dogs14/suite11_change_summary.csv), [trait summaries](downloads/dogs14/suite11_trait_indices.csv), and [pairwise comparisons](downloads/dogs14/suite11_pairwise_comparison.csv). The [trait-loading values](downloads/dogs14/model_canonical_loadings.csv), [selected-fit source manifest](downloads/dogs14/ordination_source_manifest.csv), and [ordination rebuild notes](downloads/dogs14/ORDINATION-README.md) accompany the [static rank-one figure](figures/dogs14-ordination-11.png), six static rank-three projections, and [interactive between-dog](figures/dogs14-ordination-B-interactive.html) and [within-dog](figures/dogs14-ordination-W-interactive.html) loading views. The [Report and reproduce page](report-reproduce.html) lists the scripts and commands.
 - Red-knot [correlation figure (PNG)](figures/red-knot-correlation-intervals.png) and [PDF](downloads/figure2-redknots-available-response.pdf); dog [correlation figure (PNG)](figures/dogs-correlation-intervals.png) and [PDF](downloads/figure3-dogs-conditional-ci.pdf)
 - [Fit attempts](downloads/fit_attempts.csv), [acceptance record](downloads/acceptance.csv), [manifest](downloads/manifest.csv), and [software versions](downloads/software_versions.txt)
 
 ## Data availability and authorised inputs {#empirical-inputs}
 
-The raw empirical inputs are not included in this website or the reproducibility bundle. Each data source has its own access and reuse conditions. Read the [data-availability and acquisition instructions](downloads/DATA-AVAILABILITY.html) before obtaining an authorised copy or rerunning an example.
+All three example datasets are bundled with the repository. Read the [data notes](data/README.md) and [data-use and acknowledgment information](downloads/DATA-AVAILABILITY.md) before reusing the dog data or redistributing tutorial materials.
 
-## Available-response red-knot uncertainty record
+- Arctic charr: [workbook](data/arctic-charr-original.xlsx) and [preparation script](data/prepare-charr.R)
+- Dogs: [modified CSV with randomized IDs](data/dogs-modified.csv) and [preparation script](data/prepare-dogs.R)
+- Red knots: [compiled CSV](data/red-knots-original.csv) and [preparation script](data/prepare-red-knots.R)
 
-The red-knot analysis retained 464 periods from 58 birds and 1,779 observed trait values: 464 body-mass, 464 gizzard-mass, 387 BMR and 464 exploration values. The 77 missing BMR cells were left missing; other observed traits from those periods remained in the analysis. This neither imputes BMR nor models why it is missing. Interpretation depends on missingness being ignorable after the recorded year, diet and repeated-measures design.
+## Run the two main examples
 
-The primary `glmmTMB` campaign generated 3,300 datasets and retained 2,196 numerically qualified refits. It used fresh between-bird and within-period Gaussian variation, restored the fixed response mask, then refitted the same rank-one shared-plus-unique covariance model. The matching `gllvmTMB` analysis is an implementation check, not a competing primary interval analysis.
+All three example input datasets are included above. From the repository root, these commands prepare the data and fit the two main examples. The charr point fits run once per package; the dog script runs both packages and their documented starting-value comparison.
 
-- [Campaign explanation](downloads/bootstrap/BOOTSTRAP-CAMPAIGN.html)
+```sh
+Rscript --vanilla tutorial/data/prepare-charr.R
+Rscript --vanilla tutorial/downloads/charr/fit-charr.R glmmTMB
+Rscript --vanilla tutorial/downloads/charr/fit-charr.R gllvmTMB
+
+Rscript --vanilla tutorial/data/prepare-dogs.R
+Rscript --vanilla tutorial/downloads/dogs-main-ten/fit-dogs-main-ten.R
+```
+
+These commands reproduce fresh point fits and diagnostic tables. They do not rerun the archived parametric-bootstrap campaigns. To recalculate their displayed percentile intervals from the included retained target values, run `Rscript --vanilla tutorial/downloads/bootstrap/main-examples/summarise-draws.R charr` or use `dogs` in place of `charr`. The [draw guide](downloads/bootstrap/main-examples/README.md) explains exactly what those files include. The complete R plotting code for manuscript Figures 2–4 is included farther down this page, and scripts save the regenerated figures under `tutorial/figures/figure-gallery/`.
+
+## Archived four-trait adjusted red-knot bootstrap
+
+This archive belongs to an earlier four-trait red-knot analysis with trait-specific year and diet effects. It retained 464 periods from 58 birds and 1,779 observed responses: 464 body-mass, 464 gizzard-mass, 387 BMR and 464 exploration values. The 77 missing BMR cells were left missing; other observed traits from those periods remained in the analysis. These intervals do **not** belong to the current six-trait intercept-only extension, which uses 2,101 responses and reports point estimates only.
+
+The archived `glmmTMB` campaign generated 3,300 datasets and retained 2,196 numerically qualified refits. It used fresh between-bird and within-period Gaussian variation, restored the fixed response mask, then refitted the earlier rank-one shared-plus-unique covariance model. The matching `gllvmTMB` analysis was an implementation check, not a competing primary interval analysis.
+
+- [Campaign explanation](downloads/bootstrap/BOOTSTRAP-CAMPAIGN.md)
 - [Campaign receipt](downloads/bootstrap/available-response/campaign_receipt.csv), [shard receipt](downloads/bootstrap/available-response/shard_manifest_receipt.csv), [all optimizer attempts](downloads/bootstrap/available-response/attempt_ledger.csv), [failures](downloads/bootstrap/available-response/failure_ledger.csv), [qualified draws](downloads/bootstrap/available-response/selected_hessian_qualified_draws.csv), [target-draw manifest](downloads/bootstrap/available-response/target_draws_manifest.csv), [target draws part 1](downloads/bootstrap/available-response/target_draws_part_01.csv), and [target draws part 2](downloads/bootstrap/available-response/target_draws_part_02.csv), and [interval summary](downloads/bootstrap/available-response/interval_summary.csv)
 - [Bootstrap driver](downloads/bootstrap/21_bootstrap_uncertainty.R), [Gaussian generator and extractor](downloads/bootstrap/bootstrap_helpers.R), [Totoro launcher](downloads/bootstrap/35_totoro_available_response_campaign.sh), [campaign aggregator](downloads/bootstrap/36_aggregate_available_response_campaign.R), and [available-response test](downloads/bootstrap/test_red_knots_available_response.R)
 
@@ -36,7 +56,12 @@ The intervals are model-conditional 95% percentile intervals among numerically q
 
 ## Re-run responsibly
 
-After obtaining authorised inputs at the documented paths, from the repository root run:
+The commands below recreate analysis outputs first, then render the pages with
+code execution disabled. A plain `quarto render tutorial` runs enabled document
+chunks, including diagnostic summaries, but does not refit the empirical models.
+To refit those models, run the analysis scripts below.
+
+From the repository root, run the preparation scripts against the bundled inputs:
 
 ```sh
 Rscript analysis/01_freeze_data.R
@@ -45,11 +70,89 @@ Rscript analysis/05_finalize_results.R
 Rscript analysis/31_export_red_knots_fixed_effects.R
 Rscript analysis/30_render_manuscript_ci_materials.R
 python3 tools/build_companion_bundle.py
-quarto render tutorial
+quarto render tutorial --no-execute
 ```
 
 For the full uncertainty campaign, begin with the smoke and pilot scripts, inspect their receipts, and then use a shared compute host. The public files preserve the actual receipt and code; do not replace them with a bare quantile calculation or silently discard failed refits.
 
-The fourteen-score lesson reports rank-conditional point comparisons only. It has no bootstrap intervals and does not select a biological number of dimensions. Its Gaussian fit is an exploratory working model because several scores have strong piles at zero. The public tables are aggregate summaries; the restricted dog rows and fitted objects are not included.
+The separate six-trait red-knot point analysis can be recreated with the two scripts linked above. They rerun the bundled-data preparation, fit the selected 2/2 teaching model in both packages, and test the four 1/2-axis combinations. The rank-grid results show that 1/1 has the lowest AIC in both engines; the 2/2 display is retained to show two-axis projections. The complete runner records fitting settings and exports aggregate results without individual IDs or fit objects.
+
+The fourteen-score lesson reports rank-conditional point comparisons only. It has no bootstrap intervals and does not select a biological number of dimensions. Its Gaussian fit is an exploratory working model because several scores have strong piles at zero. The published tables are aggregate summaries; the dog input included here has randomized opaque IDs, and fitted objects are not included.
+
+## Figure gallery {#figure-gallery}
+
+This gallery gives the R source used to draw the analysis figures in the manuscript. Open a panel at full size, copy the code from its section, or download the same script. Figures 2–4 use bundled aggregate estimates and extracted ordination coordinates. Figure 1 is a conceptual diagram explained in the [Framework lesson](framework.html), not an output of the data analysis, so it is not included in this analysis-figure gallery. **These plotting scripts do not refit the empirical models or rerun the parametric bootstrap.** The charr and dog lessons show how to prepare the observations and fit the models in `glmmTMB` and `gllvmTMB`.
+
+The [figure-gallery README](downloads/figure-gallery/README.md) gives the commands, required R packages, and a file-by-file input manifest. The code blocks below are included directly from the downloadable scripts, so the displayed code and the files run by the commands stay in sync.
+
+The interval endpoints and asterisks are read from the saved, unrounded summaries. They are model-conditional percentile limits among the retained paired refits. Their nominal coverage has not been established. The ordination coordinates are fit-derived and have had individual identifiers removed. Dog coordinates remain pseudonymous study data; the prepublication data review requirement still applies.
+
+### Figure 2: Arctic charr correlations, ordinations, communality and repeatability
+
+The trait numbers in panels A–F refer to the [charr key](downloads/figure-gallery/data/charr-trait-key.csv). Correlation panels show point estimates above the diagonal and the lower then upper 95% limits below it. Panels C and D show two separate ordinations. The stored between- and within-fish scores and loadings have already been rotated separately by varimax; the plotting script reads those rotated coordinates. Panel E gives communality and panel F gives repeatability. Point symbols mark estimates, and capped horizontal lines show 95% parametric-bootstrap percentile limits for every communality estimate. A short line means the limits are close, not that an interval is missing; the linked tables give the exact endpoints.
+
+![Manuscript Figure 2. Arctic charr correlations, ordinations, communality and repeatability.](figures/figure-gallery/figure-2-charr.png){#fig-gallery-2 fig-alt="Six panels summarise nine Arctic charr behaviours. A and B are between-fish and within-fish correlation matrices; upper cells show estimates and an asterisk when the pointwise interval excludes zero, and lower cells give the lower and upper interval limits. C and D show separate two-axis ordinations with grey estimated scores and numbered blue loading arrows. E shows the shared fraction of trait variance at each level, with blue circles for between fish and orange triangles for within fish, each with a capped pointwise interval. Short intervals are still present. F shows repeatability as the between-fish fraction of total between- plus within-fish variance, with capped pointwise bootstrap intervals. The trait numbers map to the downloadable key."}
+
+::: {.figure-tools}
+[Open full-size Figure 2](figures/figure-gallery/figure-2-charr.png){target="_blank"} · [Download vector PDF](figures/figure-gallery/figure-2-charr.pdf) · [Download R script](downloads/figure-gallery/make-figure-2.R)
+:::
+
+Inputs: [correlations](downloads/figure-gallery/data/charr-correlations.csv), [communalities](downloads/figure-gallery/data/charr-communalities.csv), [repeatabilities](downloads/figure-gallery/data/charr-repeatability.csv), [rotated score coordinates](downloads/figure-gallery/data/charr-ordination-coordinates.csv), [rotated loadings](downloads/figure-gallery/data/charr-ordination-loadings.csv), and [trait key](downloads/figure-gallery/data/charr-trait-key.csv). The correlation, communality and repeatability summaries use 1,066 retained paired refits from the archived campaign.
+
+<details>
+<summary>Complete R code for Figure 2</summary>
+
+Dependencies: `ggplot2`, `patchwork`, and `ggrepel`.
+
+```r
+{{< include downloads/figure-gallery/make-figure-2.R >}}
+```
+</details>
+
+### Figure 3: between- and within-dog correlations
+
+The matrices show the same ten scores in the same order. Panel A gives correlations between dogs; panel B gives correlations among repeated scores within dogs. Point estimates appear above the diagonal and the lower then upper percentile limits below it. The 45-degree labels are listed in the [dog trait key](downloads/figure-gallery/data/dogs-trait-key.csv).
+
+![Manuscript Figure 3. Between- and within-dog correlations.](figures/figure-gallery/figure-3-dog-correlations.png){#fig-gallery-3 fig-alt="Two ten-by-ten matrices compare correlations for ten dog behaviours. The upper panel shows between-dog correlations and the lower panel shows within-dog correlations. Blue cells are positive and red cells negative. The estimate is in the upper triangle; the lower triangle lists the lower limit above the upper limit. Asterisks mark pointwise intervals that exclude zero, using unrounded limits. The ten trait names are printed at 45 degrees beneath the lower panel."}
+
+::: {.figure-tools}
+[Open full-size Figure 3](figures/figure-gallery/figure-3-dog-correlations.png){target="_blank"} · [Download vector PDF](figures/figure-gallery/figure-3-dog-correlations.pdf) · [Download R script](downloads/figure-gallery/make-figure-3.R)
+:::
+
+Inputs: [aggregate correlations](downloads/figure-gallery/data/dogs-correlations.csv) and [trait key](downloads/figure-gallery/data/dogs-trait-key.csv). The saved intervals use 1,095 retained paired refits. The script expands each unordered trait pair into the two displayed matrix cells; it does not rerun the bootstrap.
+
+<details>
+<summary>Complete R code for Figure 3</summary>
+
+Dependencies: `ggplot2` and `patchwork`.
+
+```r
+{{< include downloads/figure-gallery/make-figure-3.R >}}
+```
+</details>
+
+### Figure 4: dog ordinations, communality and repeatability
+
+The ordination uses all three two-axis projections for each level. Between-dog and within-dog axes are rotated separately, so the two rows are not a shared coordinate system. Arrows are multiplied by five for display. Panel C shows communality before panel D shows repeatability. Its capped interval lines are present for all ten traits at both levels. The key below the figure gives the full names for all ten traits.
+
+![Manuscript Figure 4. Dog ordinations, communality and repeatability.](figures/figure-gallery/figure-4.png){#fig-gallery-4 fig-alt="Dog results are arranged in four labelled groups. Panel A shows between-dog ordination in three pairwise projections: axes 1–2, 1–3 and 2–3. Panel B shows the same three projections for within-dog scores. Points are estimated scores; arrows show trait loadings multiplied by five, with numeric labels keyed to the ten trait names below. Panel C compares between-dog communality in blue circles with within-dog communality in orange triangles, each with 95% parametric-bootstrap percentile limits. Panel D shows repeatability and its 95% parametric-bootstrap percentile limits for all ten traits."}
+
+::: {.figure-tools}
+[Open full-size Figure 4](figures/figure-gallery/figure-4.png){target="_blank"} · [Download vector PDF](figures/figure-gallery/figure-4.pdf) · [Download R script](downloads/figure-gallery/make-figure-4.R)
+:::
+
+Inputs: [ID-free rotated scores](downloads/figure-gallery/data/dogs-figure4-scores-id-free.csv), [rotated loadings](downloads/figure-gallery/data/dogs-figure4-loadings.csv), [communality](downloads/figure-gallery/data/dogs-figure4-communalities.csv), [repeatability](downloads/figure-gallery/data/dogs-figure4-repeatability.csv), and the [full trait key](downloads/figure-gallery/data/dogs-figure4-trait-key.csv). These intervals use 1,095 retained paired refits. The source tables are already rotated/extracted aggregates; the script does not refit the model or recompute the bootstrap.
+
+<details>
+<summary>Complete R code for Figure 4</summary>
+
+Dependencies: `ggplot2` and `patchwork`.
+
+```r
+{{< include downloads/figure-gallery/make-figure-4.R >}}
+```
+</details>
+
+For the `gllvmTMB` extraction and separate varimax rotation steps used in the ordination lessons, see [Ordination: seeing the fitted shared structure](ordination.html). That page shows how to rotate loadings and scores together and check that their reconstructed shared covariance is unchanged. The figure-generation scripts here start from the resulting coordinates so readers can regenerate the artwork without repeating the model fits.
 
 [Return to Report and reproduce.](report-reproduce.html)

@@ -40,6 +40,7 @@ jobs:
           packages: |
             any::knitr
             any::rmarkdown
+            any::readxl
 
       - uses: quarto-dev/quarto-actions/setup@v2
 

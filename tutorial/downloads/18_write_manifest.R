@@ -6,8 +6,9 @@ result_dir <- file.path(root, "analysis", "results")
 hash <- function(path) unname(tools::md5sum(path))
 rel <- function(path) sub(paste0("^", root, "/"), "", path)
 files <- c(
-  file.path(root, "analysis", "data", "dogs.csv"),
-  file.path(root, "data", "bird", "knot_data.csv"),
+  file.path(root, "tutorial", "data", "dogs-modified.csv"),
+  file.path(root, "tutorial", "data", "red-knots-original.csv"),
+  file.path(root, "tutorial", "data", "arctic-charr-original.xlsx"),
   file.path(root, "analysis", c("SPEC.md", "run_all.R", "fit_provenance.R", "01_freeze_data.R", "02_fit_paired_models.R",
     "10_freeze_dogs.R", "11_fit_dogs_paired.R", "12_repair_dogs.R",
     "13_dogs_glmm_from_gllvm.R", "16_dogs_glmm_dispersion.R",

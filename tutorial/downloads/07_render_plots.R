@@ -157,10 +157,16 @@ for (dataset in names(orders)) {
 
   rep <- repeatability[repeatability$dataset == dataset, , drop = FALSE]
   rep$trait <- factor(sub("^trait", "", rep$trait), levels = trait_order)
+  rep$engine <- factor(rep$engine, levels = c("glmmTMB", "gllvmTMB"))
+  dodge <- position_dodge(width = 0.82)
   p <- ggplot(rep, aes(trait, repeatability, fill = engine)) +
-    geom_col(position = "dodge") +
+    geom_col(position = dodge, width = 0.76) +
+    geom_point(aes(shape = engine), position = dodge, colour = "black",
+               size = 2.2, stroke = 0.65) +
     coord_cartesian(ylim = c(0, 1)) +
-    scale_fill_manual(values = c(glmmTMB = "#0072B2", gllvmTMB = "#D55E00")) +
+    scale_fill_manual(values = c(glmmTMB = "#0072B2", gllvmTMB = "#D55E00"),
+                      guide = "none") +
+    scale_shape_manual(values = c(glmmTMB = 15, gllvmTMB = 17), name = "implementation") +
     scale_x_discrete(labels = display_trait) +
     labs(x = NULL, y = "point repeatability", fill = "implementation") +
     theme_minimal(base_size = 10) +

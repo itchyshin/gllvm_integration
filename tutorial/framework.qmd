@@ -6,54 +6,9 @@ title: "Framework: what exactly covaries?"
 **Question.** When two traits are measured within the same recorded period, do their deviations reflect stable differences among individuals, shared short-term variation, or both?
 :::
 
-## Read the notation before the equation
+## Start with the biological question
 
-The table is a translation key, not extra mathematics. In the examples, an
-individual is one red knot or one dog; an occasion is one recorded study
-period (year × replicate for red knots) or one annual score record (dogs).
-
-| Symbol | Read it as | Biological example |
-|---|---|---|
-| $i$, $j$, $t$, $p$ | individual, occasion, trait, and measured covariate | dog 18, its third annual assessment, chasing, and study year |
-| $y_{ijt}$ | observed value of trait $t$ | that dog's chasing score in that year |
-| $\mu_t$, $x_{ijp}$, $\beta_{tp}$ | trait mean, covariate value, and trait-specific covariate coefficient | the expected chasing score after its fitted year adjustment |
-| $u_{it}$ and $\mathbf{u}_i$ | stable between-individual deviation for trait $t$, and the vector of all such deviations | a dog persistently more chase-prone than expected, considered with its other scores |
-| $e_{ijt}$ and $\mathbf{e}_{ij}$ | total within-individual, occasion-level deviation for trait $t$, and its trait vector | a particular year when that dog is more chase-prone than its own expected score |
-| $\boldsymbol{\Sigma}_B$, $\boldsymbol{\Sigma}_W$ | covariance matrices for stable between-individual (B) and within-individual/occasion (W) variation | the two matrices later displayed as B and W heatmaps |
-| $\lambda_{B,tk}$, $\lambda_{W,t\ell}$, $z_{B,ik}$, $z_{W,ij\ell}$ | loadings and latent scores for the shared B and W axes | how chasing contributes to, and an observation scores on, a fitted shared axis |
-| $s_{B,it}$, $s_{W,ijt}$; $\boldsymbol{\Psi}_B$, $\boldsymbol{\Psi}_W$ | trait-specific deviations, and their diagonal unique-variance matrices | chasing variation that the shared axes do not represent |
-
-Bold symbols collect several trait-specific values into vectors or matrices.
-The B and W subscripts label the between- and within-individual levels; they
-do not name an additional predictor or response.
-
-$\mathcal{MVN}(\mathbf{0},\boldsymbol{\Sigma})$ means a multivariate normal
-distribution centred at zero with covariance matrix
-$\boldsymbol{\Sigma}$. With that translation key, the manuscript's Gaussian
-starting point is
-
-$$
-y_{ijt} = \mu_t + \sum_{p=1}^{P}\beta_{tp}x_{ijp} + u_{it} + e_{ijt},
-\qquad
-\mathbf{u}_i \sim \mathcal{MVN}(\mathbf{0},\boldsymbol{\Sigma}_B),\quad
-\mathbf{e}_{ij} \sim \mathcal{MVN}(\mathbf{0},\boldsymbol{\Sigma}_W).
-$$ {#eq-two-level}
-
-The fixed part, $\mu_t+\sum_{p=1}^{P}\beta_{tp}x_{ijp}$, handles designed or
-measured predictors. The between-individual matrix
-$\boldsymbol{\Sigma}_B$ says how stable individual deviations co-vary. The
-within-period matrix $\boldsymbol{\Sigma}_W$ says how deviations around an
-individual's expected value co-vary within the recorded period. Here
-$e_{ijt}$ is the complete within-period deviation, including short-term state
-and measurement variation; there is no additional residual covariance term in
-this specification. The symbols $s_{B,it}$ and $s_{W,ijt}$ are reserved below
-for the trait-specific parts of the reduced-rank decomposition. The
-level-specific matrices $\boldsymbol{\Psi}_B$ and $\boldsymbol{\Psi}_W$
-denote their variances.
-
-Real datasets need not contain every trait in every period. In the red-knot example, there are 464 periods from 58 birds and 77 missing BMR measurements, mostly in year 0. The analysis uses the response values that are present. When BMR is missing, that period still informs the other three traits, but it contributes no direct BMR information. This is neither imputation nor a model for the missingness process. The resulting interpretation assumes that missingness is ignorable after the recorded year, diet, and repeated-measures design are considered. [Prepare data](preparation.html) shows the exact response counts and data rule.
-
-The broader response-matrix perspective is developed in [Nakagawa et al. (2026), *Choosing the Response Matrix: Generalised Linear Latent Variable Models for Multivariate Ecology and Evolution*](https://doi.org/10.32942/x2wm31) (EcoEvoRxiv preprint). Choosing rows as individuals and columns as traits defines the biological association of interest. Repeated records then allow us to ask how that association separates into between-individual and within-individual components.
+In the Arctic charr example, ask whether fish that usually travel farther also tend to leave shelter sooner. That is a between-fish question. Then ask whether, on a trial when a fish travels farther than usual, it also leaves shelter sooner than usual. That is a within-fish question. The two associations can differ because the first compares fish, whereas the second compares occasions within each fish.
 
 ## Intuition before algebra
 
@@ -62,14 +17,14 @@ Two correlations can have opposite biological meanings. A positive between-indiv
 ::: {.callout-warning}
 ## Do not pool levels
 
-A correlation calculated after ignoring repeated measures mixes stable differences and occasion-level co-movement. It is a descriptive quantity, not an estimate of either matrix in @eq-two-level.
+A correlation calculated after ignoring repeated measures mixes stable differences among fish and occasion-level changes within fish. It does not answer either level-specific question.
 :::
 
 ## See the distinction
 
 The following deliberately constructed example has five individuals, each measured five times. Individuals with higher average values of trait A also have higher averages of trait B. Within each individual, however, higher-than-usual A accompanies lower-than-usual B. The two questions therefore have different answers.
 
-![Three views of the same constructed dataset. The first shows repeated scores; the second shows the five individual means; the third removes each individual mean. Between-individual association is positive, while within-individual association is negative.](figures/two-level-teaching.png){#fig-two-level-teaching fig-alt="Three labelled scatterplots show the same five constructed individuals. Their means rise together in the middle panel, while their within-individual deviations slope downward in the right panel. The panel titles and point positions, as well as the legend, distinguish the comparison."}
+![Three views of the same constructed dataset. The first shows repeated scores; the second shows the five individual means; the third removes each individual mean. Between-individual association is positive, while within-individual association is negative.](figures/two-level-teaching.png){#fig-two-level-teaching fig-alt="Three labelled scatterplots show the same five constructed individuals. Each individual has a distinct colour and point shape, as identified in the legend. Their means rise together in the middle panel, while their within-individual deviations slope downward in the right panel."}
 
 ::: {.figure-tools}
 [Open full-size figure](figures/two-level-teaching.png){target="_blank"} · [Download vector PDF](figures/two-level-teaching.pdf)
@@ -131,6 +86,70 @@ ggsave("tutorial/figures/two-level-teaching.pdf", p, width = 10.8,
 </details>
 
 [Download the complete figure script.](downloads/render_teaching_diagram.R)
+
+## Read the notation before the equation
+
+The table is a translation key, not extra mathematics. In the two main
+examples, an individual is one fish or one dog; an occasion is one charr trial
+or one annual dog record. Red knots appear in a linked extension, where an
+occasion is a study period (year × replicate).
+
+At a narrow screen width, scroll the table horizontally to read the biological
+examples in the last column. The table region can receive keyboard focus.
+
+::: {.notation-table-scroll tabindex="0" role="region" aria-label="Notation key table. Scroll horizontally to read the biological examples in the last column."}
+
+| Symbol | Read it as | Biological example |
+|---|---|---|
+| $i$, $j$, $t$, $p$ | individual, occasion, trait, and measured covariate | dog 18, its third annual assessment, chasing, and study year |
+| $y_{ijt}$ | observed value of trait $t$ | that dog's chasing score in that year |
+| $\mu_t$, $x_{ijp}$, $\beta_{tp}$ | trait mean, covariate value, and trait-specific covariate coefficient | the expected chasing score after its fitted year adjustment |
+| $u_{it}$ and $\mathbf{u}_i$ | stable between-individual deviation for trait $t$, and the vector of all such deviations | a dog persistently more chase-prone than expected, considered with its other scores |
+| $e_{ijt}$ and $\mathbf{e}_{ij}$ | total within-individual, occasion-level deviation for trait $t$, and its trait vector | a particular year when that dog is more chase-prone than its own expected score |
+| $\boldsymbol{\Sigma}_B$, $\boldsymbol{\Sigma}_W$ | covariance matrices for stable between-individual (B) and within-individual/occasion (W) variation | the two matrices later displayed as B and W heatmaps |
+| $\lambda_{B,tk}$, $\lambda_{W,t\ell}$, $z_{B,ik}$, $z_{W,ij\ell}$ | loadings and latent scores for the shared B and W axes | how chasing contributes to, and an observation scores on, a fitted shared axis |
+| $s_{B,it}$, $s_{W,ijt}$; $\boldsymbol{\Psi}_B$, $\boldsymbol{\Psi}_W$ | trait-specific deviations, and their diagonal unique-variance matrices | chasing variation that the shared axes do not represent |
+
+:::
+
+Bold symbols collect several trait-specific values into vectors or matrices.
+The B and W subscripts label the between- and within-individual levels; they
+do not name an additional predictor or response.
+
+$\mathcal{MVN}(\mathbf{0},\boldsymbol{\Sigma})$ means a multivariate normal
+distribution centred at zero with covariance matrix
+$\boldsymbol{\Sigma}$. With that translation key, the manuscript's Gaussian
+starting point is
+
+On a narrow screen, press Tab until the equation has a visible outline, then
+use the arrow keys to scroll across it.
+
+::: {.equation-scroll role="region" aria-label="Two-level model equation"}
+
+$$
+y_{ijt} = \mu_t + \sum_{p=1}^{P}\beta_{tp}x_{ijp} + u_{it} + e_{ijt},
+\qquad
+\mathbf{u}_i \sim \mathcal{MVN}(\mathbf{0},\boldsymbol{\Sigma}_B),\quad
+\mathbf{e}_{ij} \sim \mathcal{MVN}(\mathbf{0},\boldsymbol{\Sigma}_W).
+$$ {#eq-two-level}
+
+:::
+
+The fixed part, $\mu_t+\sum_{p=1}^{P}\beta_{tp}x_{ijp}$, handles designed or
+measured predictors. The between-individual matrix
+$\boldsymbol{\Sigma}_B$ says how stable individual deviations co-vary. The
+within-period matrix $\boldsymbol{\Sigma}_W$ says how deviations around an
+individual's expected value co-vary within the recorded period. Here
+$e_{ijt}$ is the complete within-period deviation, including short-term state
+and measurement variation; there is no additional residual covariance term in
+this specification. The symbols $s_{B,it}$ and $s_{W,ijt}$ are reserved below
+for the trait-specific parts of the reduced-rank decomposition. The
+level-specific matrices $\boldsymbol{\Psi}_B$ and $\boldsymbol{\Psi}_W$
+denote their variances.
+
+Real datasets need not contain every trait in every period. The six-trait red-knot example has 464 periods from 58 birds. BMR is missing in 77 periods, including 71 of the 232 periods recorded in year 0. The model keeps every other response observed in those periods; it does not require a complete six-trait record. A missing BMR value contributes no direct BMR information. The model neither imputes it nor models the process that made BMR unavailable. Because most missing BMR values occur in year 0, read associations involving BMR with that pattern in mind. [Prepare data](preparation.html) shows the response counts and data rule.
+
+The broader response-matrix perspective is developed in [Nakagawa et al. (2026), *Choosing the Response Matrix: Generalised Linear Latent Variable Models for Multivariate Ecology and Evolution*](https://doi.org/10.32942/x2wm31) (EcoEvoRxiv preprint). Choosing rows as individuals and columns as traits defines the biological association of interest. Repeated records then allow us to ask how that association separates into between-individual and within-individual components.
 
 ## Read a covariance matrix like a biological table
 
@@ -225,19 +244,17 @@ Writing `rr()` alone removes the trait-specific component; it is therefore a
 different covariance model. Conversely, `latent(..., unique = FALSE)` requests
 the corresponding loadings-only subset in `gllvmTMB`.
 
-For Gaussian data, the within-occasion diagonal can instead be placed in a
-trait-specific dispersion model. In that formulation, use `rr()` for the
-within-occasion shared covariance and `dispformula = ~ 0 + trait` for
-$\boldsymbol{\Psi}_W$; do **not** add a W-level `diag()` as well. The dog
-lesson uses this equivalent parameterisation because its explicit W-level
-`diag()` fit was numerically unstable. The red-knot lesson
-uses the more transparent `rr() + diag()` construction at both levels and
-sets `dispformula = ~ 0`, which fixes the ordinary Gaussian residual variance
-near zero. Thus the two empirical lessons have the same rank-one-plus-diagonal B/W covariance targets; only the location used to write the W diagonal differs. In `gllvmTMB`, `unique = TRUE` supplies the level-specific
-$\boldsymbol{\Psi}$ automatically. The two implementations can be compared only after their
-traits, rows, mean model, grouping keys, rank, distribution, and residual
-convention have been aligned. Compare reconstructed $\boldsymbol{\Sigma}_B$
-and $\boldsymbol{\Sigma}_W$, not loading signs.
+In the Gaussian fits used here, `glmmTMB` places the shared axes in `rr()`.
+The between-individual trait-specific variances are supplied by `diag()`. At
+the within-individual level, they are supplied by `dispformula = ~ 0 + trait`,
+so we do not add a second W-level `diag()` term. `gllvmTMB` puts the shared and
+trait-specific parts together in each `latent(..., unique = TRUE)` term. The
+rank-one calls above illustrate this notation; the tutorial fits use two axes
+at each level for charr and red knots, and three at each level for dogs. The
+complete calls appear beside each example. We compare the reconstructed
+$\boldsymbol{\Sigma}_B$ and $\boldsymbol{\Sigma}_W$ after aligning the
+observations, mean model, grouping keys, ranks, and residual convention. The
+loading signs themselves are arbitrary.
 
 For trait $t$, **communality** at one level is the fraction of its total variance represented by the shared part. The subscript `tt` selects trait $t$'s diagonal variance from a matrix:
 
@@ -303,7 +320,13 @@ This is why a phenotypic correlation cannot tell a behavioural syndrome ($\mathb
 
 The manuscript's Figure 1 uses traits standardised to unit total variance. For its illustrative trait, the B and W variances are each 0.5, so $R=0.5$. The B variance splits into shared variance 0.35 and unique variance 0.15, giving $c_B^2=0.35/0.5=0.7$. The W variance splits into 0.20 and 0.30, giving $c_W^2=0.20/0.5=0.4$.
 
-Now take two such traits, each with $R=0.5$. Suppose, for illustration only, that $r_B=0.6$ and $r_W=-0.2$. Both weights are 0.5, so $r_P=0.6(0.5)+(-0.2)(0.5)=0.2$. A modest positive phenotypic correlation hides a strong positive B correlation and a negative W correlation. The weights need not sum to one. If $R_t=0.8$ and $R_m=0.2$, both weights are $\sqrt{0.16}=0.4$, and the same $r_B$ and $r_W$ give $r_P=0.16$. In general $\sqrt{R_tR_m}+\sqrt{(1-R_t)(1-R_m)}\le 1$, with equality only when $R_t=R_m$.
+Now take two such traits, each with $R=0.5$. Suppose, for illustration only, that $r_B=0.6$ and $r_W=-0.2$. Both weights are 0.5, so $r_P=0.6(0.5)+(-0.2)(0.5)=0.2$. A modest positive phenotypic correlation hides a strong positive B correlation and a negative W correlation. The weights need not sum to one. If $R_t=0.8$ and $R_m=0.2$, both weights are $\sqrt{0.16}=0.4$, and the same $r_B$ and $r_W$ give $r_P=0.16$. In general, the weights satisfy
+
+$$
+\sqrt{R_tR_m}+\sqrt{(1-R_t)(1-R_m)}\le 1,
+$$
+
+with equality only when $R_t=R_m$.
 
 These values illustrate the algebra and are not empirical estimates. With covariates in the mean model, a raw pooled correlation also contains variation explained by those covariates, so it need not equal $\mathbf{C}_P$.
 
@@ -374,7 +397,7 @@ For stacked Gaussian data, reduced-rank random-effect terms express a low-rank c
 :::
 
 ::: {.code-guidance}
-**How to use the code.** The paired chapters show the executed public API calls and their output. Other code examples say clearly when they are guidance only and did not run in this render; they show a workflow without claiming an empirical result.
+**How to use the code.** The paired chapters show the public API calls used for the recorded analyses and the retained output. The empirical fits are rerun with the analysis scripts, not by the site's diagnostic-summary chunks. Other code examples say clearly when they are guidance only and did not run in this render; they show a workflow without claiming an empirical result.
 :::
 
 ::: {.nav-footer}

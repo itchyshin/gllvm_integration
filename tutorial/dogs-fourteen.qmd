@@ -10,16 +10,20 @@ The [four-score dog lesson](dogs.html) introduces one fit and shows how to read 
 
 ## Start with what was measured
 
-The authorised teaching extract has 100 dogs, each with one record in study years 0 through 8. All fourteen C-BARQ composite scores are present on all 900 annual records, giving 12,600 observed score values. We retain the annual records: reducing each dog to one average would remove the information needed to estimate within-dog covariance. The raw extract is restricted and is **not** included in this website or its downloads. Follow the [data-access instructions](downloads/DATA-AVAILABILITY.md), place your authorised copy at `analysis/data/dogs.csv`, and then run the public scripts.
+The included modified teaching extract has 100 dogs, each with one record in study years 0 through 8. All fourteen C-BARQ composite scores are present on all 900 annual records, giving 12,600 observed score values. We retain the annual records: reducing each dog to one average would remove the information needed to estimate within-dog covariance. Dog IDs are randomized opaque labels, with source identifiers, exact dates, and the private mapping excluded. The [data notes](data/README.md) provide the source citation, acknowledgment, funding statement, and publication-review request.
 
 Before fitting, inspect the scores. Exact zero is common in several: owner-directed aggression is zero in 820 of 900 records (91.1%), stranger-directed fear in 723 (80.3%), and dog rivalry in 659 (73.2%). Owner-directed aggression has only 3–14 non-zero records in any one year. A model can return a numerical answer for these scores, but a Gaussian curve will not reproduce their piles at zero. Centreing and scaling change units; they do not remove that mismatch. The [complete aggregate score audit](downloads/dogs14/score_audit.csv) and [year-by-year non-zero counts](downloads/dogs14/score_by_year.csv) let you inspect this before judging a fit.
 
 ![Exact zeros across the fourteen recorded dog behaviour scores. The bars describe the observed data before modelling; they are not fitted probabilities. Each score has 900 annual records.](figures/dogs14-zero-profile.png){#fig-dogs14-zero-profile fig-alt="Horizontal bars show the percentage of annual records equal to zero. Owner-directed aggression is highest at 91.1%, followed by stranger-directed fear at 80.3% and dog rivalry at 73.2%; trainability has no exact zeros."}
 
+::: {.figure-tools}
+[Open full-size PNG](figures/dogs14-zero-profile.png){target="_blank"} · [Download PDF](figures/dogs14-zero-profile.pdf)
+:::
+
 The source column for energy ends in a space. The audit script trims source headers only after checking that trimming cannot make two columns share a name. It then checks dog and year keys, missing values, score order and scaling. It writes aggregate counts and scaling constants, never dog-level rows.
 
 ```sh
-# From the repository root, after placing an authorised source at analysis/data/dogs.csv:
+# From the repository root, using the bundled anonymized dog data:
 Rscript analysis/dogs14/audit_data.R
 ```
 
@@ -89,7 +93,15 @@ The [candidate ledger](downloads/dogs14/rank_grid_refined.csv) records all sixte
 
 ![AIC differences for the sixteen between- and within-dog rank pairs, each limited to ranks zero through three. The minimum qualifying fit is at rank three for both levels, at the edge of the examined grid. Grey cells have no fit that passed the stated numerical checks after the recorded refinements.](figures/dogs14-rank-grid-aic.png){#fig-dogs14-rank-aic fig-alt="Four-by-four AIC grid with between-dog ranks zero to three across and within-dog ranks zero to three down. The rank-three, rank-three cell is zero; grey cells say check because no fit qualified numerically."}
 
+::: {.figure-tools}
+[Open full-size PNG](figures/dogs14-rank-grid-aic.png){target="_blank"} · [Download PDF](figures/dogs14-rank-grid-aic.pdf)
+:::
+
 ![BIC differences for the same rank pairs, using the software's 12,600-response sample-size convention. The minimum qualifying fit is at rank one for both levels after refinement. Grey cells again lack a qualifying fit.](figures/dogs14-rank-grid-bic.png){#fig-dogs14-rank-bic fig-alt="Four-by-four BIC grid for the same rank pairs. The rank-one, rank-one cell is zero after numerical refinement. Some other cells are grey and marked check."}
+
+::: {.figure-tools}
+[Open full-size PNG](figures/dogs14-rank-grid-bic.png){target="_blank"} · [Download PDF](figures/dogs14-rank-grid-bic.pdf)
+:::
 
 AIC favours $(d_B,d_W)=(3,3)$ within this grid, whereas BIC favours $(1,1)$ after refinement. The AIC choice sits at the *upper edge* of the ranks we examined; it does not establish that three axes are enough. BIC applies a stronger complexity penalty and uses the software's 12,600-response count. Neither criterion is a biological test of the number of behavioural dimensions.
 
@@ -127,6 +139,6 @@ The [ordination lesson](ordination.html#fourteen-dog-scores-two-competing-rank-v
 
 ## What can we conclude?
 
-This expanded analysis illustrates a useful limit of the method: retaining more scores makes the separate B/W rank choices and the shape of the recorded scores consequential. The numerical fits are reproducible locally, but the central correlation comparisons depend on rank and score set, and the Gaussian residual pattern raises an unresolved modelling question. We keep the four-score dog analysis in the manuscript and use this fourteen-score exercise to teach that decision. A parametric bootstrap would quantify uncertainty *conditional on* a chosen Gaussian model and ranks; it would not establish that the Gaussian model describes the zero-heavy scores well or include rank-selection uncertainty.
+This expanded analysis illustrates a useful limit of the method: retaining more scores makes the separate B/W rank choices and the shape of the recorded scores consequential. The numerical fits are reproducible locally, but the central correlation comparisons depend on rank and score set, and the Gaussian residual pattern raises an unresolved modelling question. The ten-score dog analysis is the current main-text example; this fourteen-score exercise is a separate extension that shows how a larger suite changes the analysis. A parametric bootstrap would quantify uncertainty *conditional on* a chosen Gaussian model and ranks; it would not establish that the Gaussian model describes the zero-heavy scores well or include rank-selection uncertainty.
 
 The public [analysis specification](downloads/dogs14/SPEC.md), [result record](downloads/dogs14/RESULTS.md), scripts and aggregate ledgers let you repeat the checks with an authorised copy of the data. The raw dog records and individual fitted dog scores are excluded from the website and downloads. The [Downloads page](downloads.html) describes the complete reproduction bundle and its data boundary.

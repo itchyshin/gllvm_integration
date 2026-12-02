@@ -1,250 +1,169 @@
 ---
-title: "Red knots: a paired Gaussian lesson"
+title: "Red knots: six traits with no predictors"
+description: "An online extension showing how incomplete repeated measurements can inform between-bird and within-period covariance models."
 ---
 
 ::: {.hero}
-**Question.** Across repeated measurements of red knots, which trait associations are stable differences among birds, and which associations occur within a bird across recorded periods?
+**Question.** Do red knots that differ in one physiological or behavioural measure also differ in another? When a measure differs from a bird's usual value, how does another measure tend to differ within that recorded period?
 :::
 
-This lesson uses four continuous traits in captive red knots: body mass, gizzard mass, basal metabolic rate (BMR), and exploration. The source experiments followed captive birds over two non-breeding seasons, alternating soft and hard diets within each season [@kok2019within; @mathot2020redknots]. Exploration was recorded as the proportion of observation time a bird spent active, so its values lie between 0 and 1. The lesson shows an *available-response analysis*: a period remains in the analysis when one trait is missing, so the other observed traits still contribute information.
+This is an **online extension** to the main Arctic charr and dog examples. It keeps six traits and every observed response, then uses trait-specific intercepts without diet or year predictors. That simple model makes the distinction between-bird and within-period covariance easy to see. It also leaves study-design differences in the covariance components, so treat these estimates as an illustration rather than an adjusted biological conclusion.
 
-## Start with the data fact
+The measurements come from captive red knots studied across non-breeding seasons [@kok2019within; @mathot2020redknots]. The included file combines the data used in those studies; both are cited in the [data notes](data/README.md) and References. All input data and scripts are included here so the analysis can be run from a repository checkout.
 
-There are 464 recorded periods from 58 ring-numbered birds. Body mass, gizzard mass, and exploration were observed in all 464 periods; BMR was observed in 387. Thus the model uses 1,779 observed trait values: 464 body-mass, 464 gizzard-mass, 387 BMR, and 464 exploration values.
+## Keep each observed response
 
-The 77 unobserved BMR measurements are left missing. They are not filled in, and their periods are not discarded. A missing BMR cell contributes no direct information about BMR, but the body-mass, gizzard-mass, and exploration values recorded in that period still contribute to their parts of the likelihood.
+There are 58 birds and 464 recorded periods. Each period is one unique bird-by-year-by-replicate record. Six traits contribute 2,101 observed values. Some periods have a missing response, but their other measurements remain in the model. Activity and feeding were observed only in year 1; this pattern is a reason to be cautious when interpreting between-year or within-period associations.
 
-This is not a solution to missing-data bias. BMR is missing mainly in one study year, and the model adjusts for trait-specific year and diet effects. Its interpretation nevertheless depends on the assumption that, after accounting for the observed design and repeated-measures structure, the remaining missingness is ignorable. We do not impute BMR or model why it was missing.
+| Trait | Observed values | Missing values |
+|---|---:|---:|
+| Body mass | 464 | 0 |
+| Gizzard mass | 464 | 0 |
+| Basal metabolic rate | 387 | 77 |
+| Exploration | 464 | 0 |
+| Activity | 161 | 303 |
+| Feeding | 161 | 303 |
 
-::: {.callout-note #keep-observed-responses-when-bmr-is-missing}
-## Why this lesson keeps the incomplete periods
+Missing responses are left missing, never changed to zero. A missing cell contributes no direct response value, while other observed traits from that bird-period still contribute. This is one practical advantage of the multivariate likelihood, but it does not make every missingness pattern harmless. Here, activity and feeding are confounded with study year, and the intercept-only example does not adjust for that design feature.
 
-Dropping every period with a missing BMR would turn an observation problem for one response into missing data for all four responses. The available-response model instead asks each response to use the observations that exist, while estimating the same joint covariance model across the trait suite.
-:::
+## Prepare the traits
 
-## Read and prepare the raw data
+The three proportions, activity, feeding and exploration, are clipped at 0.001 and 0.999 before the logit transformation. Each trait is then standardised using its observed values. Body mass, gizzard mass and basal metabolic rate are standardised without a logit transformation. The same transformed values and missing-response mask are used in both packages.
 
-The analysis expects `data/bird/knot_data.csv`, documented locally by a red-knot data note prepared by Kimberley J. Mathot (2026-03-06). It merges a CC0 Kok et al. (2019) Dryad component with a Mathot et al. (2020) OSF component whose public record has no explicit licence metadata. The compiled raw CSV and local note are therefore not redistributed through the public site or reproducibility bundle. Obtain an authorised copy, place it at the stated path, and follow the [data-availability instructions](downloads.html#empirical-inputs).
+From the repository root, run this command in a terminal and inspect the saved counts:
 
-Each trait is centred and scaled using its own observed values. The bird-period key is made before any response is inspected, and no `complete.cases()` filter is used. The frozen response mask is retained with the analysis so the bootstrap can reproduce which BMR cells are absent.
-
-```r
-library(glmmTMB)
-library(gllvmTMB)
-
-traits <- c("mass", "gizzard", "BMR_W", "exploration")
-standardise_observed <- function(x) {
-  (x - mean(x, na.rm = TRUE)) / stats::sd(x, na.rm = TRUE)
-}
-
-knot_wide <- utils::read.csv("data/bird/knot_data.csv", check.names = FALSE)
-if (names(knot_wide)[1] == "") knot_wide <- knot_wide[-1]
-knot_wide$RNR <- factor(knot_wide$RNR)
-knot_wide$year <- factor(knot_wide$year)
-knot_wide$diet <- factor(knot_wide$diet)
-knot_wide$replicate <- factor(knot_wide$replicate)
-knot_wide$occasion <- interaction(
-  knot_wide$RNR, knot_wide$year, knot_wide$replicate,
-  drop = TRUE, sep = "__"
-)
-knot_wide <- knot_wide[, c(
-  "RNR", "year", "diet", "replicate", "occasion", traits
-)]
-names(knot_wide)[names(knot_wide) == "RNR"] <- "individual"
-knot_wide$individual <- droplevels(knot_wide$individual)
-knot_wide$occasion <- droplevels(knot_wide$occasion)
-for (trait_name in traits) {
-  knot_wide[[trait_name]] <- standardise_observed(knot_wide[[trait_name]])
-}
-
-stopifnot(
-  nrow(knot_wide) == 464L,
-  nlevels(knot_wide$individual) == 58L,
-  all(colSums(!is.na(knot_wide[traits])) == c(
-    mass = 464L, gizzard = 464L, BMR_W = 387L, exploration = 464L
-  ))
-)
-
-stack_traits <- function(data, traits) {
-  out <- do.call(rbind, lapply(traits, function(trait_name) {
-    z <- data
-    z$value <- z[[trait_name]]
-    z$trait <- trait_name
-    z
-  }))
-  out$trait <- factor(out$trait, levels = traits)
-  rownames(out) <- NULL
-  out
-}
-
-knot_long <- stack_traits(knot_wide, traits)
-stopifnot(
-  nrow(knot_long) == 464L * length(traits),
-  sum(!is.na(knot_long$value)) == 1779L
-)
+```sh
+Rscript tutorial/data/prepare-red-knots.R
 ```
 
-The source-file names `mass`, `gizzard`, and `BMR_W` appear in code. In text and figures they mean body mass, gizzard mass, and basal metabolic rate. Keep this trait order fixed whenever matrices, tables, or intervals are compared.
+The script stores the six-trait analysis data in `analysis/cache/tutorial-data/red-knots-six-intercept.rds` and writes the [response-count table](downloads/red-knots-six-data-audit.csv). The source file and the transformation rule are documented in the [data notes](data/README.md).
+
+## Ask the two-level question
+
+The between-bird covariance describes persistent differences among birds under this model. The within-period covariance describes how trait departures co-vary within a bird-period. Traits in the same period were not necessarily measured at the same moment, so “within-period” does not mean simultaneous measurement. These associations may reflect short-term conditions and differences in when or how each measure was taken.
+
+There are no diet or year terms in this example. Therefore the estimated between-bird component may include variation associated with the study design. We omit those predictors to keep attention on the two covariance levels, not because they are unimportant.
+
+Each response has its own intercept. At each level, the model represents covariance as shared axes plus trait-specific variance. In the code, `d = 2` means two shared axes. The formulae below show the matched structures; the linked runner records the seed, optimizer settings and other fitting controls used for the checked results.
 
 ::: {.panel-tabset}
-### glmmTMB
-
-The primary fit is a stacked Gaussian model. At each level, `rr()` supplies a rank-one shared covariance and `diag()` supplies the trait-specific unique variance. `dispformula = ~ 0` removes a freely estimated ordinary Gaussian residual variance; the software retains a negligible numerical floor. The within-period `diag()` therefore supplies the trait-specific unique variance, with only that negligible floor in addition.
+### `glmmTMB`
 
 ```r
-fit_glmm <- glmmTMB::glmmTMB(
-  value ~ 0 + trait + trait:year + trait:diet +
-    rr(0 + trait | individual, d = 1) + diag(0 + trait | individual) +
-    rr(0 + trait | occasion, d = 1) + diag(0 + trait | occasion),
-  family = stats::gaussian(), data = knot_long, dispformula = ~ 0,
-  control = glmmTMB::glmmTMBControl(
-    optCtrl = list(iter.max = 1500, eval.max = 2000)
-  )
+value ~ 0 + trait +
+  rr(0 + trait | individual, d = 2) +
+  diag(0 + trait | individual) +
+  rr(0 + trait | occasion, d = 2)
+```
+
+The between-bird model has two shared axes and a diagonal trait-specific component. The within-period model has two shared axes; its trait-specific variance is represented by the Gaussian dispersion model, with one dispersion for each trait.
+
+### `gllvmTMB`
+
+```r
+value ~ 0 + trait +
+  latent(0 + trait | individual, d = 2, unique = TRUE) +
+  latent(0 + trait | occasion, d = 2, unique = TRUE)
+```
+
+Here `unique = TRUE` asks the model to include trait-specific variance alongside the shared axes at both levels. Both packages use the same 2,101 observed responses and maximum-likelihood target.
+:::
+
+## Read the results from correlations to variance shares
+
+The six-panel figure begins with pairwise correlations, then shows the joint ordination patterns, and ends with two different variance summaries. Communality comes first because it describes how much of a trait's variance at one level belongs to the shared axes. Repeatability then gives the familiar comparison of how a trait's total fitted variance divides between birds and periods. The rank labels give the number of shared axes between birds and within periods, respectively: 1/1 means one axis at each level, and 2/2 means two at each level. We show 2/2 so readers can see two-dimensional projections. Among the four tested rank combinations, 1/1 has the lowest AIC in both packages. The displayed 2/2 model is not the AIC-preferred result; some between-bird unique variances are also near zero, so communalities near one are boundary-sensitive. The figure shows point estimates only; this intercept-only analysis has no confidence intervals.
+
+![Six panels for the six-trait, intercept-only red-knot model. Panels A and B show between-bird and within-period correlations. Panels C and D show their two-axis ordinations. Panel E shows communality, the shared fraction of variance at each level. Panel F shows repeatability, the between-bird fraction of total fitted variance. Between-bird communalities near one for body mass, gizzard mass, activity and feeding coincide with unique variances near zero, so those estimates are boundary-sensitive.](figures/red-knots-intercept-six-panel.png){#fig-red-knots-intercept fig-cap="Six-trait red-knot example with trait-specific intercepts and two shared axes at each level. (A, B) Between-bird and within-period correlations from the reconstructed total covariance matrices. (C, D) Two-axis ordinations from the public gllvmTMB plotting method, with varimax rotation; each grey point is one bird in panel C or one bird-period in panel D, and arrows show display-scaled trait loadings. (E) Communality, the shared fraction of variance within each level. (F) Repeatability, calculated as between-bird variance divided by between-bird plus within-period variance. The proportion traits were logit-transformed after endpoint clipping and all traits were standardised. Near-one between-bird communalities for several traits reflect fitted unique variances near zero and should be read as boundary estimates." fig-alt="A and B are six-by-six heatmaps of correlations for body mass, gizzard mass, basal metabolic rate, exploration, activity and feeding. Blue cells show positive correlations and red cells show negative correlations. Among birds, mass and gizzard mass are positively correlated at 0.80, and mass and basal metabolic rate at 0.57. Within recorded periods, gizzard mass and feeding are positively correlated at 0.66. C shows one estimated point per bird; D shows one estimated point per bird-period. Their orange arrows show trait loadings in separate between-bird and within-period ordinations. E shows communalities for both levels. Several between-bird communalities are near one because their fitted unique variances are close to zero, indicating boundary-sensitive estimates rather than proof of complete biological integration. F shows repeatability: body mass about 0.60, gizzard mass 0.07, basal metabolic rate 0.15, exploration 0.51, activity 0.09 and feeding 0.00."}
+
+[Open the full-size six-panel figure](figures/red-knots-intercept-six-panel.png){target="_blank"} · [Download its PDF](figures/red-knots-intercept-six-panel.pdf)
+
+For example, body mass and gizzard mass have an estimated correlation of 0.80 among birds. That association is much weaker within recorded periods, at 0.17. The difference between these point estimates is descriptive; we do not have an interval for the between-minus-within contrast from this intercept-only fit. Within periods, gizzard mass and feeding have a positive estimated correlation of 0.66. These are point estimates from this specified model, not evidence that one trait causes another.
+
+Communality separates traits that can look similar in the correlation panels. The shared axes represent nearly all fitted between-bird variance for body mass and gizzard mass. The corresponding unique variances are near zero, so these high communalities sit at a model boundary and should not be read as precise proof that the traits are fully integrated. Repeatability answers a different question: it was about 0.60 for body mass but 0.07 for gizzard mass. Thus, a larger proportion of fitted body-mass variation lies between birds, while most fitted gizzard-mass variation lies within birds across periods.
+
+The estimates below come from the checked `gllvmTMB` fit. The matched `glmmTMB` results are in the downloadable table and differ only slightly for this 2/2 fit.
+
+```{r}
+#| echo: false
+repo_file <- function(path) {
+  candidates <- c(file.path("tutorial", path), path)
+  available <- candidates[file.exists(candidates)]
+  if (!length(available)) stop("Cannot find tutorial file: ", path)
+  available[[1]]
+}
+red_knot_summary <- read.csv(
+  repo_file("downloads/extensions/red-knots-intercept-summary.csv"),
+  stringsAsFactors = FALSE
+)
+red_knot_summary <- subset(red_knot_summary, engine == "gllvmTMB")
+red_knot_labels <- c(
+  mass = "Body mass", gizzard = "Gizzard mass", BMR_W = "Basal metabolic rate",
+  exploration = "Exploration", activity = "Activity", feeding = "Feeding"
+)
+red_knot_summary$Trait <- unname(red_knot_labels[red_knot_summary$trait])
+red_knot_summary <- red_knot_summary[match(names(red_knot_labels), red_knot_summary$trait), ]
+knitr::kable(
+  data.frame(
+    Trait = red_knot_summary$Trait,
+    Repeatability = round(red_knot_summary$repeatability, 3),
+    `B communality` = round(red_knot_summary$communality_B, 3),
+    `W communality` = round(red_knot_summary$communality_W, 3),
+    check.names = FALSE
+  ),
+  caption = "Point estimates from the six-trait intercept-only 2/2 gllvmTMB fit."
 )
 ```
 
-`glmmTMB` omits only the rows whose response is missing. The other three trait rows from a period with missing BMR remain in `knot_long` and are used.
+We do not attach bootstrap intervals from the earlier diet- and year-adjusted model to this intercept-only fit. The full point-estimate tables are available for [correlations](downloads/extensions/red-knots-intercept-correlations.csv), [repeatability and communalities](downloads/extensions/red-knots-intercept-summary.csv), and [fit diagnostics](downloads/extensions/red-knots-intercept-fit-diagnostics.csv).
 
-### gllvmTMB
+The ordination panels retain `BMR_W`, the source variable name for basal metabolic rate. The correlation and variance-share panels use shorter reader-facing labels. The [complete R script](downloads/extensions/fit_red_knots_intercept_only.R) recreates data preparation, both model fits, extracted summaries and the six-panel figure. Run it from the repository root with `Rscript tutorial/downloads/extensions/fit_red_knots_intercept_only.R`.
 
-`gllvmTMB` is the matched implementation check, rather than a second primary analysis. Its `latent(..., unique = TRUE)` term estimates the same two pieces: the rank-one shared covariance and trait-specific unique variance. Writing `unique = TRUE` explicitly is useful because it is the analogue of `rr(...) + diag(...)` in the primary model.
+## Compare the tested ranks
 
-```r
-fit_gllvm <- gllvmTMB::gllvmTMB(
-  value ~ 0 + trait + trait:year + trait:diet +
-    latent(0 + trait | individual, d = 1, unique = TRUE) +
-    latent(0 + trait | occasion, d = 1, unique = TRUE),
-  data = knot_long, trait = "trait", unit = "individual", unit_obs = "occasion",
-  family = stats::gaussian(), REML = FALSE,
-  control = gllvmTMB::gllvmTMBcontrol(
-    optimizer = "nlminb", n_init = 1L, init_jitter = 0,
-    start_method = list(method = "indep"),
-    optArgs = list(control = list(iter.max = 1500, eval.max = 2000))
-  )
+The table reports fit and diagnostic results for the four tested rank combinations. AIC differences are calculated within each package, using the same observations and mean structure.
+
+```{r}
+#| echo: false
+red_knot_ranks <- read.csv(
+  repo_file("downloads/extensions/red-knots-intercept-rank-grid.csv"),
+  stringsAsFactors = FALSE
+)
+red_knot_ranks <- red_knot_ranks[order(
+  match(red_knot_ranks$engine, c("glmmTMB", "gllvmTMB")),
+  red_knot_ranks$d_B, red_knot_ranks$d_W
+), ]
+knitr::kable(
+  data.frame(
+    Package = red_knot_ranks$engine,
+    `Between axes` = red_knot_ranks$d_B,
+    `Within axes` = red_knot_ranks$d_W,
+    AIC = round(red_knot_ranks$AIC, 3),
+    `Delta AIC` = round(red_knot_ranks$delta_AIC, 3),
+    `Fit qualified` = red_knot_ranks$fit_qualified,
+    `Near-zero unique B variance` = red_knot_ranks$near_zero_unique_B,
+    check.names = FALSE
+  ),
+  caption = "Four tested rank combinations, compared within each package."
 )
 ```
-:::
 
-## Read the mean model before the covariance model
+The 2/2 fits reconstruct closely matched covariance matrices across packages (maximum absolute entry difference about $9.5\times10^{-6}$). The `glmmTMB` 2/2 fit uses a recorded BFGS refit because its default `nlminb` fit reached a worse likelihood. One qualified 2/1 fit pair produced a larger cross-package difference and remains unresolved; the complete [rank table](downloads/extensions/red-knots-intercept-rank-grid.csv) records the optimizer for each candidate and keeps that comparison visible.
 
-The covariance matrices describe associations after a separate year and diet adjustment for each trait. The observed-value standardisation means that a modelled mean is on the standardised scale of that trait's observed values. The year and diet terms adjust the covariance question; they are not themselves a test of why birds differ or change.
+The rank comparisons also show why a high communality needs its denominator beside it. Several between-bird unique variances are close to zero under these fits. Near-one communality is then a boundary-sensitive allocation, not a stable biological conclusion.
 
-The companion records the complete fixed-effect table, including the estimated mean at the reference year and diet and the trait-specific contrasts. Read that table before interpreting the covariance matrices, particularly because BMR is not observed equally across years.
+## Run the complete analysis
 
-::: {.callout-note}
-## Regenerated fixed-effect results
+The model outputs and figure can be recreated from the bundled input. Run these commands from the repository root:
 
-The final rendered companion reads the available-response fixed-effect table from `downloads/red_knots_fixed_effects.csv`. That file is generated from the same analysis receipt as the covariance tables and figures; it must not be replaced by the earlier 387-period table.
-:::
-
-## Read the output in level order
-
-Start with the among-bird matrix. Its signs and magnitudes describe adjusted, stable associations among birds. Then inspect the within-bird matrix, which describes how traits co-vary within a recorded bird-period after the same fixed effects. The within-period association does not imply that all traits were measured at exactly the same instant.
-
-Then read repeatability and communality trait by trait. Repeatability asks how much of a trait's fitted variance lies among birds. Communality asks how much of the fitted variance at one level is represented by the selected shared axis. They answer different questions and should not be combined into one behavioural-syndrome score.
-
-::: {.callout-warning}
-## Do not overread a loading
-
-Latent-axis signs can reverse without changing the fitted covariance. Interpret reconstructed covariances, correlations, and their uncertainty. A loading is a compact description of one selected representation, not proof that an axis is a biological mechanism. [Ordination: seeing the fitted shared structure](ordination.html) shows how to visualise the one-dimensional result.
-:::
-
-## Results and uncertainty
-
-The primary presentation uses the `glmmTMB` fit. The paired `gllvmTMB` refits check that the matched model reconstructs the same point quantities; they do not provide a competing headline interval. The parametric bootstrap simulates under the fitted Gaussian model, restores the exact 77-cell BMR response mask, refits the model, and then recalculates every reported quantity. Failed refits are retained in the campaign record.
-
-The resulting 95% percentile intervals are conditional on the observed trait set, rank-one-plus-diagonal covariance structure, Gaussian response scale, year and diet adjustment, response mask, and retained-refit rule. They do not by themselves establish frequentist coverage under other missingness processes or designs.
-
-::: {.callout-note}
-## Regenerated result displays
-
-The correlation matrices, trait-summary table, direct between-minus-within contrasts, engine-agreement table, and bootstrap ledgers are generated from the available-response campaign receipt and its exported CSV files. The intervals are conditional on the fitted model, the observed-response mask, and the retained numerical-refit rule; they do not establish coverage. The online receipt records that the upper interval limit for within-individual body-mass communality remained unstable across the final draws, so that one interval should not be used for inference. This prevents the previous 387-period estimates and intervals from being displayed as if they belonged to the 464-period analysis.
-:::
-
-The primary correlation figure puts the point estimate above the diagonal and its model-conditional 95% percentile interval below it. The caption, rather than a second subtitle inside the figure, explains that layout.
-
-![Available-response red-knot correlations: adjusted among-bird correlations are strong for body mass with gizzard mass and basal metabolic rate, whereas within-period correlations are close to zero. Each lower-triangle cell gives the matching model-conditional 95% percentile interval.](figures/red-knot-correlation-intervals.png){#fig-red-knot-correlations fig-cap="Red-knot correlations at two levels. Correlation matrices from the adjusted available-response one-factor model. Within-individual correlations refer to matched experimental periods. In each matrix, the upper triangle gives the point estimate and the lower triangle gives its model-conditional 95% percentile-bootstrap interval." fig-alt="Available-response red-knot correlation matrices. The among-bird body-mass--gizzard association is strong whereas the corresponding within-period association is small. Associations involving exploration are close to zero among birds and modestly positive within periods. Every lower-triangle cell contains the matching model-conditional 95% percentile interval."}
-
-## Extract quantities rather than reading raw loadings
-
-Both extractors reconstruct response-scale covariance blocks. In the primary formula, each level declares one `rr()` block and one `diag()` block. The code identifies those components from the block metadata returned by `VarCorr()`, rather than guessing from their off-diagonal entries. This matters because a real shared covariance can be small.
-
-At the among-bird level, $\boldsymbol{\Sigma}_B = \boldsymbol{\Lambda}_B\boldsymbol{\Lambda}_B^\mathsf{T} + \boldsymbol{\Psi}_B$. At the within-bird level,
-
-$$
-\boldsymbol{\Sigma}_W = \boldsymbol{\Lambda}_W\boldsymbol{\Lambda}_W^\mathsf{T} + \boldsymbol{\Psi}_W.
-$$
-
-The extractor fixes the trait order, requires exactly one declared shared and unique component at each level, checks symmetry and positive semidefiniteness, and verifies that shared plus unique reconstructs the total covariance before calculating correlations, repeatability, and communality.
-
-```r
-glmm_covariances <- function(fit, traits, tolerance = 1e-8) {
-  blocks <- glmmTMB::VarCorr(fit)$cond
-  block_type <- function(block) {
-    code <- attr(block, "blockCode")
-    type <- if (is.null(code)) NA_character_ else names(code)[1L]
-    if (is.na(type) || !type %in% c("rr", "diag")) {
-      stop("Expected rr() or diag() covariance metadata.", call. = FALSE)
-    }
-    type
-  }
-  put_in_trait_order <- function(block) {
-    x <- as.matrix(block)
-    labels <- sub("^trait", "", rownames(x))
-    if (is.null(labels) || !setequal(labels, traits)) {
-      stop("Covariance-block labels do not match declared traits.", call. = FALSE)
-    }
-    x <- x[match(traits, labels), match(traits, labels), drop = FALSE]
-    dimnames(x) <- list(traits, traits)
-    x
-  }
-  is_psd <- function(x) {
-    all(is.finite(x)) && max(abs(x - t(x))) <= tolerance &&
-      min(eigen((x + t(x)) / 2, symmetric = TRUE,
-        only.values = TRUE)$values) >= -tolerance
-  }
-  one_level <- function(level) {
-    names_at_level <- names(blocks)[sub("\\.[0-9]+$", "", names(blocks)) == level]
-    types <- vapply(blocks[names_at_level], block_type, character(1))
-    shared_name <- names_at_level[types == "rr"]
-    unique_name <- names_at_level[types == "diag"]
-    if (length(shared_name) != 1L || length(unique_name) != 1L) {
-      stop("Expected one rr() and one diag() block for ", level, ".", call. = FALSE)
-    }
-    shared <- put_in_trait_order(blocks[[shared_name]])
-    unique <- put_in_trait_order(blocks[[unique_name]])
-    total <- shared + unique
-    if (!all(vapply(list(shared, unique, total), is_psd, logical(1))) ||
-        max(abs(total - shared - unique)) > tolerance ||
-        max(abs(unique - diag(diag(unique)))) > tolerance) {
-      stop("Invalid covariance reconstruction at ", level, ".", call. = FALSE)
-    }
-    list(total = total, shared = shared, unique = unique)
-  }
-  list(B = one_level("individual"), W = one_level("occasion"))
-}
-
-summarise_covariances <- function(covariances) {
-  list(
-    correlation_B = stats::cov2cor(covariances$B$total),
-    correlation_W = stats::cov2cor(covariances$W$total),
-    repeatability = diag(covariances$B$total) /
-      (diag(covariances$B$total) + diag(covariances$W$total)),
-    communality_B = diag(covariances$B$shared) / diag(covariances$B$total),
-    communality_W = diag(covariances$W$shared) / diag(covariances$W$total)
-  )
-}
-
-cov_glmm <- glmm_covariances(fit_glmm, traits)
-summary_glmm <- summarise_covariances(cov_glmm)
+```bash
+Rscript tutorial/downloads/extensions/fit_red_knots_intercept_only.R
+Rscript tutorial/downloads/extensions/fit_red_knots_rank_grid.R
 ```
 
-::: {.callout-warning}
-## Keep the assumption visible
+The first script prepares the six traits, fits the matched 2/2 models, checks covariance reconstruction and engine agreement, then exports aggregate tables and the figure. The second fits all four rank combinations in both packages and reports AIC separately by engine. Neither script exports individual scores, IDs or fitted model objects. The included dataset and preparation code make the lesson runnable without downloading data from another repository.
 
-This example estimates covariance conditional on the selected traits, recorded design, response scale, rank, and Gaussian model. It does not identify the cause or timing of covariance, prove that missing BMR was ignorable, or turn persistent among-bird covariance into a genetic $G$ matrix.
-:::
+The 2/2 fits have nearly identical likelihoods and covariance estimates across packages. That agreement checks this matched implementation; it is not independent biological replication. The model remains a simplified Gaussian illustration. The response transformations, intercept-only mean structure, rank and design-linked missingness all matter to its interpretation.
 
 ::: {.nav-footer}
-Next: [Diagnostics: decide what this fitted example can support.](diagnostics.html) · Optional second example: [Dogs](dogs.html).
+Return to the [tutorial start](index.html) or continue to the main [dog example](dogs-main-ten.html) and [random slopes](random-slopes.html).
 :::

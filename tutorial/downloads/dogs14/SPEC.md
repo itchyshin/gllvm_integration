@@ -1,10 +1,12 @@
 # Fourteen-score repeated-dog model: frozen statistical target
 
-The source is the private `analysis/data/dogs.csv`. It has one annual record for
-each of 100 dogs in each of study years 0–8. Fourteen composite scores are
-present on all 900 records. `score_energy ` has a trailing space in the source
-header; the fitting script trims headers only after confirming that this does
-not create duplicate names. This source file must never be committed.
+The source is the bundled modified file `tutorial/data/dogs-modified.csv`. It
+has one annual record for each of 100 dogs in study years 0–8. Fourteen
+composite scores are present on all 900 records. The file contains randomized
+opaque `dog_id` labels and `study_year`; source identifiers, exact dates and the
+private identifier mapping are excluded. `score_energy ` has a trailing space
+in the source header; the fitting script trims headers only after confirming
+that this does not create duplicate names.
 
 For dog $i$, study year $j$, and score $t$, the working Gaussian model is
 

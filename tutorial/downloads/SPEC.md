@@ -48,7 +48,7 @@ loading signs are intentionally not compared.
 
 ## Red knots
 
-Source: `data/bird/knot_data.csv`, documented by
+Source: `tutorial/data/red-knots-original.csv`, documented by
 `data/bird/RedKnotData_ReadMe_20260306.txt` (Mathot, 2026-03-06). The source
 has 464 periods from 58 ring-number (`RNR`) levels. The response set is
 `mass`, `gizzard`, `BMR_W`, and `exploration`. Body mass, gizzard mass and
@@ -78,14 +78,15 @@ syndrome axis.
 
 ## Dogs
 
-Source: the repository copy `analysis/data/dogs.csv` (SHA-256
-`6990e9aa38751a0e19836bfdc3192579685de51d56fcda1dac3c2b8fe3fbecac`), made
+Source: the bundled modified copy `tutorial/data/dogs-modified.csv` (SHA-256
+`28d226dfc29dc88ceca644ba5570b32789c3df98835fabf7698be91ebd7664c1`), made
 from the supplied local Santi extract and identified in the project record as
 the Swafford et al. (2023) Behaviour Data Commons extract, DOI
-`10.62291/UBOQ4994`.  The local extract contains 900
-complete repeated records: 100 `subject_id` values measured at each
-`year_in_study = 0, ..., 8`.  These are retained as records, not averaged to
-one row per dog.
+`10.62291/UBOQ4994`. The exported file replaces source identifiers with
+randomized `dog_id` labels and replaces exact dates with study year. It contains
+900 complete repeated records: 100 `dog_id` values measured at each
+`study_year = 0, ..., 8`. These are retained as records, not averaged to one
+row per dog.
 
 The four illustrative bounded composite scores are `score_trainability`,
 `score_chasing`, `score_excitability`, and
@@ -97,7 +98,7 @@ sampling distribution.  The response selection avoids the much larger zero
 heaps in owner-directed aggression (820/900) and stranger-directed fear
 (723/900).
 
-`individual = subject_id`; `occasion = interaction(subject_id, year_in_study)`.
+`individual = dog_id`; `occasion = interaction(dog_id, study_year)`.
 The fixed mean design is `0 + trait + trait:year_in_study`: each score has its
 own intercept and linear time trend.  The rank-one-plus-diagonal B/W covariance
 model is the same matched ML Gaussian structure described above. In

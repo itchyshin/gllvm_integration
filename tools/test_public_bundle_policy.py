@@ -17,6 +17,15 @@ CAMPAIGN = ROOT / "analysis/results/bootstrap/campaign-available-response-202609
 RECEIPTS = ("pilot-20260921T183822.819668-9954", "smoke-20260921T182822.854237-98388")
 WITHHELD_PREFIXES = ("analysis/data/", "data/", "tutorial/downloads/data/")
 WITHHELD_SUFFIXES = (".xlsx", ".xls")
+TUTORIAL_SITE_INPUTS = {
+    "data/arctic-charr-original.xlsx",
+    "data/red-knots-original.csv",
+    "data/dogs-modified.csv",
+    "data/prepare-charr.R",
+    "data/prepare-red-knots.R",
+    "data/prepare-dogs.R",
+    "data/README.md",
+}
 WITHHELD_BASENAMES = {"dogs.csv", "knot_data.csv", "marginal_residuals.csv"}
 WITHHELD_DERIVED_PREFIXES = ("marginal-qq", "marginal-residuals", "red-knot-input-preview", "charr-input-preview")
 LOCAL_PATH = re.compile(b"(?:/(?:Users|private|var/folders|Volumes|home)/|[A-Za-z]:\\\\(?:Users|home)\\\\)")
@@ -29,6 +38,8 @@ LEGACY = {
 
 def withheld(name: str) -> bool:
     path = Path(name.replace("\\", "/"))
+    if path.as_posix() == "tutorial/data/arctic-charr-original.xlsx":
+        return False
     return (name.replace("\\", "/").startswith(WITHHELD_PREFIXES)
             or path.suffix.lower() in WITHHELD_SUFFIXES
             or path.name in WITHHELD_BASENAMES
@@ -146,7 +157,7 @@ def scan_site() -> list[str]:
     for path in SITE.rglob("*"):
         if path.is_file():
             name = path.relative_to(SITE).as_posix()
-            if withheld(name):
+            if withheld(name) and name not in TUTORIAL_SITE_INPUTS:
                 errors.append(f"rendered site contains withheld raw input: {name}")
             errors.extend(scan("rendered site", name, path.read_bytes()))
             errors.extend(scan_public_links(name, path.read_bytes()))

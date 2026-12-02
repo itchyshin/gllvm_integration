@@ -4,34 +4,34 @@ subtitle: "A route from a biological question to interpreting multivariate behav
 ---
 
 ::: {.hero}
-**The biological question.** Animals can differ consistently in several traits, but those traits can also change together within an animal. Do birds that are usually heavier also have larger gizzards? When a particular bird becomes heavier, does its gizzard also become larger? These are different questions. Here, we explain how repeated measurements help us answer both.
+**The biological question.** Do Arctic charr that usually swim farther leave shelter sooner? When one fish swims farther than usual on a trial, does it also leave sooner than usual? We ask the same two questions about repeated dog behaviour scores. The first compares individuals; the second compares occasions within the same individual.
 :::
 
-**Democratizing complex analysis for everybody.** The aim is to make each biological question, modelling choice and plotted result understandable and reproducible with open R code.
+**How to use this tutorial.** Start with a biological question, follow the data into a model, and use the figure and R code to understand the result.
 
-We work through behavioural and physiological measurements from red knots and repeated behavioural scores from dogs. The red-knot and four-score dog examples fit matched models in `glmmTMB` [@brooks2017glmmtmb; @mcgillycuddy2025parsimoniously] and `gllvmTMB` [@gllvmtmb2026], so readers can follow the same question through either implementation. The expanded fourteen-score dog lesson focuses on rank choice and the Gaussian working-model checks, with a separate `gllvmTMB` implementation check. Agreement between packages checks the calculation; it does not provide independent biological evidence.
+The main route follows Arctic charr and dogs from the raw data to the model, correlations, ordination, communalities and repeatability. We fit each example in `glmmTMB` [@brooks2017glmmtmb; @mcgillycuddy2025parsimoniously] and `gllvmTMB` [@gllvmtmb2026], using the same analysis data and mean structure. Agreement checks the implementation; it does not provide independent biological evidence. Red knots, the earlier four-score dog example, fourteen dog scores, rank comparisons, diagnostics, bootstrap details and simulated random slopes are extensions. The complete data and code index is [Data and code](downloads.html).
 
-### A note on the red-knot measurements
+## The data are here
 
-The red-knot example contains 464 bird-periods from 58 birds. Body mass, gizzard mass, and exploration were recorded in every period; BMR was recorded in 387, leaving 77 BMR measurements missing, predominantly in year 0. We keep the observed measurements from every period. Thus, a period without BMR still contributes its other three measurements. This available-response analysis does not fill in BMR values and does not explain why they are missing. Its interpretation assumes that, after the recorded design variables and repeated-measures structure are considered, missingness carries no further unmodelled information about the response. [Prepare data](preparation.html) explains the data rule before any model code.
+The repository includes the original Arctic charr workbook, compiled red-knot data and a modified dog dataset with randomized IDs. The data notes give citations, checksums and the required dog acknowledgment. The main charr preparation retains 21,278 observed values across nine traits; the main dog preparation retains 9,000 values across ten scores. The six-trait red-knot extension keeps all 2,101 observed responses, including records with missing traits. [Prepare data](preparation.html) shows how each input is checked and transformed. No example requires readers to fetch its analysis data from another repository.
 
 ## Choose a route
 
 ::: {.path}
 
 ::: {.cell}
-**Minimum learning path**  
-Read [Framework](framework.html), [Prepare data](preparation.html), [Use your data](use-your-data.html), [Red knots](red-knots.html), [Diagnostics](diagnostics.html), [Uncertainty](uncertainty.html), then [Report and reproduce](report-reproduce.html), in that order. This is the complete practical route: first name the biological level, prepare and audit your own shared data set, inspect a worked example, check a fitted object, calculate uncertainty for a named target, and report what the results can support. [Dogs](dogs.html) is a second worked example with annual questionnaire scores.
+**Main route**
+Read [Framework](framework.html), [Prepare data](preparation.html), [Arctic charr](charr.html), and [Dogs](dogs-main-ten.html). Then visit [Diagnostics](diagnostics.html), [Uncertainty](uncertainty.html), and [Report and reproduce](report-reproduce.html). The optional [own-data lesson](use-your-data.html) shows how to apply the same checks to your dataset.
 :::
 
 ::: {.cell}
-**Model-building path**  
-Add [Model complexity](complexity.html) before fitting a rank grid. It explains why an apparently flexible model may answer less than a smaller one. The [fourteen-score dog lesson](dogs-fourteen.html) applies rank comparison to the full recorded behaviour suite and shows why the Gaussian working model needs careful interpretation. Then use [Ordination](ordination.html) to see what a selected shared structure can and cannot show.
+**Extensions**
+Explore [Model complexity](complexity.html), the [earlier four-score dog example](dogs.html), the [six-trait red-knot example](red-knots.html), the [fourteen-score dog analysis](dogs-fourteen.html), [Ordination](ordination.html), and [simulated random slopes](random-slopes.html). These add useful analyses to the two main examples without replacing them as the tutorial's central route.
 :::
 
 ::: {.cell}
 **Advanced path**  
-Read all chapters and use [Report & reproduce](report-reproduce.html) to rerun the retained analysis scripts with your own package versions and data access.
+Read all chapters and use [Report and reproduce](report-reproduce.html) to prepare, fit and check the examples from the files included here.
 :::
 :::
 
@@ -39,19 +39,35 @@ Read all chapters and use [Report & reproduce](report-reproduce.html) to rerun t
 
 You should be comfortable with R data frames, a univariate mixed model, and the distinction between a variance and a correlation. The [framework](framework.html) explains the notation alongside biological examples, and introduces the multivariate quantities before any package syntax. For the core lessons, allow time to inspect the data and interpret the figures, not only to run the models.
 
-The saved point-estimate outputs were rendered in R 4.6.0 with glmmTMB 1.1.14 and gllvmTMB 0.7.1. The separately retained Totoro bootstrap campaign used its source-locked R 4.5.3 environment. These are version records, not a locked software environment. Install the supporting packages from CRAN and follow the [gllvmTMB source repository](https://github.com/itchyshin/gllvmTMB) for its development build. `gllvmTMB` is still experimental, and its interface may change between development builds. `glmmTMB` provides the primary fits in these lessons, and `gllvmTMB` is used as a matched implementation check.
+The saved outputs name the R and package versions used for those fits. They are version records, not a locked software environment. Install the supporting packages from CRAN and follow the [gllvmTMB source repository](https://github.com/itchyshin/gllvmTMB) for its development build. `gllvmTMB` is experimental, and its interface may change between development builds. The reproduction page distinguishes saved results from a fresh refit.
+
+Install the CRAN packages used by the examples:
 
 ```r
-# Installs the current development build; it is not a historical 0.7.1 source pin.
-install.packages(c("glmmTMB", "readxl", "ggplot2", "jsonlite", "MASS", "knitr", "rmarkdown", "pak"))
+install.packages(c(
+  "glmmTMB", "readxl", "ggplot2", "jsonlite", "MASS",
+  "knitr", "rmarkdown", "pak"
+))
+```
+
+Then install the current development build of `gllvmTMB`:
+
+```r
 pak::pak("itchyshin/gllvmTMB")
-sapply(c("glmmTMB", "gllvmTMB", "readxl", "ggplot2"),
-       function(p) as.character(packageVersion(p)))
+```
+
+Check the versions on your computer before fitting:
+
+```r
+packageVersion("glmmTMB")
+packageVersion("gllvmTMB")
+packageVersion("readxl")
+packageVersion("ggplot2")
 ```
 
 Installing today resolves the current development build, not a retained 0.7.1 source snapshot. Compare versions and rerun the checks rather than assuming the saved output applies unchanged. The installed reference builds did not retain source commit metadata; the [software record](downloads/software_versions.txt) documents the versions actually executed. Building a development package may require the R compilation tools for your operating system. Quarto is needed to render the website, but not to run the R analyses.
 
-Download or open this repository, obtain authorised empirical inputs at the documented relative paths, set the R working directory to its root, and then start with the data-preparation code in each lesson. The point-analysis workflow took about five minutes in one recorded local run; the retained bootstrap campaign required separate shared computing. These timings are examples, not promises for another computer. The [reproduction page](report-reproduce.html) lists every command needed to recreate the saved results and teaching figures, and the [downloads page](downloads.html#empirical-inputs) explains the public data boundary.
+Download or clone this repository, set the R working directory to its root, and run the included preparation scripts. The empirical inputs are already in `tutorial/data/`; no separate data download is required. The [reproduction page](report-reproduce.html) lists the commands for the worked analyses and figures. The full parametric bootstrap is computationally intensive and is run separately from the short teaching path.
 
 ## From questions to interpretation
 
@@ -60,26 +76,26 @@ We begin by asking what an association would mean biologically. We then explain 
 ::: {.callout-important}
 ## Evidence boundary
 
-Empirical numerical results and figures come from saved analysis outputs. The site does not fit models while rendering. Examples marked **Guidance only, not run in this render** show a workflow without claiming that this site produced its result.
+Empirical numerical results and figures come from saved analysis outputs. To render the saved-result site without running its code chunks, use `quarto render tutorial --no-execute`. A plain `quarto render tutorial` runs enabled chunks, including diagnostic summaries. It does not rerun the empirical model fits; those require the analysis scripts listed in [Report and reproduce](report-reproduce.html). Examples marked **Guidance only, not run in this render** show a workflow without claiming that this site produced its result.
 :::
 
 ## Lessons
 
-There are twelve teaching chapters, plus this start page, using two real datasets. Red knots and the four-score dog lesson demonstrate paired fits. A separate fourteen-score dog lesson examines rank choice and the limits of a Gaussian working model. The Ordination lesson combines simulated examples, which teach how to read shared axes, with aggregate loading plots from the fourteen-score dog fits. The final reaction-norm lesson uses simulated data to demonstrate one fitted realisation. Neither simulated example is a recovery or performance claim.
+The main route uses the nine-trait charr and ten-score dog examples. The extensions add six red-knot traits, all fourteen dog scores, rank comparisons, uncertainty, ordination, and simulated random slopes. The simulation illustrates one fitted realisation; it is not evidence of general recovery performance.
 
 1. **Start**, this page: choose a learning path and state the question.
 2. [**Framework**](framework.html): translate repeated traits into covariance components.
 3. [**Prepare data**](preparation.html): set the analysis dataset and comparison plan.
-4. [**Use your data**](use-your-data.html): audit a long-format CSV, make a first fit, and retain an interval.
-5. [**Red knots**](red-knots.html): a paired Gaussian lesson.
-6. [**Dogs**](dogs.html): a paired Gaussian lesson with score-specific linear year trends.
-7. [**Diagnostics**](diagnostics.html): decide what a fit can support.
-8. [**Uncertainty**](uncertainty.html): choose, calculate, compare, and report a target-specific interval.
-9. [**Model complexity**](complexity.html): choose ranks without confusing fit with insight.
-10. [**Fourteen dog scores**](dogs-fourteen.html): compare between-dog and within-dog ranks for the full recorded behavioural suite, and inspect the observation-model limits.
-11. [**Ordination**](ordination.html): see the fitted shared structure without mistaking an axis for the whole covariance model.
-12. [**Report and reproduce**](report-reproduce.html): preserve a result someone else can audit.
-13. [**Final lesson: simulated random slopes**](random-slopes.html): continuous reaction norms and group-specific covariance.
+4. [**Arctic charr**](charr.html): the nine-trait example with movement-related missing values.
+5. [**Dogs**](dogs-main-ten.html): the ten-score example with trait-specific linear year effects.
+6. [**Diagnostics**](diagnostics.html): decide what a fit can support.
+7. [**Uncertainty**](uncertainty.html): choose, calculate, compare, and report a target-specific interval.
+8. [**Model complexity**](complexity.html): choose ranks without confusing fit with insight.
+9. [**Ordination**](ordination.html): see the fitted shared structure without mistaking an axis for the whole covariance model.
+10. [**Report and reproduce**](report-reproduce.html): preserve a result someone else can audit.
+11. [**Use your data**](use-your-data.html): audit a long-format CSV, make a first fit, and retain an interval.
+12. [**Fourteen dog scores**](dogs-fourteen.html): compare between-dog and within-dog ranks for the full recorded behavioural suite, and inspect the observation-model limits.
+13. [**Optional extension: simulated random slopes**](random-slopes.html): continuous reaction norms and group-specific covariance.
 
 ::: {.nav-footer}
 Next: [Framework: what exactly covaries?](framework.html)

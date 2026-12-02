@@ -1,14 +1,14 @@
 #!/usr/bin/env Rscript
 
-# Public, aggregate-only audit of the private 14-score repeated-dog extract.
-# No dog identifier, annual record, or raw score is written to the output.
+# Public, aggregate-only audit of the bundled modified 14-score repeated-dog extract.
+# No dog-level identifier or row is written to the output; the bundled source itself uses randomized opaque IDs.
 
 args <- commandArgs(trailingOnly = TRUE)
 root <- normalizePath(getwd(), mustWork = TRUE)
-source_path <- file.path(root, "analysis", "data", "dogs.csv")
+source_path <- file.path(root, "tutorial", "data", "dogs-modified.csv")
 output_dir <- if (length(args)) args[[1L]] else
   file.path(root, "analysis", "cache", "dogs14", "audit")
-if (!file.exists(source_path)) stop("Private dog source is unavailable.")
+if (!file.exists(source_path)) stop("Bundled modified dog data are unavailable: ", source_path)
 dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
 
 score_names <- c(
@@ -24,13 +24,13 @@ original_headers <- names(raw)
 trimmed_headers <- trimws(original_headers)
 if (anyDuplicated(trimmed_headers)) stop("Column trimming would create duplicate names.")
 names(raw) <- trimmed_headers
-required <- c("subject_id", "year_in_study", score_names)
+required <- c("dog_id", "study_year", score_names)
 if (!all(required %in% names(raw))) stop("Required fields missing.")
-if (nrow(raw) != 900L || length(unique(raw$subject_id)) != 100L ||
-    !identical(sort(unique(raw$year_in_study)), 0:8) ||
-    any(table(raw$subject_id) != 9L) ||
+if (nrow(raw) != 900L || length(unique(raw$dog_id)) != 100L ||
+    !identical(sort(unique(raw$study_year)), 0:8) ||
+    any(table(raw$dog_id) != 9L) ||
     anyNA(raw[required]) ||
-    anyDuplicated(raw[c("subject_id", "year_in_study")])) {
+    anyDuplicated(raw[c("dog_id", "study_year")])) {
   stop("The declared complete 100-dog by nine-year panel was not recovered.")
 }
 if (!all(vapply(raw[score_names], is.numeric, logical(1)))) stop("Scores must be numeric.")
@@ -51,7 +51,7 @@ score <- do.call(rbind, lapply(seq_along(score_names), function(j) {
 }))
 by_year <- do.call(rbind, lapply(score_names, function(nm) {
   do.call(rbind, lapply(0:8, function(yr) {
-    x <- raw[[nm]][raw$year_in_study == yr]
+    x <- raw[[nm]][raw$study_year == yr]
     data.frame(score = nm, study_year = yr, observations = length(x),
                zero = sum(x == 0), nonzero = sum(x != 0),
                zero_fraction = mean(x == 0), stringsAsFactors = FALSE)
@@ -59,10 +59,10 @@ by_year <- do.call(rbind, lapply(score_names, function(nm) {
 }))
 manifest <- data.frame(
   source_sha256 = sha, source_file_basename = basename(source_path),
-  subjects = length(unique(raw$subject_id)), annual_records = nrow(raw),
-  unique_years = length(unique(raw$year_in_study)),
+  subjects = length(unique(raw$dog_id)), annual_records = nrow(raw),
+  unique_years = length(unique(raw$study_year)),
   responses = nrow(raw) * length(score_names), scores = length(score_names),
-  duplicate_subject_year = anyDuplicated(raw[c("subject_id", "year_in_study")]),
+  duplicate_subject_year = anyDuplicated(raw[c("dog_id", "study_year")]),
   scale_definition = "(score - observed mean) / observed sample SD over 900 records",
   stringsAsFactors = FALSE
 )

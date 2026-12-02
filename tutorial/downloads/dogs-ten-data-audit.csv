@@ -1,0 +1,15 @@
+"trait","zero_count","zero_fraction","retained_for_ten_trait_example"
+"score_stranger_directed_aggression",428,0.475555555555556,TRUE
+"score_owner_directed_aggression",820,0.911111111111111,FALSE
+"score_dog_directed_aggression",411,0.456666666666667,TRUE
+"score_dog_directed_fear",319,0.354444444444444,TRUE
+"score_dog_rivalry",659,0.732222222222222,FALSE
+"score_trainability",0,0,TRUE
+"score_chasing",25,0.0277777777777778,TRUE
+"score_stranger_directed_fear",723,0.803333333333333,FALSE
+"score_nonsocial_fear",208,0.231111111111111,TRUE
+"score_separation_related_problems",507,0.563333333333333,FALSE
+"score_touch_sensitivity",447,0.496666666666667,TRUE
+"score_excitability",14,0.0155555555555556,TRUE
+"score_attachment_attention_seeking",2,0.00222222222222222,TRUE
+"score_energy",35,0.0388888888888889,TRUE

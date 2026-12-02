@@ -28,57 +28,127 @@ Preparation is part of inference. A model comparison is interpretable only if it
 
 ## Start from documented inputs
 
-Run the following commands **from the repository root**, the directory containing `analysis/` and `tutorial/`. The core lessons use red knots at `data/bird/knot_data.csv` and dogs at `analysis/data/dogs.csv`. The tracked public source tree, public site, and reproducibility bundle withhold the local empirical files because the public acquisition and reuse boundary differs by source. Obtain an authorised copy from the original record or data owner, create the parent directory if a clean clone does not already contain it, place the file at the stated path, and then run the code. [Data availability and acquisition instructions are on the downloads page.](downloads.html#empirical-inputs)
+Run the following commands **from the repository root**, the directory containing `analysis/` and `tutorial/`. The source workbook and CSV files are included under `tutorial/data/`, so a fresh clone needs no separate data download. See the [data notes](data/README.md) for sources, acknowledgments, and checksums.
 
-| Dataset | Source records | Analysis records | Repeated structure | Response set |
-|---|---:|---:|---|---|
-| Red knots | 464 | 464 periods; 1,779 observed trait values | 58 `RNR` birds; period key `RNR:year:replicate` | mass 464; gizzard 464; BMR_W 387; exploration 464 |
-| Dogs | 900 | 900 complete records | 100 `subject_id` dogs; annual `subject_id:year_in_study` occasions | trainability, chasing, excitability, attachment/attention-seeking |
+To prepare the three teaching inputs, run the included scripts from the repository root:
 
-```r
-# Run from the repository root. These are the source inputs, not a package dataset.
-knots_raw <- utils::read.csv("data/bird/knot_data.csv", check.names = FALSE)
-utils::head(knots_raw[, c("RNR", "year", "diet", "replicate", "mass", "gizzard", "BMR_W", "exploration")])
+```sh
+Rscript tutorial/data/prepare-charr.R
+Rscript tutorial/data/prepare-dogs.R
+Rscript tutorial/data/prepare-red-knots.R
 ```
 
-The red-knot source documents mass at the exploration observation but BMR from a separate measurement. Therefore `RNR:year:replicate` is a **within-period key**, not evidence that every trait was observed simultaneously. Uneven or non-simultaneous schedules change the meaning of W: it summarizes joint deviations for the records treated as a period by the analysis, not a universal moment-to-moment behavioural state.
+Each script records aggregate counts and writes its fit-ready object under the ignored `analysis/cache/tutorial-data/` directory. It does not download data or write dog-level rows into the public result tables.
 
-The red-knot data have 77 missing BMR measurements, predominantly in year 0. An **available-response analysis** keeps all 464 periods and uses each observed trait value. A period with missing BMR contributes no BMR information, but it still contributes its body mass, gizzard mass, and exploration measurements. This is not imputation: no BMR value is filled in. It is also not a model for why BMR is missing. The interpretation relies on missingness being ignorable after the recorded year, diet, and repeated-measures design are considered; the data audit cannot prove that assumption.
+| Example | Source records | Analysis records | Repeated structure | Responses used |
+|---|---:|---:|---|---|
+| Arctic charr | 2,370 trials | 2,370 trials; 21,278 observed values | 1,185 fish; two trials each | Nine behaviours after removing the derived/redundant measures described in the charr lesson |
+| Dogs | 900 annual records | 900 records; 9,000 scores | 100 dogs; nine years each | Ten scores with fewer than half their responses at zero |
+| Red knots | 464 periods | 464 periods; 2,101 observed values | 58 birds; period key `RNR:year:replicate` | Six traits; activity and feeding occur in year one only |
 
-## The preparation used here
+The red-knot records include measurements made at different times. Read a few
+rows and compare the bird-period key with the measurement columns:
 
-This is a copyable compact version of the red-knot preparation. It has three deliberate steps: define factors and period keys, retain every period while preserving missing response cells, then centre and scale each trait using its observed values. Scaling makes covariance magnitudes comparable across traits; it does not make a distribution Gaussian.
+```{r}
+data_folder <- "tutorial/data"
+if (!dir.exists(data_folder)) data_folder <- "data"
 
-```r
-z <- function(x) as.numeric(scale(x))
-k_traits <- c("mass", "gizzard", "BMR_W", "exploration")
-knots_raw$RNR <- factor(knots_raw$RNR)
-knots_raw$year <- factor(knots_raw$year)
-knots_raw$diet <- factor(knots_raw$diet)
-knots_raw$replicate <- factor(knots_raw$replicate)
-knots_raw$occasion <- interaction(knots_raw$RNR, knots_raw$year,
-                                  knots_raw$replicate, drop = TRUE, sep = "__")
-knot_wide <- knots_raw[
-  c("RNR", "year", "diet", "replicate", "occasion", k_traits)]
-names(knot_wide)[names(knot_wide) == "RNR"] <- "individual"
-knot_wide[k_traits] <- lapply(knot_wide[k_traits], z)
-stopifnot(
-  nrow(knot_wide) == 464L,
-  nlevels(knot_wide$individual) == 58L,
-  all(unname(colSums(!is.na(knot_wide[k_traits]))) == c(464L, 464L, 387L, 464L))
+knots_raw <- utils::read.csv(
+  file.path(data_folder, "red-knots-original.csv"),
+  check.names = FALSE
+)
+knots_example <- head(knots_raw[, c(
+  "RNR", "year", "diet", "replicate", "mass", "gizzard", "BMR_W", "exploration"
+)])
+knitr::kable(knots_example, caption = "Example red-knot measurements from the bundled source file.")
+```
+
+Here, one bird-period means one unique combination of bird (`RNR`), year and
+replicate. This is the grouping used for within-period covariance. The red-knot
+source documents mass at the exploration observation but BMR from a separate
+measurement. Therefore `RNR:year:replicate` is a **within-period key**, not
+evidence that every trait was observed simultaneously. Its W covariance
+summarizes joint deviations for the records treated as one period, not a
+universal moment-to-moment state.
+
+The red-knot data have 77 missing BMR measurements, predominantly in year 0. The **available-response analysis** keeps all periods and uses each observed trait value. A period with missing BMR still contributes its other observed measurements. This is not imputation and does not model why BMR is missing. Its interpretation relies on missingness being ignorable after the recorded design and repeated-measures structure are considered; the data audit cannot prove that assumption.
+
+## Prepare the records you will analyse
+
+The nine-trait charr example is the main route, so begin by opening its
+workbook and identifying one fish's two trials. The `Morph` and `Indiv`
+columns together identify the fish; `Replicate` identifies the trial.
+
+```{r}
+charr_raw <- readxl::read_excel(
+  file.path(data_folder, "arctic-charr-original.xlsx"),
+  sheet = "Sheet 1 - Tableau 1"
+)
+head(charr_raw[, c("Morph", "Indiv", "Replicate", "Dtot", "Exit.time", "Ang.vel")])
+```
+
+The first two rows need not belong to the same fish. I combine the fish form
+and number to make an identifier, then choose one fish and put its trials in
+order:
+
+```{r}
+fish_key <- paste(charr_raw$Morph, charr_raw$Indiv, sep = "_")
+first_fish <- unique(fish_key)[1]
+one_fish <- charr_raw[fish_key == first_fish, ]
+one_fish <- one_fish[order(one_fish$Replicate), ]
+one_fish[, c("Morph", "Indiv", "Replicate", "Dtot", "Exit.time")]
+```
+
+These rows are the two trials from that fish. Next, I keep the columns needed
+for our example and give them shorter names:
+
+```{r}
+one_fish_example <- one_fish[, c("Replicate", "Dtot", "Exit.time")]
+names(one_fish_example) <- c("Trial", "Distance (cm)", "Exit time (s)")
+knitr::kable(
+  one_fish_example,
+  row.names = FALSE,
+  caption = "Distance and exit time in two trials from one fish."
 )
 ```
 
-::: {.callout-tip}
-## Use the frozen objects when learning the model
+Some cells in `Ang.vel` are stored as the text `NA`; the preparation script
+converts these to missing values and also marks angular velocity as missing
+when total distance is zero. It leaves other observed traits from those trials
+in the data. It sets two negative border-duration records to missing, as
+documented in the source audit. It never turns missing responses into zeros.
 
-After running `Rscript analysis/01_freeze_data.R`, `analysis/cache/red_knots_analysis.rds` has exactly these columns: `individual`, `year`, `diet`, `replicate`, `occasion`, `mass`, `gizzard`, `BMR_W`, and `exploration`. Reading this object is the safest route for trying the red-knot model call unchanged.
-:::
+Run each preparation script from the repository root. This creates local,
+fit-ready R objects under `analysis/cache/tutorial-data/` and aggregate audits
+under `tutorial/downloads/`.
+
+```sh
+Rscript tutorial/data/prepare-charr.R
+Rscript tutorial/data/prepare-dogs.R
+Rscript tutorial/data/prepare-red-knots.R
+```
+
+The dog file retains all 14 supplied scores. The main lesson selects ten
+scores with fewer than half of their responses exactly zero. This keeps the
+teaching example readable; it does not imply that the four omitted scores lack
+biological value. [Fourteen dog scores](dogs-fourteen.html) analyses the full
+suite separately.
+
+The red-knot preparation retains six traits and the full response mask. It
+logit-transforms the three proportions before standardising them. Activity and
+feeding are observed only in year one. That extension uses an intercept-only
+mean model; the period grouping does not imply simultaneous measurement.
+
+The preparation scripts are the authoritative route for each example. The
+short code in a lesson explains the key decision; the scripts preserve the full
+input checks, response masks, transformations, and checksums.
 
 ::: {.callout-tip}
 ## Minimum learning path
 
-Before fitting: write one sentence for the biological question; make one table of units and identifiers; then write the comparison plan above. That work catches more errors than a late optimizer setting.
+Before fitting, write the biological question, list the units and identifiers,
+and complete the comparison plan above. Keeping those decisions visible makes
+it easier to tell whether a rank comparison changed the model or the data.
 :::
 
 ## A long-format target
@@ -86,9 +156,9 @@ Before fitting: write one sentence for the biological question; make one table o
 For a trait-level `glmmTMB` analysis, aim for one row per individual × occasion × trait, with columns such as `value`, `trait`, `individual`, `occasion`, and predictors. For a wide `gllvmTMB` workflow, one row may be an individual × occasion record with multiple trait columns; for long input it uses a trait column and explicit `unit`/`unit_obs` identifiers.
 
 ::: {.callout-tip}
-## Start with your own data
+## Apply these checks to your own data
 
-The examples above use their documented source columns. To prepare a new long-format CSV without copying their names or expected row counts, use [Use your data](use-your-data.html). Its starter checks identifiers, duplicate trait records, response values, missingness, trait order, repeats, and occasion-level predictors before any model is fitted.
+If you want to try these checks on your own data now, go to [Use your data](use-your-data.html). The main route continues with the [Arctic charr example](charr.html).
 :::
 
 ::: {.code-guidance}
@@ -96,5 +166,5 @@ The [downloads page](downloads.html) contains the preparation scripts used for t
 :::
 
 ::: {.nav-footer}
-Next: [Use your data: make a checked first model frame.](use-your-data.html)
+Next: [Arctic charr: compare distance and exit time between and within fish.](charr.html)
 :::

@@ -24,7 +24,7 @@ standardise_observed <- function(x) {
   (x - mean(x, na.rm = TRUE)) / stats::sd(x, na.rm = TRUE)
 }
 
-knots <- utils::read.csv(file.path(root, "data", "bird", "knot_data.csv"),
+knots <- utils::read.csv(file.path(root, "tutorial", "data", "red-knots-original.csv"),
                          check.names = FALSE)
 if (identical(names(knots)[[1L]], "")) knots <- knots[-1L]
 required <- c("RNR", "year", "diet", "replicate", traits)
@@ -56,7 +56,7 @@ mask_long <- mask_long[order(mask_long$individual, mask_long$occasion, mask_long
 mask_key <- paste(mask_long$individual, mask_long$occasion, mask_long$trait,
                   as.integer(mask_long$observed), sep = "\t")
 mask_hash <- sha256_text(mask_key)
-source_hash <- unname(tools::md5sum(file.path(root, "data", "bird", "knot_data.csv")))
+source_hash <- unname(tools::md5sum(file.path(root, "tutorial", "data", "red-knots-original.csv")))
 response_counts <- vapply(traits, function(trait) sum(!is.na(knots[[trait]])), integer(1))
 missing_counts <- nrow(knots) - response_counts
 

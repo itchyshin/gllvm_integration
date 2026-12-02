@@ -8,7 +8,7 @@ execute:
 **Question.** Which predictors vary within individuals and define a reaction norm, and which instead define groups with different covariance patterns?
 :::
 
-**Final lesson.** This optional chapter comes after the empirical workflows, diagnostics and reporting guidance.
+**Optional extension.** This chapter follows the empirical workflows, diagnostics and reporting guidance.
 
 This advanced extension uses two simulated Gaussian examples so that every
 input, fit, and plotted result is inspectable. Temperature varies within each
@@ -16,6 +16,18 @@ animal and therefore defines a continuous reaction norm. Sex is fixed within
 an animal and instead defines female and male covariance targets. These are
 teaching examples, not empirical results or simulation studies supporting a
 minimum sample size, interval calibration, or a biological mechanism.
+
+## Picture the reaction norm
+
+Imagine two fish whose expected activity is measured at a reference
+temperature. One fish may start above the population average but respond less
+to warming. Another may start lower and respond more strongly. Their lines can
+therefore cross. A random slope lets each fish have its own response to
+temperature, rather than assuming that all fish change at the same rate.
+
+**Predict.** If animals with higher activity at the reference temperature tend
+to have flatter temperature responses, would intercept and slope deviations
+have positive or negative covariance?
 
 ## Start with the model
 
@@ -54,6 +66,26 @@ $$
 
 We estimate the intercept--slope covariance rather than assume it is zero.
 
+The univariate simulation uses 36 animals measured at seven temperatures. Its
+fitted intercept variance was 0.285, slope variance 0.121, intercept--slope
+covariance -0.063, and residual variance 0.312. These values belong to one
+simulated dataset. Use them to calculate repeatability at the reference
+temperature and one unit above it:
+
+```{r}
+temperature <- c(0, 1)
+between_variance <- 0.285 + 2 * temperature * (-0.063) +
+  temperature^2 * 0.121
+repeatability <- between_variance / (between_variance + 0.312)
+data.frame(temperature, between_variance, repeatability)
+```
+
+At the reference temperature, among-animal variance is 0.285 and repeatability
+is about 0.477. One unit above the reference, the negative intercept--slope
+covariance makes the variance slightly smaller, about 0.280, and repeatability
+about 0.473. The plotted curve shows this balance across the temperature
+range.
+
 At a particular temperature $x$, $V_{B,t}(x)$ is the variance among animals'
 expected values for trait $t$ and $R_t(x)$ is repeatability at that temperature:
 
@@ -74,11 +106,18 @@ To summarise repeatability over the observed temperatures rather than at one
 value, average $V_{B,t}(x)$ over the temperature distribution. With
 $X=\mathrm{temp}$, $\mu_X=\mathbb{E}[X]$ and $\sigma_X^2=\mathrm{Var}(X)$,
 
+On a narrow screen, press Tab until the equation has a visible outline, then
+use the arrow keys to scroll across it.
+
+::: {.equation-scroll role="region" aria-label="Marginal repeatability equation"}
+
 $$
 V^{\mathrm{marg}}_{B,t}=\mathrm{Var}(u_{it})+2\mu_X\,\mathrm{Cov}(u_{it},b_{it})
 +(\sigma_X^2+\mu_X^2)\,\mathrm{Var}(b_{it}),\qquad
 R_t^{\mathrm{marg}}=\frac{V^{\mathrm{marg}}_{B,t}}{V^{\mathrm{marg}}_{B,t}+\mathrm{Var}(e_{ijt})}.
 $$
+
+:::
 
 When temperature is centred at its mean ($\mu_X=0$), the first expression
 reduces to $\mathrm{Var}(u_{it})+\sigma_X^2\,\mathrm{Var}(b_{it})$.
@@ -115,10 +154,9 @@ simulated `reaction_data`, fits this model, checks it, and writes the figures.
 [Open full-size figure](figures/extensions/univariate-reaction-norms.png){target="_blank"} · [Download vector PDF](figures/extensions/univariate-reaction-norms.pdf)
 :::
 
-The fitted intercept variance was 0.285, slope variance 0.121, residual
-variance 0.312, and intercept--slope covariance -0.063.  Because the
-covariance is negative, estimated among-individual variance and repeatability
-are lower at some temperatures than others.
+Because the fitted intercept--slope covariance is negative, estimated
+among-individual variance and repeatability are lower at some temperatures
+than others.
 
 ![Fitted pointwise repeatability across the simulated temperature interval.](figures/extensions/univariate-repeatability.png){fig-alt="Line chart of pointwise repeatability against temperature relative to the reference, from -1.5 to 1.5. A blue curve declines from about 0.70 at the cold end to a minimum near 0.45 slightly above the reference, then rises to about 0.54. A grey dashed vertical line marks the reference temperature at zero."}
 
@@ -161,11 +199,12 @@ $u_{it}+x b_{it}$; the matrix repeats that operation for all three traits.
 The superscript $\mathsf{T}$ transposes the selection matrix. This is why
 both variance and covariance between traits can vary over temperature.
 
-The installed public `gllvmTMB` 0.7.1 interface supports this Gaussian,
+This three-trait simulation has 30 animals, six sessions per animal and 540
+long-format response rows. The installed public `gllvmTMB` 0.7.1 interface supports this Gaussian,
 long-format individual random-regression model.  The extension fits a
 rank-one-plus-diagonal individual block and the same form for session-level
 covariance; rank one is planted in this demonstration, not selected from the
-data. The diagonal unique-variance block assumes zero trait-specific intercept–slope covariance at the declared reference. Recentring generally creates such covariance; fitting the same diagonal restriction at a different reference therefore changes the model. Choose and report the reference before fitting. The stored fit passed its optimizer, gradient (0.00036), Hessian, and
+data. The diagonal unique-variance block assumes zero trait-specific intercept–slope covariance at the declared reference. Recentring generally creates such covariance; fitting the same diagonal restriction at a different reference therefore changes the model. Choose and report the reference before fitting. The stored fit passed its optimizer, gradient (0.0001525), Hessian, and
 boundary checks.  Its two-second runtime is a local teaching fit, not a
 benchmark.
 
@@ -191,7 +230,7 @@ The complete script below generates `reaction_long`, records the fit-health
 checks, and reconstructs the temperature-specific covariance targets. It is a
 one-realisation teaching example, not a model-selection or sample-size study.
 
-![Fitted pointwise repeatability for simulated boldness, exploration, and activity.](figures/extensions/multivariate-repeatability.png){fig-alt="Line chart of pointwise repeatability against temperature relative to the reference. Solid green activity and dotted blue boldness both increase, from about 0.52 and 0.59 to about 0.87. Dashed orange exploration decreases, from about 0.89 to 0.57. A grey dashed vertical line marks the reference temperature at zero; all three curves are near 0.8 there."}
+![Fitted pointwise repeatability for simulated boldness, exploration, and activity.](figures/extensions/multivariate-repeatability.png){fig-alt="Line chart of model-based repeatability against temperature relative to the reference. From -1.25 to 1.25, activity rises from 0.48 to 0.88 and boldness from 0.59 to 0.88; exploration falls from 0.89 to 0.63. The curves are near 0.8 at the reference temperature, marked by a vertical dashed line at zero. These values describe this simulated fit."}
 
 ::: {.figure-tools}
 [Open full-size figure](figures/extensions/multivariate-repeatability.png){target="_blank"} · [Download vector PDF](figures/extensions/multivariate-repeatability.pdf)
@@ -204,7 +243,7 @@ random-regression form below is the relevant interface.  The package reports
 the Gaussian row-level residual scale as mapped off because the session-level
 trait-specific component already represents that variation.
 
-![Estimated among-individual covariance between simulated boldness and exploration across temperature.](figures/extensions/multivariate-covariance.png){fig-alt="A green curve shows how the fitted among-individual covariance between boldness and exploration changes across the simulated temperature range; dashed lines mark zero covariance and reference temperature."}
+![Estimated among-individual covariance between simulated boldness and exploration across temperature.](figures/extensions/multivariate-covariance.png){fig-alt="Line chart of fitted among-individual covariance between boldness and exploration across temperature relative to the reference. Covariance stays positive, rises from about 0.37 at the cold end to about 0.42 near the reference, then falls to about 0.34 at the warm end. Dashed horizontal and vertical lines mark zero covariance and the reference temperature."}
 
 ::: {.figure-tools}
 [Open full-size figure](figures/extensions/multivariate-covariance.png){target="_blank"} · [Download vector PDF](figures/extensions/multivariate-covariance.pdf)
@@ -349,13 +388,13 @@ $\boldsymbol{\Sigma}^{(F)}_B$, $\boldsymbol{\Sigma}^{(M)}_B$, the two
 within-individual matrices, and their repeatabilities. The points below are
 point estimates from one simulated data set; they are not confidence intervals.
 
-![Female and male simulated trait-specific repeatabilities. Each trait has a pink female point and blue male point between zero and one.](figures/extensions/sex-group-repeatability.png){fig-alt="A point plot compares simulated female and male repeatability for boldness, exploration, and activity. Pink circles indicate females and blue triangles males. The three traits show different repeatability patterns by sex."}
+![Female and male simulated trait-specific repeatabilities. Each trait has a pink female point and blue male point between zero and one.](figures/extensions/sex-group-repeatability.png){fig-alt="Point plot of repeatability for boldness, exploration, and activity, with separate female and male estimates for each trait. Female and male estimates are similar for boldness (about 0.60) and exploration (about 0.54 and 0.58). Activity repeatability is higher for males (about 0.64) than females (about 0.51). Circles mark females and triangles mark males."}
 
 ::: {.figure-tools}
 [Open full-size figure](figures/extensions/sex-group-repeatability.png){target="_blank"} · [Download vector PDF](figures/extensions/sex-group-repeatability.pdf)
 :::
 
-![Female and male simulated among-individual correlations for the three trait pairs.](figures/extensions/sex-group-correlations.png){fig-alt="A point plot compares female and male among-individual correlations for boldness-exploration, boldness-activity, and exploration-activity. A dashed horizontal rule marks zero. Pink circles represent females and blue triangles males."}
+![Female and male simulated among-individual correlations for the three trait pairs.](figures/extensions/sex-group-correlations.png){fig-alt="Point plot comparing female and male among-individual correlations for boldness-exploration, boldness-activity, and exploration-activity. Female estimates are positive for all three pairs (about 0.45, 0.25, and 0.27). The boldness-exploration estimate is negative for males (about -0.28), while exploration-activity is positive (about 0.47); the boldness-activity estimate is near zero. A dashed horizontal line marks zero. Circles mark females and triangles mark males."}
 
 ::: {.figure-tools}
 [Open full-size figure](figures/extensions/sex-group-correlations.png){target="_blank"} · [Download vector PDF](figures/extensions/sex-group-correlations.pdf)
@@ -384,7 +423,10 @@ Rscript analysis/extensions/random-slopes.R
 [multivariate input](downloads/extensions/multivariate-input.csv),
 [multivariate fit health](downloads/extensions/multivariate-fit-health.csv),
 [temperature-specific summaries](downloads/extensions/multivariate-curves.csv),
-and the [sex-group input, diagnostics, repeatability, and correlation summaries](downloads/extensions/sex-group-input.csv).
+and the sex-group files: [input data](downloads/extensions/sex-group-input.csv),
+[fit diagnostics](downloads/extensions/sex-group-fit-health.csv),
+[repeatability estimates](downloads/extensions/sex-group-repeatability.csv),
+and [correlation estimates](downloads/extensions/sex-group-correlations.csv).
 
 ## Complete code
 

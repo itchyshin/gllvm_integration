@@ -23,10 +23,11 @@ panels <- rbind(
 )
 panels$panel <- factor(panels$panel, levels = c("Observed scores",
   "Differences among individuals", "Deviations within individuals"))
-p <- ggplot(panels, aes(x, y, colour = individual)) +
+p <- ggplot(panels, aes(x, y, colour = individual, shape = individual)) +
   geom_point(size = 2.7, alpha = 0.85) +
   facet_wrap(~ panel, scales = "free", nrow = 1) +
   scale_colour_brewer(palette = "Dark2", name = "Individual") +
+  scale_shape_discrete(name = "Individual") +
   labs(x = "Trait A: score or deviation", y = "Trait B: score or deviation") +
   theme_minimal(base_size = 12) +
   theme(legend.position = "bottom", panel.grid.minor = element_blank(),

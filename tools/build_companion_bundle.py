@@ -12,9 +12,12 @@ LOCAL_PATH_SIGNATURE = re.compile(b'(?:/(?:Users|private|var/folders|Volumes|hom
 WITHHELD_PREFIXES = (('analysis', 'data'), ('data',), ('tutorial', 'downloads', 'data'))
 WITHHELD_NAMES = {'dogs.csv', 'knot_data.csv', 'marginal_residuals.csv',
                   'dog_norm_ranks_no_identifiers.csv'}
+CHARR_WORKBOOK = Path('tutorial/data/arctic-charr-original.xlsx')
 
 
 def withheld(relative: Path) -> bool:
+    if relative == CHARR_WORKBOOK:
+        return False
     return (any(relative.parts[:len(prefix)] == prefix for prefix in WITHHELD_PREFIXES)
             or relative.name in WITHHELD_NAMES
             or relative.suffix.lower() in {'.rds', '.xlsx', '.xls', '.pyc', '.zip'})
@@ -37,7 +40,7 @@ DOWNLOADS.mkdir(parents=True, exist_ok=True)
 # remain beside the current analysis. Source-history remains in Git; this
 # public directory is a reader-facing current record.
 for path in DOWNLOADS.glob('*charr*'):
-    if path.is_file():
+    if path.is_file() and path.name != 'charr-nine-data-audit.csv':
         path.unlink()
 # Remove top-level copies of the retired campaign too: Quarto and the ZIP see
 # every file below downloads/, not merely the linked nested record.
@@ -168,7 +171,7 @@ for run_name in ('pilot-20260921T183822.819668-9954', 'smoke-20260921T182822.854
 # inputs, cached fits and superseded bootstrap campaigns.
 def include(path: Path) -> bool:
     rel = path.relative_to(ROOT)
-    if 'charr' in path.name.lower() or path.name in {
+    if ('charr' in path.name.lower() and rel.parts[0] != 'tutorial') or path.name in {
         '22_gllvm_refit_timing_smoke.R', '23_campaign_common.R',
         '24_glmm_campaign_shard.R', '25_aggregate_glmm_campaign.R',
         '26_gllvm_paired_concordance.R', '27_totoro_campaign.sh', '29_release_interval_tables.R'}:
@@ -199,4 +202,4 @@ with ZipFile(OUTPUT) as archive:
     assert not any(name.startswith('MS/') or '/cache/' in name or withheld(Path(name)) for name in names)
     assert all(f'analysis/dogs14/{name}' in names for name in dogs14_scripts)
     assert all(f'analysis/dogs14/results/{name}' in names for name in dogs14_results)
-print(f'BUNDLE_PASS: {len(files)} files; current available-response record; no raw empirical inputs')
+print(f'BUNDLE_PASS: {len(files)} files; tutorial inputs and public analysis records')
