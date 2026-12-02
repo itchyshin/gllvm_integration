@@ -9,7 +9,7 @@ The three teaching datasets are included in `tutorial/data/`. The dog extract us
 Use R with `glmmTMB`, `gllvmTMB`, `readxl`, `ggplot2`, `jsonlite` and `MASS` installed. The recorded reference environment is R 4.6.0, glmmTMB 1.1.14 and gllvmTMB 0.7.1. This is a version record, not a locked software environment: `pak::pak("itchyshin/gllvmTMB")` installs the repository's current development build and does not recreate the recorded 0.7.1 source state. Newer builds may differ. Installation guidance (run in R):
 
 ```r
-install.packages(c("glmmTMB", "readxl", "ggplot2", "jsonlite", "MASS", "knitr", "rmarkdown", "pak"))
+install.packages(c("glmmTMB", "readxl", "ggplot2", "patchwork", "ggrepel", "digest", "jsonlite", "MASS", "knitr", "rmarkdown", "pak"))
 # Installs the current development build; it is not a historical 0.7.1 source pin.
 pak::pak("itchyshin/gllvmTMB")
 ```

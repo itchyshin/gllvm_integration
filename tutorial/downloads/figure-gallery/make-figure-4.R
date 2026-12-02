@@ -55,7 +55,7 @@ stopifnot(nrow(key) == 10L,
                 repeatability$estimate <= repeatability$upper_95))
 
 axes <- list(c(1L, 2L), c(1L, 3L), c(2L, 3L))
-axis_names <- c("Axes 1–2", "Axes 1–3", "Axes 2–3")
+axis_names <- c("Axes 1-2", "Axes 1-3", "Axes 2-3")
 score_panels <- list()
 loading_panels <- list()
 for (lev in c("B", "W")) {
@@ -120,7 +120,7 @@ ordination_panel <- function(lev, title, point_colour) {
     facet_wrap(~pair, nrow = 1) +
     coord_equal(xlim = c(-5, 5), ylim = c(-5, 5), clip = "off") +
     labs(title = title,
-         x = "Conditional score (arrows show loadings × 5)",
+         x = "Conditional score (arrows show loadings scaled by 5)",
          y = "Conditional score") +
     theme_minimal(base_size = 8.5) +
     theme(panel.grid.minor = element_blank(),
@@ -147,7 +147,7 @@ communality_panel <- ggplot(comm, aes(x = estimate, y = trait,
                      expand = expansion(mult = c(0, 0))) +
   coord_cartesian(xlim = c(0, 1.04)) +
   labs(title = "C  Communality",
-       x = "Shared fraction of total trait variance at each level",
+       x = "Shared variance / variance at this level",
        y = NULL, colour = NULL, shape = NULL) +
   theme_minimal(base_size = 8.5) +
   theme(panel.grid.minor = element_blank(),
@@ -161,7 +161,7 @@ repeatability_panel <- ggplot(repeatability,
                               aes(x = estimate, y = trait)) +
   geom_segment(aes(x = lower_95, xend = upper_95, yend = trait),
                colour = "#0072B2", linewidth = 0.62) +
-  geom_point(colour = "#0072B2", size = 1.8) +
+  geom_point(colour = "#25333D", shape = 18, size = 1.8) +
   scale_x_continuous(breaks = seq(0, 1, 0.25),
                      expand = expansion(mult = c(0, 0))) +
   coord_cartesian(xlim = c(0, 1.04)) +
@@ -177,7 +177,7 @@ repeatability_panel <- ggplot(repeatability,
 
 key_lines <- split(seq_len(nrow(key)), ceiling(seq_len(nrow(key)) / 5))
 trait_key <- paste(vapply(key_lines, function(i) {
-  paste(sprintf("%d %s", key$number[i], key$trait_label[i]), collapse = "   ·   ")
+  paste(sprintf("%d %s", key$number[i], key$trait_label[i]), collapse = "   |   ")
 }, character(1)), collapse = "\n")
 figure <- ordination_panel("B", "A  Between-dog ordination", "#17699C") /
   ordination_panel("W", "B  Within-dog ordination", "#BD5C14") /
@@ -187,10 +187,20 @@ figure <- ordination_panel("B", "A  Between-dog ordination", "#17699C") /
   theme(plot.caption = element_text(size = 7.8, hjust = 0,
                                     margin = margin(t = 5)))
 
-ggsave(file.path(out_dir, "figure-4.png"), figure,
-       width = 7.2, height = 9.3, dpi = 300, bg = "white")
-ggsave(file.path(out_dir, "figure-4.pdf"), figure,
-       width = 7.2, height = 9.3, device = cairo_pdf, bg = "white")
+# Render both formats before replacing either existing figure.
+scratch <- tempfile("figure-4-", tmpdir = out_dir)
+dir.create(scratch)
+tryCatch({
+  ggsave(file.path(scratch, "figure-4.png"), figure,
+         width = 7.2, height = 9.3, dpi = 300, bg = "white")
+  ggsave(file.path(scratch, "figure-4.pdf"), figure,
+         width = 7.2, height = 9.3, device = cairo_pdf, bg = "white")
+  for (name in c("figure-4.png", "figure-4.pdf")) {
+    if (!file.rename(file.path(scratch, name), file.path(out_dir, name))) {
+      stop("Could not replace ", name)
+    }
+  }
+}, finally = unlink(scratch, recursive = TRUE))
 
 cat("PASS FIGURE 4: 100 between-dog and 900 within-dog conditional scores;",
     "all three projections per level; communality before repeatability;",

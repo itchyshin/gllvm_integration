@@ -33,7 +33,7 @@ Install the CRAN packages used by the examples:
 
 ```r
 install.packages(c(
-  "glmmTMB", "readxl", "ggplot2", "jsonlite", "MASS",
+  "glmmTMB", "readxl", "ggplot2", "patchwork", "ggrepel", "digest", "jsonlite", "MASS",
   "knitr", "rmarkdown", "pak"
 ))
 ```
@@ -55,7 +55,7 @@ packageVersion("ggplot2")
 
 Installing today resolves the current development build, not a retained 0.7.1 source snapshot. Compare versions and rerun the checks rather than assuming the saved output applies unchanged. The installed reference builds did not retain source commit metadata; the [software record](downloads/software_versions.txt) documents the versions actually executed. Building a development package may require the R compilation tools for your operating system. Quarto is needed to render the website, but not to run the R analyses.
 
-Download or clone this repository, set the R working directory to its root, and run the included preparation scripts. The empirical inputs are already in `tutorial/data/`; no separate data download is required. The [reproduction page](report-reproduce.html) lists the commands for the worked analyses and figures. The full parametric bootstrap is computationally intensive and is run separately from the short teaching path.
+[Download the reproduction ZIP](downloads/reproduction.zip) or [clone the repository](https://github.com/itchyshin/gllvm_integration), set the R working directory to its root, and run the included preparation scripts. The empirical inputs are already in `tutorial/data/`; no separate data download is required. The [reproduction page](report-reproduce.html) lists the commands for the worked analyses and figures. The full parametric bootstrap is computationally intensive and is run separately from the short teaching path.
 
 ## From questions to interpretation
 

@@ -86,9 +86,15 @@ The last two commands report the retained draw counts and write interval tables 
 The earlier `analysis/run_all.R` workflow needs source files outside the tutorial download. Use [the archived outputs](downloads.html) to inspect that analysis. For the six-trait red-knot model, follow the [red-knot extension](red-knots.html).
 
 
-A fresh fit can give slightly different estimates. Use the archived draws to reproduce the published intervals. The [red-knot lesson](red-knots.html) also gives the script for simulating and refitting that model from scratch.
+A fresh fit can give slightly different estimates. After running the checked `glmmTMB` charr and dog fit commands, compare their focal point estimates with the archived figure tables:
 
-A clean-directory reconstruction on the recorded environment completed in approximately 283 seconds without cached fits. The reported numerical reproduction applies to the registered archived analyses, including the older four-score dog outputs; it does not establish a clean rebuild of the main ten-score dog results or bootstrap. These checks establish numerical reproduction at the displayed precision, not inferential calibration.
+```sh
+Rscript --vanilla tutorial/downloads/compare-fresh-points.R
+```
+
+Read the fresh-fit screen beside each estimate. The comparison does not attach archived intervals to the fresh fits.
+
+Use the archived draws to reproduce the published intervals. The [red-knot lesson](red-knots.html) also gives the script for simulating and refitting that model from scratch.
 
 The tutorial-only extension has its own complete entry point:
 
@@ -110,7 +116,7 @@ Rscript analysis/extensions/random-slopes.R
 
 ## Provenance and access
 
-The repository includes the input files, standalone preparation and fitting scripts, lesson-embedded fitting code, derived tables, figures, and settings used in the examples. From a fresh clone, run the commands below from the repository root; no separate data download is needed. The [data notes](data/README.md) identify the sources and acknowledgments. If you replace a bundled source file, record its checksum and provenance, rerun preparation and fitting, and re-check every row and modelling decision before using the saved figures or tables.
+The repository includes the input files, standalone preparation and fitting scripts, lesson-embedded fitting code, derived tables, figures, and settings used in the examples. Run the commands under [Run the main examples from the download](#run-the-main-examples-from-the-download) from the repository root; no separate data download is needed. The [data notes](data/README.md) identify the sources and acknowledgments. If you replace a bundled source file, record its checksum and provenance, rerun preparation and fitting, and re-check every row and modelling decision before using the saved figures or tables.
 
 ::: {.callout-important}
 ## Re-run, do not silently refresh

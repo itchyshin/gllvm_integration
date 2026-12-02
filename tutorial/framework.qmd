@@ -318,7 +318,7 @@ $$
 
 This is why a phenotypic correlation cannot tell a behavioural syndrome ($\mathbf{C}_B$) from coordinated within-individual variation ($\mathbf{C}_W$).
 
-The manuscript's Figure 1 uses traits standardised to unit total variance. For its illustrative trait, the B and W variances are each 0.5, so $R=0.5$. The B variance splits into shared variance 0.35 and unique variance 0.15, giving $c_B^2=0.35/0.5=0.7$. The W variance splits into 0.20 and 0.30, giving $c_W^2=0.20/0.5=0.4$.
+In this worked calculation, total trait variance is standardised to one. For its illustrative trait, the B and W variances are each 0.5, so $R=0.5$. The B variance splits into shared variance 0.35 and unique variance 0.15, giving $c_B^2=0.35/0.5=0.7$. The W variance splits into 0.20 and 0.30, giving $c_W^2=0.20/0.5=0.4$.
 
 Now take two such traits, each with $R=0.5$. Suppose, for illustration only, that $r_B=0.6$ and $r_W=-0.2$. Both weights are 0.5, so $r_P=0.6(0.5)+(-0.2)(0.5)=0.2$. A modest positive phenotypic correlation hides a strong positive B correlation and a negative W correlation. The weights need not sum to one. If $R_t=0.8$ and $R_m=0.2$, both weights are $\sqrt{0.16}=0.4$, and the same $r_B$ and $r_W$ give $r_P=0.16$. In general, the weights satisfy
 
@@ -377,7 +377,7 @@ either package.
 ::: {.callout-tip}
 ## Reader checkpoint: use the red-knot figure
 
-In the red-knot heatmaps, first choose B or W, then choose a pair of traits,
+Open the [red-knot heatmaps](red-knots.html#fig-red-knots-intercept). In those panels, first choose B or W, then choose a pair of traits,
 and only then read a correlation. In the variance-share plot, choose one trait,
 then compare repeatability with B communality. This order prevents a strong B
 association from being mistaken for a within-occasion association, or for a
@@ -403,3 +403,53 @@ For stacked Gaussian data, reduced-rank random-effect terms express a low-rank c
 ::: {.nav-footer}
 Next: [Prepare data: make the comparison plan explicit.](preparation.html)
 :::
+
+```{=html}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const main = document.querySelector("main");
+  const resize = new ResizeObserver(entries => {
+    for (const { target } of entries) {
+      if (target.scrollWidth > target.clientWidth + 1) target.tabIndex = 0;
+      else target.removeAttribute("tabindex");
+    }
+  });
+  function updateMath() {
+    for (const math of main.querySelectorAll("mjx-container")) {
+      if (math.getAttribute("display") !== "true") {
+        if (math.getAttribute("tabindex") === "0") math.tabIndex = -1;
+        continue;
+      }
+      let region = math.closest(".equation-scroll");
+      if (!region) {
+        region = document.createElement("div");
+        region.className = "equation-scroll";
+        region.setAttribute("role", "region");
+        region.setAttribute("aria-label", "Display equation");
+        math.before(region);
+        region.append(math);
+      }
+      if (math.getAttribute("tabindex") === "0") math.tabIndex = -1;
+      if (region.dataset.scrollReady) continue;
+      region.dataset.scrollReady = "true";
+      resize.observe(region);
+      const syncTabStop = () => {
+        if (region.scrollWidth > region.clientWidth + 1) region.tabIndex = 0;
+        else region.removeAttribute("tabindex");
+      };
+      window.addEventListener("resize", syncTabStop);
+      region.addEventListener("keydown", event => {
+        if (event.target !== region || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+        event.preventDefault();
+        region.scrollLeft += event.key === "ArrowRight" ? 80 : -80;
+      });
+      syncTabStop();
+    }
+  }
+  new MutationObserver(updateMath).observe(main, {
+    childList: true, subtree: true, attributes: true, attributeFilter: ["tabindex"]
+  });
+  updateMath();
+});
+</script>
+```

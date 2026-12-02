@@ -127,7 +127,7 @@ communality_panel <- ggplot(comm, aes(estimate, y, colour = level,
                      expand = expansion(mult = c(0, 0))) +
   coord_cartesian(xlim = c(0, 1.04)) +
   scale_y_continuous(breaks = 9:1, labels = 1:9) +
-  labs(title = "E  Communality", x = "Shared / total variance at level",
+  labs(title = "E  Communality", x = "Shared variance / variance at this level",
        y = "Trait number", colour = NULL, shape = NULL) +
   theme(legend.position = "bottom", legend.direction = "horizontal")
 
@@ -136,7 +136,7 @@ rep$y <- 10 - rep$trait_number
 repeatability_panel <- ggplot(rep, aes(estimate, y)) +
   geom_segment(aes(x = lower_95, xend = upper_95, yend = y),
                colour = "#0072B2", linewidth = 0.65) +
-  geom_point(colour = "#0072B2", size = 1.8) +
+  geom_point(colour = "#25333D", shape = 18, size = 1.8) +
   scale_x_continuous(breaks = seq(0, 1, 0.25),
                      expand = expansion(mult = c(0, 0))) +
   coord_cartesian(xlim = c(0, 1.04)) +
