@@ -294,7 +294,7 @@ $$
 
 Here the variances are conditional on the specified fixed effects. A high repeatability means stable individual differences account for a large share of the remaining variation. It does not say that those differences are shared with other traits.
 
-**Communality** asks how much variance at a particular level is shared with the measured trait set under the chosen latent representation. For example, the dog chasing score has repeatability about 0.73 but between-individual communality about 0.10: dogs differ persistently in chasing, while much of that stable variation is specific to chasing in this four-score, rank-one model. Conversely, a trait can have high communality at B even if B accounts for little of its total variance.
+**Communality** asks how much variance at a particular level is shared with the measured trait set under the chosen latent representation. For example, the dog chasing score has repeatability about 0.73 but between-dog communality about 0.33 in the ten-score dog example. About a third of the fitted between-dog chasing variance follows the three shared axes, while most of its total fitted variance is between dogs. Conversely, a trait can have high communality at B even if B accounts for little of its total variance.
 
 Read both quantities with their denominator in mind. Repeatability partitions a trait's variance across levels; communality partitions its variance within one level. Their point estimates and uncertainty also depend on the response scale and model specification. The worked examples calculate both directly from the same covariance matrices.
 
@@ -340,8 +340,8 @@ These values illustrate the algebra and are not empirical estimates. With covari
   says that most fitted chasing variation is between dogs after the stated year
   adjustment.
 - **B communality** is about one score within B. For the same chasing score,
-  $c_B^2=0.105$ says that only a small part of its between-dog variance belongs
-  to the selected shared rank-one pattern across the four scores.
+  $c_B^2=0.330$ says that about a third of its between-dog variance follows
+  the shared axes in the ten-score dog model.
 
 These statements can all be true at once. Before reading the dog results,
 identify the denominator: B plus W for repeatability; B alone for B

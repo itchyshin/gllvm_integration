@@ -52,11 +52,11 @@ The red-knot and four-score dog examples use rank one at each level. Thus each h
 
 In a fitted empirical model, B scores are model-based estimates of stable individual deviations after the specified covariates have been accounted for. W scores are model-based estimates of shared departures at an observation or occasion. They are shrunken estimates, not direct measurements of personality, state, or a biological mechanism. The B and W plots should be interpreted separately.
 
-The code below shows the `gllvmTMB` plotting route for the rank-one displays. It applies to fits made with `gllvmTMB`; other engines use their own extraction and plotting functions. It is shown for reproduction and is not executed while the website renders, because the authorised empirical input data are not bundled here.
+The code below shows the `gllvmTMB` plotting route for the rank-one displays. It applies to fits made with `gllvmTMB`; other engines use their own extraction and plotting functions. It is an optional illustration of the syntax. The figure above uses known simulation scores. For a runnable fit from bundled data, follow the rank-two simulation below or the main dog lesson.
 
 ```r
 #| eval: false
-# `fit_gllvm` is the selected rank-one fit from the Red knots or Dogs lesson.
+# Supply a checked rank-one gllvmTMB fit at both levels before running this example.
 ordination_B <- gllvmTMB::extract_ordination(fit_gllvm, level = "unit")
 ordination_W <- gllvmTMB::extract_ordination(fit_gllvm, level = "unit_obs")
 
@@ -154,7 +154,7 @@ The [symbolic alignment sheet](downloads/ORDINATION-SYMBOLIC-ALIGNMENT.md) recor
 ```
 :::
 
-Download the [simulated long-format data](downloads/ordination-teaching-data.csv), [known loading and uniqueness values](downloads/ordination-teaching-truth.csv), and [source script](downloads/make-ordination-teaching.R). These are simulated teaching data, so they may be freely inspected and modified.
+Download the [simulated wide-format data](downloads/ordination-teaching-data.csv), [known loading and uniqueness values](downloads/ordination-teaching-truth.csv), and [source script](downloads/make-ordination-teaching.R). These are simulated teaching data, so they may be freely inspected and modified.
 
 To fit the rank-two simulation, first reshape the six trait columns to the long format used in the other lessons. The following complete example does that and then fits the matching `gllvmTMB` covariance specification. It is an optional exercise, not a recovery claim: the displayed figures above show known simulation values, not fitted output.
 
@@ -183,6 +183,10 @@ fit_two_axis <- gllvmTMB::gllvmTMB(
   trait = "trait", unit = "individual", unit_obs = "occasion_id",
   family = stats::gaussian(), REML = FALSE
 )
+
+health <- fit_two_axis$fit_health
+stopifnot(isTRUE(health$convergence == 0L), isTRUE(health$pd_hessian),
+          isTRUE(is.finite(health$max_gradient) && health$max_gradient <= 0.01))
 
 # A two-dimensional view. Varimax changes the displayed orientation, not the
 # reconstructed covariance matrix; sign anchoring makes repeated figures easier

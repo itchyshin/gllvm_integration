@@ -3,21 +3,33 @@
 # Run from the repository root: Rscript --vanilla tutorial/downloads/bootstrap/main-examples/summarise-draws.R charr
 
 args <- commandArgs(trailingOnly = TRUE)
-if (length(args) != 1L || !args[1] %in% c("charr", "dogs")) {
-  stop("Choose one example: charr or dogs.", call. = FALSE)
+if (length(args) != 1L || !args[1] %in% c("charr", "dogs", "red-knots")) {
+  stop("Choose one example: charr, dogs or red-knots.", call. = FALSE)
 }
 
 example <- args[1]
-draw_file <- file.path(
+draw_file <- if (example == "red-knots") {
+  file.path("tutorial", "downloads", "extensions",
+            "red-knots-intercept-bootstrap-target-draws.csv.gz")
+} else file.path(
   "tutorial", "downloads", "bootstrap", "main-examples",
   paste0(example, "-target-draws.csv.gz")
 )
 if (!file.exists(draw_file)) stop("Run this script from the repository root.")
 
 draws <- read.csv(gzfile(draw_file), stringsAsFactors = FALSE)
+if (example == "red-knots") draws$draw <- draws$replicate
 target_columns <- c("quantity", "level", "trait_1", "trait_2")
 group <- do.call(paste, c(draws[target_columns], sep = "\r"))
 draw_sets <- split(seq_len(nrow(draws)), group)
+if (example == "red-knots") {
+  retained <- unique(draws$draw)
+  if (anyNA(retained) || length(draw_sets) != 69L ||
+      !all(vapply(draw_sets, function(rows) {
+        ids <- draws$draw[rows]
+        length(ids) == length(retained) && !anyDuplicated(ids) && setequal(ids, retained)
+      }, logical(1)))) stop("Missing or duplicated red-knot bootstrap targets.")
+}
 
 intervals <- lapply(draw_sets, function(rows) {
   target <- draws[rows[1], target_columns, drop = FALSE]

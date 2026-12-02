@@ -85,10 +85,22 @@ plot_repeatability <- function(tab, path) {
   save_teaching_plot(p, path)
 }
 
+require_healthy_fit <- function(convergence, pd_hessian, max_gradient, label) {
+  if (!isTRUE(convergence == 0L) || !isTRUE(pd_hessian) ||
+      !isTRUE(is.finite(max_gradient) && max_gradient <= .01)) {
+    stop(label, " fit failed its numerical checks. Read the saved fit-health table.")
+  }
+}
+
 run_univariate <- function() {
   d <- make_univariate(); started <- proc.time()[["elapsed"]]; fit <- fit_univariate(d)
   elapsed <- proc.time()[["elapsed"]] - started
   if (elapsed > 120) stop("First glmmTMB fit exceeded the 2-minute tutorial budget.")
+  health <- data.frame(convergence = fit$fit$convergence,
+    pd_hessian = isTRUE(fit$sdr$pdHess),
+    max_gradient = max(abs(fit$obj$gr(fit$fit$par))))
+  utils::write.csv(health, file.path(out_analysis, "univariate-fit-health.csv"), row.names = FALSE)
+  require_healthy_fit(health$convergence, health$pd_hessian, health$max_gradient, "Univariate")
   tab <- extract_univariate(fit); lines <- reaction_norm_rows(fit, d)
   S <- as.matrix(glmmTMB::VarCorr(fit)$cond$individual)
   result <- data.frame(term = c("intercept_variance", "slope_variance", "intercept_slope_covariance", "intercept_slope_correlation", "residual_variance", "fit_seconds"),
@@ -96,10 +108,6 @@ run_univariate <- function() {
   utils::write.csv(d, file.path(out_analysis, "univariate-input.csv"), row.names = FALSE)
   utils::write.csv(tab, file.path(out_analysis, "univariate-repeatability.csv"), row.names = FALSE)
   utils::write.csv(result, file.path(out_analysis, "univariate-results.csv"), row.names = FALSE)
-  health <- data.frame(convergence = fit$fit$convergence,
-    pd_hessian = isTRUE(fit$sdr$pdHess),
-    max_gradient = max(abs(fit$obj$gr(fit$fit$par))))
-  utils::write.csv(health, file.path(out_analysis, "univariate-fit-health.csv"), row.names = FALSE)
   plot_univariate(d, lines, file.path(out_fig, "univariate-reaction-norms.png"))
   plot_repeatability(tab, file.path(out_fig, "univariate-repeatability.png"))
   list(data = d, fit = fit, table = tab, elapsed = elapsed)
@@ -172,12 +180,14 @@ plot_covariance <- function(tab, path) {
 run_multivariate <- function() {
   x <- make_multivariate(); started <- proc.time()[["elapsed"]]; fit <- fit_multivariate(x$data); elapsed <- proc.time()[["elapsed"]] - started
   health <- gllvmTMB::check_gllvmTMB(fit)
+  utils::write.csv(health, file.path(out_analysis, "multivariate-fit-health.csv"), row.names = FALSE)
+  h <- fit$fit_health
+  require_healthy_fit(h$convergence, h$pd_hessian, h$max_gradient, "Multivariate")
   Sb <- gllvmTMB::extract_Sigma(fit, level = "unit_slope", part = "total")$Sigma
   Sw <- gllvmTMB::extract_Sigma(fit, level = "unit_obs", part = "total")$Sigma
   tab <- multivariate_curves(Sb, Sw, x$traits)
   utils::write.csv(x$data, file.path(out_analysis, "multivariate-input.csv"), row.names = FALSE)
   utils::write.csv(tab, file.path(out_analysis, "multivariate-curves.csv"), row.names = FALSE)
-  utils::write.csv(health, file.path(out_analysis, "multivariate-fit-health.csv"), row.names = FALSE)
   utils::write.csv(Sb, file.path(out_analysis, "multivariate-unit-slope-covariance.csv"))
   utils::write.csv(Sw, file.path(out_analysis, "multivariate-session-covariance.csv"))
   plot_multivariate(tab, file.path(out_fig, "multivariate-repeatability.png"))

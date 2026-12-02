@@ -48,7 +48,7 @@ If no valid interval was calculated, write “interval not estimated” or “po
 ::: {.callout-note}
 ## Archived red-knot available-response wording
 
-The earlier four-trait red-knot analysis used 464 periods from 58 birds and 1,779 responses. Its 77 missing BMR values were left missing while the other observed responses from those periods were retained. This is neither imputation nor a model for why BMR is missing. Its interpretation relied on missingness being ignorable after year, diet, and repeated-measures design. The current six-trait intercept-only example has a different response mask, mean structure, and point-only output; use its [lesson and data audit](red-knots.html) instead.
+The earlier four-trait red-knot analysis used 464 periods from 58 birds and 1,779 responses. Its 77 missing BMR values were left missing while the other observed responses from those periods were retained. This is neither imputation nor a model for why BMR is missing. Its interpretation relied on missingness being ignorable after year, diet, and repeated-measures design. The current six-trait intercept-only example has a different response mask and mean structure. Its [separate bootstrap](red-knots.html#red-knot-uncertainty) uses the six-trait fit.
 :::
 
 ## Report the retained bootstrap record
@@ -70,31 +70,23 @@ Do not silently discard non-converged draws, swap the covariance rank after seei
 
 The local [downloads page](downloads.html) contains standalone analysis scripts, lesson-embedded fitting code, and result tables used by the site. Paths remain relative so the rendered `_site` folder can be opened locally without a server.
 
-## Re-run from a clean repository root
+## Run the main examples from the download
 
-The commands below rebuild the archived four-score dog and adjusted four-trait red-knot analyses, the separate six-trait red-knot point analysis, and the listed teaching diagnostics and figures. They are not a complete rebuild of the two main examples. The ten-score dog lesson contains code for fresh point fits in both packages. The main charr and dog lessons also include shuffled, re-numbered target draws and a base-R script to recalculate their displayed percentile intervals. These files do not include the original simulated responses, optimizer attempts, replicate identifiers, or complete campaign runners, so readers cannot rerun or audit the original simulate-and-refit campaigns. The Figure Gallery scripts redraw analytical Figures 2–4 from bundled result tables and extracted coordinates; conceptual Figure 1 is explained in Framework and is not recreated in R. The plotting scripts do not refit the models or rerun the bootstrap. Then Quarto renders the saved-result site with code execution disabled. A plain `quarto render tutorial` executes enabled chunks, including diagnostic summaries, but it does not rerun the empirical model fits. The current reference environment used R 4.6.0, `glmmTMB` 1.1.14, `gllvmTMB` 0.7.1, and `readxl` 1.5.0. We recorded the package version, but not the exact source revision needed to recreate that installation.
-
-::: {.code-guidance}
-**Status of these commands.** They are recorded reconstruction commands and are not run while this site renders.
-:::
+Extract the [reproducibility ZIP](downloads/reproduction.zip). Open a terminal in the folder containing `tutorial/` and `analysis/`. Run these four commands to prepare both datasets and recalculate the intervals from the saved target draws.
 
 ```sh
-# From the repository root, not from tutorial/ or analysis/
-# Rebuild the archived four-score dog and adjusted four-trait red-knot analyses:
-Rscript "analysis/run_all.R"
-# Rebuild the separate six-trait red-knot point analysis and teaching outputs:
-Rscript tutorial/figures/make-input-previews.R
-Rscript tutorial/figures/make-red-knot-variance-shares.R
-Rscript tutorial/downloads/extensions/fit_red_knots_intercept_only.R
-Rscript tutorial/downloads/extensions/fit_red_knots_rank_grid.R
-Rscript tutorial/make-marginal-diagnostics.R
-Rscript tools/render_teaching_diagram.R
-python3 tools/build_companion_bundle.py
-quarto render tutorial --no-execute
-Rscript -e 'sessionInfo()'
+Rscript --vanilla tutorial/data/prepare-charr.R
+Rscript --vanilla tutorial/data/prepare-dogs.R
+Rscript --vanilla tutorial/downloads/bootstrap/main-examples/summarise-draws.R charr
+Rscript --vanilla tutorial/downloads/bootstrap/main-examples/summarise-draws.R dogs
 ```
 
-`analysis/run_all.R` reconstructs the older four-score, rank-1/1 dog example and the adjusted four-trait red-knot analysis. The next two red-knot commands fit the distinct six-trait intercept-only model and its rank grid. The main ten-score dog point-fit code is in the [Dogs lesson](dogs-main-ten.html#fit-the-same-model-in-both-packages); run it after preparing the included randomized-ID data. Those are fresh fits and need not reproduce the archived estimates exactly. The archived ten-score rank summaries remain bundled for inspection; the sanitized target draws reproduce the archived bootstrap percentiles but do not recreate their campaign. The bundle-building step refreshes outputs from the registered analysis scripts; it does not generate the main-example bootstrap target draws. Compare regenerated outputs with the corresponding reference tables before sharing a revised site.
+The last two commands report the retained draw counts and write interval tables to `analysis/cache/tutorial-data/`. For fresh point fits, follow the commands in [Data and code](downloads.html#run-the-two-main-examples). The [Figure Gallery](downloads.html) uses saved outputs. Rendering the site runs the enabled teaching chunks and reads the saved results.
+
+The earlier `analysis/run_all.R` workflow needs source files outside the tutorial download. Use [the archived outputs](downloads.html) to inspect that analysis. For the six-trait red-knot model, follow the [red-knot extension](red-knots.html).
+
+
+A fresh fit can give slightly different estimates. Use the archived draws to reproduce the published intervals. The [red-knot lesson](red-knots.html) also gives the script for simulating and refitting that model from scratch.
 
 A clean-directory reconstruction on the recorded environment completed in approximately 283 seconds without cached fits. The reported numerical reproduction applies to the registered archived analyses, including the older four-score dog outputs; it does not establish a clean rebuild of the main ten-score dog results or bootstrap. These checks establish numerical reproduction at the displayed precision, not inferential calibration.
 

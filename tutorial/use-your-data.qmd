@@ -162,6 +162,9 @@ stopifnot(isTRUE(fit_glmm$sdr$pdHess))
 
 # Check the gllvmTMB object separately when using that implementation.
 gllvmTMB::check_gllvmTMB(fit_gllvm)
+health <- fit_gllvm$fit_health
+stopifnot(isTRUE(health$convergence == 0L), isTRUE(health$pd_hessian),
+          isTRUE(is.finite(health$max_gradient) && health$max_gradient <= 0.01))
 ```
 
 If either fit reports a boundary estimate, failed Hessian, large gradient, suspicious residual shape, or a response-scale problem, stop and diagnose it. Do not move straight to an interval. [Diagnostics](diagnostics.html) explains what each warning means and the next decision it should trigger.

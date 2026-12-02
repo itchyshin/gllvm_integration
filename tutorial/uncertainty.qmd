@@ -8,7 +8,7 @@ title: "Uncertainty: choose a target, then choose an interval"
 For a chosen trait pair, is the uncertainty about the **between-individual correlation**, the **within-individual correlation**, their **difference**, a **repeatability**, or a **loading**? They are different targets. An interval for one is not an interval for another.
 :::
 
-This lesson explains the uncertainty tools used for the dog example and documents an earlier red-knot bootstrap. The current six-trait red-knot extension reports point estimates only; its earlier four-trait bootstrap intervals do not transfer to that model. This page is for readers with a fitted model who want to decide what to report. Start with [Diagnostics](diagnostics.html) if the fit has not passed its numerical and data-suitability checks. Readers preparing a new dataset should first follow [Use your data](use-your-data.html), which supplies an executable audit, first fit, and package-supported bootstrap route.
+This lesson explains the uncertainty tools used for the dog example and documents an earlier red-knot bootstrap. The [six-trait red-knot lesson](red-knots.html#red-knot-uncertainty) has its own bootstrap. The earlier four-trait intervals describe a different fitted model. This page is for readers with a fitted model who want to decide what to report. Start with [Diagnostics](diagnostics.html) if the fit has not passed its numerical and data-suitability checks. Readers preparing a new dataset should first follow [Use your data](use-your-data.html), which supplies an executable audit, first fit, and package-supported bootstrap route.
 
 ## Start with the quantity you want to estimate
 
@@ -64,9 +64,15 @@ For Gaussian data, the W-level diagonal can instead be supplied by `dispformula 
 
 `gllvmTMB` accepts `method = "profile"` for loading intervals, but a profile interval is deliberately unavailable for trait correlations: its constrained correlation-profile prototype is not yet adequate. “Profile” is a property of a particular target and implementation, not a label that validates every interval.
 
-## Primary workflow: glmmTMB bootstrap
+## Compare the bootstrap records
 
-The dog results use `glmmTMB` as their primary empirical bootstrap. The archived four-trait red-knot campaign also used a `glmmTMB` simulate-refit procedure, but its intervals do not apply to the current six-trait intercept-only point analysis. The complete scripts, frozen specifications, seeds, attempt ledgers, and accepted target values are on [Downloads](downloads.html). The schematic below states the essential discipline.
+- [Arctic charr](charr.html) retained 1,066 of 2,000 simulated datasets. Both packages had to pass the recorded refit checks. A positive definite Hessian was recorded separately.
+- [Ten-score dogs](dogs-main-ten.html) retained 1,095 of 1,200. Both packages needed an eligible fit from the positive between-variance start. The lesson explains why a further 16 datasets were excluded.
+- [Six-trait red knots](red-knots.html#red-knot-uncertainty) use a separate `gllvmTMB` bootstrap and require a positive definite Hessian for retained refits.
+
+The charr and dog intervals come from the selected `glmmTMB` fits. The download includes their retained target draws, which lets you recalculate the intervals. For the full red-knot simulation and refit procedure, follow the six-trait lesson. The older four-trait red-knot archive below has its own scripts and attempt records.
+
+The following sketch shows how a direct difference is computed within each refit.
 
 ```{r, eval=FALSE}
 # Pseudocode: do not alter data, formula, rank, or target after seeing draws.
@@ -92,7 +98,7 @@ accepted <- keep_numerically_eligible_refits(attempts)
 quantile(vapply(accepted, `[[`, numeric(1), "r_B_minus_r_W"), c(.025, .975))
 ```
 
-The helper names above label steps; they are not hidden package functions. The [primary shard runner](downloads/bootstrap/21_bootstrap_uncertainty.R) and [aggregator](downloads/bootstrap/36_aggregate_available_response_campaign.R) are longer because they record convergence, gradients, covariance checks, boundary flags, retry history, and every failure. Do not replace that audit record with a bare `quantile()` call.
+The helper names above label steps; they are not hidden package functions. The [archived four-trait shard runner](downloads/bootstrap/21_bootstrap_uncertainty.R) and [aggregator](downloads/bootstrap/36_aggregate_available_response_campaign.R) are longer because they record convergence, gradients, covariance checks, boundary flags, retry history, and every failure. Do not replace that audit record with a bare `quantile()` call.
 
 The released archived campaign record gives the attempted, accepted, retried, and failed denominators for that earlier four-trait model. Read those red-knot intervals only when the receipt confirms the 464-period, 1,779-response pattern and the restored 77-cell BMR mask. They are not intervals for the six-trait intercept-only model. Correlation, B-minus-W, repeatability, and communality rows carry their own stability flag. A 95% interval has a lower and an upper limit; read any `stable = FALSE` row cautiously rather than treating it as decisive.
 
@@ -155,7 +161,7 @@ If simulation warns that a random-effect tier was not redrawn, its interval can 
 2. **Uncertainty calculation:** does the primary `glmmTMB` bootstrap agree broadly with an appropriate `gllvmTMB` interval for the same derived target? Compare bounds and failure records, not a loading interval with a correlation interval.
 3. **Scientific conclusion:** does the biological statement survive uncertainty and model-checking limits? Software agreement does not establish causation, distributional adequacy, or coverage across designs.
 
-For these examples, `glmmTMB` supplies the primary published bootstrap. `gllvmTMB` is the matched implementation and teaching route. Its interval tools expose target-specific choices; they do not turn cross-software agreement into external validation.
+For charr and dogs, the selected `glmmTMB` refits supply the published intervals. In the six-trait red-knot lesson, the selected `gllvmTMB` fit supplies the estimates and the bootstrap. Agreement between packages checks the implementation. The interval belongs to its own model and refit rule.
 
 ## Report it so a reader can assess it
 

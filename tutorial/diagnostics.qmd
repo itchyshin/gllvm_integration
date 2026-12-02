@@ -58,7 +58,7 @@ Read this table as a design check. These saved red-knot diagnostics describe the
 
 ## The acceptance gate used here
 
-For this tutorial, a fit is accepted for point-summary comparison only when the optimizer converges, the Hessian is positive definite, and the maximum raw gradient is no larger than 0.01. This is a transparent teaching gate, not a general guarantee of valid inference. Read the current exported record rather than copying diagnostic values into prose:
+For the point-fit comparison below, a fit is accepted only when the optimizer converges, the Hessian is positive definite, and the maximum raw gradient is no larger than 0.01. This is a transparent teaching gate, not a general guarantee of valid inference. Read the current exported record rather than copying diagnostic values into prose:
 
 ```{r}
 #| echo: true
@@ -143,7 +143,7 @@ render_scroll_table(
 
 ## The completed conditional bootstrap campaign
 
-The red-knot intervals below belong only to the earlier four-trait adjusted model. The current six-trait intercept-only extension reports point estimates and no intervals. For the archived bootstrap, read only a campaign receipt that identifies the 464 retained periods, 1,779 observed values, and restored 77-cell BMR mask. The record must list attempted, accepted, retried, and failed refits, plus the target-specific stability check.
+The red-knot intervals below belong only to the earlier four-trait adjusted model. The [current six-trait intercept-only extension](red-knots.html#red-knot-uncertainty) has its own bootstrap and fit checks. For the archived bootstrap, read only a campaign receipt that identifies the 464 retained periods, 1,779 observed values, and restored 77-cell BMR mask. The record must list attempted, accepted, retried, and failed refits, plus the target-specific stability check.
 
 The archived available-response red-knot campaign generated 3,300 distinct data sets and retained one Hessian-qualified refit from 2,196 of them. It provides model-conditional 95% percentile intervals for the earlier model's correlations, paired B-minus-W contrasts, repeatability, and communalities. A 95% interval has two limits: a lower and an upper bound. The stated endpoint diagnostic was met for every reported correlation, contrast, repeatability, and covariance entry. The upper limit for within-individual body-mass communality remained sensitive to the added draws; its interval is retained for transparency in the [interval ledger](downloads/bootstrap/available-response/interval_summary.csv), but should not be used for inference. These intervals are not results for the six-trait intercept-only extension, nor are they significance markers or calibrated claims across alternative models, designs, or missingness processes.
 
@@ -157,9 +157,9 @@ The plotting code is public, but the row-level residual table and point-based re
 
 These checks also do not establish temporal independence. Within-dog serial correlation, for example, needs a separate analysis of lagged deviations or an explicit temporal covariance model. A reassuring quantile plot cannot answer that question.
 
-## Screen time patterns without calling them a test
+## Screen time patterns in the earlier four-score dog fit {#screen-time-patterns-without-calling-them-a-test}
 
-The dog illustration supplies a compact time screen from the accepted point fit. For each score and study year, it subtracts the fitted trait-specific linear mean and the fitted between-dog effect. It leaves the within-dog component in place, then displays the annual mean and one observed residual standard deviation. The bars are **not confidence intervals**. They show the spread of the model-dependent residuals among the 100 dogs assessed in each year. The panels use different y-scales, so compare patterns within a score rather than their plotted vertical spans across scores.
+The earlier four-score dog illustration supplies a compact time screen from the accepted point fit. For each score and study year, it subtracts the fitted trait-specific linear mean and the fitted between-dog effect. It leaves the within-dog component in place, then displays the annual mean and one observed residual standard deviation. The bars are **not confidence intervals**. They show the spread of the model-dependent residuals among the 100 dogs assessed in each year. The panels use different y-scales, so compare patterns within a score rather than their plotted vertical spans across scores.
 
 The screen is useful because a mean that consistently bends away from zero suggests that a trait-specific linear trajectory may be too simple. It is not a temporal-independence test: the fit and the screen use the same records, the plotted residuals remain dependent, and the between-dog effect has been estimated from the data. In this example, the retained trait-specific quadratic-time sensitivity was numerically healthy but changed the fitted covariance target. Its largest absolute correlation changes were 0.010 at B and 0.045 at W, with a largest repeatability change of 0.034. Those are descriptive differences between two conditional models, not evidence that either model is universally correct.
 
