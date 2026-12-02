@@ -2,7 +2,9 @@
 
 A practical guide to separating associations between individuals from associations within individuals using generalised linear latent variable models.
 
-The companion tutorial is a Quarto website in `tutorial/`. Its core examples use repeated red-knot and dog observations, with matched `glmmTMB` and `gllvmTMB` workflows. Additional lessons cover ordination with known teaching data and single-realisation simulated random slopes.
+[Read the tutorial](https://itchyshin.github.io/gllvm_integration/) or [download the reproducibility ZIP](https://itchyshin.github.io/gllvm_integration/downloads/reproduction.zip). The main examples follow nine Arctic charr behaviours and ten dog behaviour scores through matched `glmmTMB` and `gllvmTMB` workflows. The six-trait red-knot example and simulated random slopes are extensions.
+
+The three teaching datasets are included in `tutorial/data/`. The dog extract uses randomized IDs. See [data sources and acknowledgements](tutorial/data/README.md).
 
 Use R with `glmmTMB`, `gllvmTMB`, `readxl`, `ggplot2`, `jsonlite` and `MASS` installed. The recorded reference environment is R 4.6.0, glmmTMB 1.1.14 and gllvmTMB 0.7.1. This is a version record, not a locked software environment: `pak::pak("itchyshin/gllvmTMB")` installs the repository's current development build and does not recreate the recorded 0.7.1 source state. Newer builds may differ. Installation guidance (run in R):
 
@@ -14,28 +16,17 @@ pak::pak("itchyshin/gllvmTMB")
 
 The development package may need the R compilation tools for your operating system. Install Quarto separately to render the website; its R-backed table chunks use knitr and rmarkdown. These rendering tools are not needed for the model fits. The website's Start page explains the learning routes and environment checks.
 
-From the repository root:
+Unzip the download, then run these commands from the folder containing `tutorial/` and `analysis/`:
 
 ```sh
-# After obtaining authorised empirical inputs at the documented paths, reproduce the analyses and saved outputs.
-Rscript analysis/run_all.R
-
-# Reproduce the optional single-realisation reaction-norm lesson.
-Rscript analysis/extensions/random-slopes.R --mode=all
-
-# Recreate every additional teaching and diagnostic figure with ggplot2.
-Rscript tutorial/figures/make-input-previews.R
-Rscript tutorial/figures/make-red-knot-variance-shares.R
-Rscript tutorial/make-marginal-diagnostics.R
-Rscript tools/render_teaching_diagram.R
-Rscript tutorial/downloads/make-ordination-teaching.R
-
-# Refresh downloadable artifacts, then build and preview the website.
-python3 tools/build_companion_bundle.py
-quarto render tutorial
-quarto preview tutorial
+Rscript --vanilla tutorial/data/prepare-charr.R
+Rscript --vanilla tutorial/data/prepare-dogs.R
+Rscript --vanilla tutorial/downloads/bootstrap/main-examples/summarise-draws.R charr
+Rscript --vanilla tutorial/downloads/bootstrap/main-examples/summarise-draws.R dogs
 ```
 
-Read `analysis/SPEC.md` for data definitions, estimation settings and interpretation limits. `analysis/results/acceptance.csv` and `engine_comparison.csv` record the selected fits and their cross-package agreement. The tutorials provide the code, output, diagnostics and interpretation together; rendering the website does not refit models. The tracked public source tree, tutorial, and reproducibility bundle withhold raw empirical inputs because their access, reuse, and provenance boundaries differ by source; see `tutorial/downloads/DATA-AVAILABILITY.md` before attempting an empirical rerun.
+These commands prepare the two main datasets and recalculate the reported intervals from retained bootstrap draws. For fresh point fits and figure scripts, follow the [Data and code page](https://itchyshin.github.io/gllvm_integration/downloads.html).
+
+The older `analysis/run_all.R` pipeline uses separate source files that are outside the tutorial download. Use the commands above for the tutorial examples.
 
 Manuscript sources and PDFs are maintained locally and excluded from Git.

@@ -5,6 +5,7 @@ on:
     branches:
       - main
     paths:
+      - "README.md"
       - "analysis/**"
       - "tutorial/**"
       - "tools/build_companion_bundle.py"
