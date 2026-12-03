@@ -7,7 +7,7 @@ subtitle: "Following ten owner-reported behaviours across nine annual records"
 **Our question.** Dogs that are usually more fearful of other dogs may also be more sensitive to touch. But in years when one dog is more fearful than expected for that dog and year, is its touch-sensitivity score also higher? We can ask both questions because each dog was assessed repeatedly.
 :::
 
-When you run a terminal command in this lesson, start from the repository root, the folder containing `tutorial/` and `analysis/`. In RStudio, open the downloaded repository as an RStudio Project first.
+When you run a terminal command in this lesson, start from the repository root, the folder containing `tutorial/` and `analysis/`. If you downloaded the ZIP, extract it first. The [reproduction instructions](report-reproduce.html#run-the-main-examples-from-the-download) show the setup commands.
 
 Start with [Framework](framework.html) for the model and [Uncertainty](uncertainty.html) for intervals. A paired refit means both packages fit the same simulated dataset.
 

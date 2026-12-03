@@ -7,8 +7,6 @@ subtitle: "The same behaviours can be associated differently among fish and acro
 **The question.** A fish that usually travels farther than other fish may also leave shelter sooner. But on a particular trial, does a fish that travels farther than usual also leave sooner than usual? These are separate questions about between-fish and within-fish associations.
 :::
 
-Start with [Framework](framework.html) for the model and [Uncertainty](uncertainty.html) for intervals. A paired refit means that both packages fit the same simulated dataset.
-
 Start with [Framework](framework.html) for the model and [Uncertainty](uncertainty.html) for intervals. A paired refit means both packages fit the same simulated dataset.
 
 ## Look at two trials from one fish
@@ -205,7 +203,7 @@ The figure places communality before repeatability because this paper focuses on
 
 We fit trait-specific means and two shared axes for between-fish variation and two for within-fish variation. The [Framework lesson](framework.html) introduces shared axes with a small calculation. We leave treatment, morph and tank effects out of this teaching model so the two kinds of association are easy to see. Differences associated with those factors can therefore contribute to between-fish variation, while within-fish variation includes changes between trials.
 
-We use two shared axes at each level for the two-dimensional ordinations in this example. See [Choosing latent rank](complexity.html) for how to compare qualified fits on the same observations.
+Two axes let us show each ordination in a single panel. See [Choosing latent rank](complexity.html) for how to compare qualified fits on the same observations.
 
 The packages express the shared-plus-unique covariance differently. The complete script below fits the two-axis model with `glmmTMB` or `gllvmTMB`, checks numerical diagnostics and saves the fit locally. Run it from the repository root after preparing the data:
 

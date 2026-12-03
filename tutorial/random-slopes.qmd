@@ -10,8 +10,7 @@ execute:
 
 **Optional extension.** This chapter follows the empirical workflows, diagnostics and reporting guidance.
 
-This advanced extension uses two simulated Gaussian examples so that every
-input, fit, and plotted result is inspectable. Temperature varies within each
+This extension uses three simulated Gaussian datasets to examine two questions. Temperature varies within each
 animal and therefore defines a continuous reaction norm. Sex is fixed within
 an animal and instead defines female and male covariance targets. These are
 teaching examples, not empirical results or simulation studies supporting a

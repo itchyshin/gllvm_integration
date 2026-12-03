@@ -18,7 +18,7 @@ Reproducibility begins with an auditable statement of what was analysed. A rende
 | Covariance design | Grouping identifiers, ranks, residual and unique-variance convention. |
 | Fitting and selection | Package versions, ML/REML, candidate grid, health rules, and selection rule. |
 | Uncertainty | Target, method, interval level, and any unavailable interval evidence. |
-| Bootstrap ledger, if used | Resampling unit, seeds, attempted and accepted refits, failed-refit reasons, and the rule used to exclude no fit. |
+| Bootstrap ledger, if used | Resampling unit, seeds, attempted and accepted refits, failed-refit reasons, and the criteria used to include or exclude refits. |
 | Limits | Distributional assumptions, data-suitability boundaries, and conclusions not supported. |
 
 ## Archived worked example: four repeated dog scores
@@ -86,7 +86,7 @@ The last two commands report the retained draw counts and write interval tables 
 The earlier `analysis/run_all.R` workflow needs source files outside the tutorial download. Use [the archived outputs](downloads.html) to inspect that analysis. For the six-trait red-knot model, follow the [red-knot extension](red-knots.html).
 
 
-A fresh fit can give slightly different estimates. After running the checked `glmmTMB` charr and dog fit commands, compare their focal point estimates with the archived figure tables:
+A fresh fit can give slightly different estimates. After running the [fresh charr and dog fit commands](downloads.html#run-the-two-main-examples) and checking the `glmmTMB` fits, compare their focal point estimates with the archived figure tables:
 
 ```sh
 Rscript --vanilla tutorial/downloads/compare-fresh-points.R

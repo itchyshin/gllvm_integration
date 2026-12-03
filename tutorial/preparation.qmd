@@ -3,20 +3,8 @@ title: "Prepare data: set the comparison plan before fitting"
 ---
 
 ::: {.hero}
-**Question.** What has to be identical when two models are compared, and what changes when we ask about another covariance rank?
+**Question.** Which records belong to the same individual and occasion, and which trait measurements are available to fit the model?
 :::
-
-Preparation is part of inference. A model comparison is interpretable only if its candidates represent alternatives for the same biological question on the same analysis dataset.
-
-## The comparison plan
-
-| Hold fixed | Why it matters |
-|---|---|
-| Analysis rows and trait order | A score change cannot then be caused by a different dataset. |
-| Individual, observation, and cluster identifiers | The covariance levels retain the same meaning. |
-| Fixed-effect design and contrasts | A rank change does not silently change the mean model. |
-| Likelihood criterion | Use ML for comparing fixed effects or covariance ranks; reserve REML for a final Gaussian estimate only when the fixed design is fixed. |
-| Residual convention | State whether residual variance is trait-specific, shared, modelled separately, or absorbed by an observation-level component. |
 
 ## Data checks that precede a formula
 
@@ -28,9 +16,9 @@ Preparation is part of inference. A model comparison is interpretable only if it
 
 ## Start from documented inputs
 
-Run the following commands **from the repository root**, the directory containing `analysis/` and `tutorial/`. The source workbook and CSV files are included under `tutorial/data/`, so a fresh clone needs no separate data download. See the [data notes](data/README.md) for sources, acknowledgments, and checksums.
+From the extracted [reproduction ZIP](downloads/reproduction.zip) or a clone, open a terminal in the folder containing `analysis/` and `tutorial/`. The inputs are in `tutorial/data/`. See the [data notes](data/README.md) for sources, acknowledgments, and checksums.
 
-To prepare the three teaching inputs, run the included scripts from the repository root:
+Prepare the two main examples first. Run the third command for the red-knot extension.
 
 ```sh
 Rscript tutorial/data/prepare-charr.R
@@ -71,7 +59,17 @@ evidence that every trait was observed simultaneously. Its W covariance
 summarizes joint deviations for the records treated as one period, not a
 universal moment-to-moment state.
 
-The red-knot data have 77 missing BMR measurements, predominantly in year 0. The **available-response analysis** keeps all periods and uses each observed trait value. A period with missing BMR still contributes its other observed measurements. This is not imputation and does not model why BMR is missing. Its interpretation relies on missingness being ignorable after the recorded design and repeated-measures structure are considered; the data audit cannot prove that assumption.
+The red-knot data have 77 missing BMR measurements, predominantly in year 0. The **available-response analysis** keeps all periods and uses each observed trait value. A period with missing BMR still contributes its other observed measurements. This is not imputation and does not model why BMR is missing. The six-trait model uses trait-specific intercepts without adjusting for year or diet. Interpret the results with the concentration of missing measurements in year 0 in mind.
+
+## The comparison plan
+
+| Hold fixed | Why it matters |
+|---|---|
+| Analysis rows and trait order | A score change cannot then be caused by a different dataset. |
+| Individual, observation, and cluster identifiers | The covariance levels retain the same meaning. |
+| Fixed-effect design and contrasts | A rank change does not silently change the mean model. |
+| Likelihood criterion | Use ML for comparing fixed effects or covariance ranks; reserve REML for a final Gaussian estimate only when the fixed design is fixed. |
+| Residual convention | State whether residual variance is trait-specific, shared, modelled separately, or absorbed by an observation-level component. |
 
 ## Prepare the records you will analyse
 
@@ -118,16 +116,6 @@ when total distance is zero. It leaves other observed traits from those trials
 in the data. It sets two negative border-duration records to missing, as
 documented in the source audit. It never turns missing responses into zeros.
 
-Run each preparation script from the repository root. This creates local,
-fit-ready R objects under `analysis/cache/tutorial-data/` and aggregate audits
-under `tutorial/downloads/`.
-
-```sh
-Rscript tutorial/data/prepare-charr.R
-Rscript tutorial/data/prepare-dogs.R
-Rscript tutorial/data/prepare-red-knots.R
-```
-
 The dog file retains all 14 supplied scores. The main lesson selects ten
 scores with fewer than half of their responses exactly zero. This keeps the
 teaching example readable; it does not imply that the four omitted scores lack
@@ -158,7 +146,7 @@ For a trait-level `glmmTMB` analysis, aim for one row per individual × occasion
 ::: {.callout-tip}
 ## Apply these checks to your own data
 
-If you want to try these checks on your own data now, go to [Use your data](use-your-data.html). The main route continues with the [Arctic charr example](charr.html).
+If you want to try these checks on your own data now, go to [Use your data](use-your-data.html).
 :::
 
 ::: {.code-guidance}
@@ -166,5 +154,5 @@ The [downloads page](downloads.html) contains the preparation scripts used for t
 :::
 
 ::: {.nav-footer}
-Next: [Arctic charr: compare distance and exit time between and within fish.](charr.html)
+Next: [Arctic charr](charr.html) or [dogs](dogs-main-ten.html).
 :::

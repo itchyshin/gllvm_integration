@@ -22,7 +22,7 @@ Numerical health asks whether the selected optimization is internally stable. Mo
 
 ## Audit the data before fitting
 
-The exported audit is the first object to read. It records the periods and trait values used by the tutorial's selected fits; it is not a missing-data model. Run the chunks below in order. From the repository root they read `analysis/results/`; during the website render they read its synchronised `downloads/` copies. They read tables and calculate summaries without fitting a model.
+The exported audit is the first object to read. It records the observations used in the earlier four-trait red-knot and four-score dog fits. For the current examples, see the fit checks in [Arctic charr](charr.html#fit-the-same-question-in-both-packages) and [Dogs](dogs-main-ten.html#fit-the-same-model-in-both-packages). Run the chunks below in order. From the repository root they read `analysis/results/`; during the website render they read its synchronised `downloads/` copies. They read tables and calculate summaries without fitting a model.
 
 ```{r}
 #| echo: true

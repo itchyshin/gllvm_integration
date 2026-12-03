@@ -8,7 +8,9 @@ title: "Ordination: seeing the fitted shared structure"
 
 An ordination is a view of the *shared* part of a fitted covariance model. A trait-loading ordination shows which measured traits align with the fitted shared axes. A score ordination can also show where individuals or occasions lie along those axes, but those score locations are model-based estimates, not new measurements. Neither view replaces the B and W covariance matrices, their correlations, or their uncertainty. Read those first; use an ordination to inspect the fitted low-rank structure.
 
-## Start with the model, not the picture
+See the fitted ordinations for [Arctic charr](charr.html#read-the-six-panel-result) and [dogs](dogs-main-ten.html#ordination-how-do-all-ten-behaviours-vary-together). The worked calculation below uses simulated data so we can see how the axes relate to known loadings.
+
+## Start with the covariance model
 
 For the Gaussian starting point used in these lessons,
 
@@ -76,7 +78,7 @@ The plotted sign can reverse with no change to the fitted covariance. In rank tw
 
 ## Why a separate two-axis teaching example
 
-The four-trait empirical examples are rank one. A rank-two model with free unique variances would have
+The archived four-trait teaching examples use one shared axis at each level. A rank-two model with free unique variances would have
 
 $$
 T(d+1)-d(d-1)/2=4(2+1)-2(2-1)/2=11

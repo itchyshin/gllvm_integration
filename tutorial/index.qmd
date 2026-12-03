@@ -4,16 +4,8 @@ subtitle: "A route from a biological question to interpreting multivariate behav
 ---
 
 ::: {.hero}
-**The biological question.** Do Arctic charr that usually swim farther leave shelter sooner? When one fish swims farther than usual on a trial, does it also leave sooner than usual? We ask the same two questions about repeated dog behaviour scores. The first compares individuals; the second compares occasions within the same individual.
+When two behaviours vary together, do individuals that score higher on one also tend to score higher on the other? And when one individual scores higher than usual on one behaviour, does it also score higher than usual on the other? Explore both questions with [Arctic charr](charr.html) and [dogs](dogs-main-ten.html).
 :::
-
-**How to use this tutorial.** Start with a biological question, follow the data into a model, and use the figure and R code to understand the result.
-
-The main route follows Arctic charr and dogs from the raw data to the model, correlations, ordination, communalities and repeatability. We fit each example in `glmmTMB` [@brooks2017glmmtmb; @mcgillycuddy2025parsimoniously] and `gllvmTMB` [@gllvmtmb2026], using the same analysis data and mean structure. Agreement checks the implementation; it does not provide independent biological evidence. Red knots, the earlier four-score dog example, fourteen dog scores, rank comparisons, diagnostics, bootstrap details and simulated random slopes are extensions. The complete data and code index is [Data and code](downloads.html).
-
-## The data are here
-
-The repository includes the original Arctic charr workbook, compiled red-knot data and a modified dog dataset with randomized IDs. The data notes give citations, checksums and the required dog acknowledgment. The main charr preparation retains 21,278 observed values across nine traits; the main dog preparation retains 9,000 values across ten scores. The six-trait red-knot extension keeps all 2,101 observed responses, including records with missing traits. [Prepare data](preparation.html) shows how each input is checked and transformed. No example requires readers to fetch its analysis data from another repository.
 
 ## Where to start
 
@@ -22,6 +14,10 @@ The repository includes the original Arctic charr workbook, compiled red-knot da
 3. **Run the code.** Get the [data, scripts and figure code](downloads.html), then follow the [reproduction instructions](report-reproduce.html). To analyse your own measurements, start with the [own-data lesson](use-your-data.html).
 
 For a different dataset or model, try [red knots](red-knots.html), [alternative dog models](dogs-fourteen.html), or [simulated random slopes](random-slopes.html).
+
+## Data and models
+
+The download includes the original charr workbook, compiled red-knot data and dog records with randomized IDs. The [data notes](data/README.md) give sources, acknowledgments and checksums. In the main lessons, both `glmmTMB` [@brooks2017glmmtmb; @mcgillycuddy2025parsimoniously] and `gllvmTMB` [@gllvmtmb2026] use the same observations and mean model.
 
 ## Before you start
 
@@ -57,33 +53,11 @@ Installing today resolves the current development build, not a retained 0.7.1 so
 
 [Download the reproduction ZIP](downloads/reproduction.zip) or [clone the repository](https://github.com/itchyshin/gllvm_integration), set the R working directory to its root, and run the included preparation scripts. The empirical inputs are already in `tutorial/data/`; no separate data download is required. The [reproduction page](report-reproduce.html) lists the commands for the worked analyses and figures. The full parametric bootstrap is computationally intensive and is run separately from the short teaching path.
 
-## From questions to interpretation
-
-We begin by asking what an association would mean biologically. We then explain how a model separates stable differences among animals from changes within an animal. Finally, we show how to prepare the observations, fit the model, check it and interpret its results. Each lesson gives the code alongside the explanation, so you can see how an analytical choice changes the question being answered.
-
 ::: {.callout-important}
 ## Evidence boundary
 
 Empirical numerical results and figures come from saved analysis outputs. To render the saved-result site without running its code chunks, use `quarto render tutorial --no-execute`. A plain `quarto render tutorial` runs enabled chunks, including diagnostic summaries. It does not rerun the empirical model fits; those require the analysis scripts listed in [Report and reproduce](report-reproduce.html). Examples marked **Guidance only, not run in this render** show a workflow without claiming that this site produced its result.
 :::
-
-## Lessons
-
-The main route uses the nine-trait charr and ten-score dog examples. The extensions add six red-knot traits, all fourteen dog scores, rank comparisons, uncertainty, ordination, and simulated random slopes. The simulation illustrates one fitted realisation; it is not evidence of general recovery performance.
-
-1. **Start**, this page: choose a learning path and state the question.
-2. [**Framework**](framework.html): translate repeated traits into covariance components.
-3. [**Prepare data**](preparation.html): set the analysis dataset and comparison plan.
-4. [**Arctic charr**](charr.html): the nine-trait example with movement-related missing values.
-5. [**Dogs**](dogs-main-ten.html): the ten-score example with trait-specific linear year effects.
-6. [**Diagnostics**](diagnostics.html): decide what a fit can support.
-7. [**Uncertainty**](uncertainty.html): choose, calculate, compare, and report a target-specific interval.
-8. [**Model complexity**](complexity.html): choose ranks without confusing fit with insight.
-9. [**Ordination**](ordination.html): see the fitted shared structure without mistaking an axis for the whole covariance model.
-10. [**Report and reproduce**](report-reproduce.html): preserve a result someone else can audit.
-11. [**Use your data**](use-your-data.html): audit a long-format CSV, make a first fit, and retain an interval.
-12. [**Fourteen dog scores**](dogs-fourteen.html): compare between-dog and within-dog ranks for the full recorded behavioural suite, and inspect the observation-model limits.
-13. [**Optional extension: simulated random slopes**](random-slopes.html): continuous reaction norms and group-specific covariance.
 
 ::: {.nav-footer}
 Next: [Framework: what exactly covaries?](framework.html)

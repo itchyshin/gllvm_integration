@@ -8,7 +8,7 @@ title: "Uncertainty: choose a target, then choose an interval"
 For a chosen trait pair, is the uncertainty about the **between-individual correlation**, the **within-individual correlation**, their **difference**, a **repeatability**, or a **loading**? They are different targets. An interval for one is not an interval for another.
 :::
 
-This lesson explains the uncertainty tools used for the dog example and documents an earlier red-knot bootstrap. The [six-trait red-knot lesson](red-knots.html#red-knot-uncertainty) has its own bootstrap. The earlier four-trait intervals describe a different fitted model. This page is for readers with a fitted model who want to decide what to report. Start with [Diagnostics](diagnostics.html) if the fit has not passed its numerical and data-suitability checks. Readers preparing a new dataset should first follow [Use your data](use-your-data.html), which supplies an executable audit, first fit, and package-supported bootstrap route.
+Start here to choose an interval and to understand how the [charr](charr.html) and [dog](dogs-main-ten.html) examples replay their saved bootstrap results. The [six-trait red-knot lesson](red-knots.html#red-knot-uncertainty) has its own bootstrap. The earlier four-trait intervals describe a different fitted model. This page is for readers with a fitted model who want to decide what to report. Start with [Diagnostics](diagnostics.html) if the fit has not passed its numerical and data-suitability checks. Readers preparing a new dataset should first follow [Use your data](use-your-data.html), which supplies an executable audit, first fit, and package-supported bootstrap route.
 
 ## Start with the quantity you want to estimate
 
