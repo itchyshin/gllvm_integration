@@ -64,24 +64,10 @@ for (i in seq_len(nrow(correlations))) {
   )
 }
 
-# Match the manuscript’s compact labels while retaining extra precision for
-# estimates close to zero. Asterisks use the unrounded interval endpoints.
+# Use a common precision in the figure. Sign markers use unrounded endpoints.
 format_cell <- function(x) {
-  if (x == 0) return("0")
-  value <- if (abs(x) < 0.0005) {
-    sprintf("%.2g", x)
-  } else if (abs(x) < 0.005) {
-    sprintf("%.3f", x)
-  } else {
-    sprintf("%.2f", x)
-  }
-  if (startsWith(value, "-0.")) {
-    paste0("-.", substring(value, 4L))
-  } else if (startsWith(value, "0.")) {
-    paste0(".", substring(value, 3L))
-  } else {
-    value
-  }
+  rounded <- round(x, 3)
+  sub("^(-?)0[.]", "\\1.", sprintf("%.3f", ifelse(rounded == 0, 0, rounded)))
 }
 
 # Expand each unordered pair into two matrix cells: estimates above the

@@ -3,10 +3,14 @@ title: "Framework: what exactly covaries?"
 ---
 
 ::: {.hero}
-**Question.** When two traits are measured within the same recorded period, do their deviations reflect stable differences among individuals, shared short-term variation, or both?
+**Question.** When two traits are measured on the same occasion, do their deviations reflect stable differences among individuals, shared short-term variation, or both?
 :::
 
 ## Intuition before algebra
+
+A behavioural syndrome is a pattern of associations among individuals across behaviours. If consistently exploratory animals are also more aggressive, the two behaviours may matter together for how animals find resources or interact with rivals. Within an animal, exploration and aggression might instead change together as conditions change, such as when a rival appears. These patterns can guide questions about trade-offs and selection. The correlations alone cannot tell us what causes the association, whether it improves fitness, or whether the behaviours share a genetic basis.
+
+We call each repeated measurement period an **occasion**. An occasion is a trial for the charr and a study year for the dogs.
 
 The two correlations answer different questions and can have opposite signs. A positive between-individual correlation says individuals that are persistently high on one trait tend also to be persistently high on another. A positive within-individual correlation says that, on occasions when an individual is high relative to its own expectation on one trait, it tends to be high on the other. One does not imply the other.
 
@@ -43,7 +47,7 @@ First ask whether the question concerns persistent differences among individuals
 library(ggplot2)
 offset_x <- c(-0.6, -0.3, 0, 0.3, 0.6)
 offset_y <- c(0.3, 0.6, -0.2, 0.1, -0.8)
-centres <- data.frame(individual = factor(LETTERS[1:5]),
+centres <- data.frame(individual = factor(paste0("ID ", 1:5)),
                       x_mean = 1:5,
                       y_mean = c(1.3, 1.7, 3.0, 3.5, 4.4))
 observations <- centres[rep(seq_len(nrow(centres)), each = 5), ]
@@ -114,8 +118,7 @@ do not name an additional predictor or response.
 
 $\mathcal{MVN}(\mathbf{0},\boldsymbol{\Sigma})$ means a multivariate normal
 distribution centred at zero with covariance matrix
-$\boldsymbol{\Sigma}$. With that translation key, the manuscript's Gaussian
-starting point is
+$\boldsymbol{\Sigma}$. With that notation, we can write the Gaussian model as
 
 On a narrow screen, press Tab until the equation has a visible outline, then
 use the arrow keys to scroll across it.
@@ -134,9 +137,9 @@ $$ {#eq-two-level}
 The fixed part, $\mu_t+\sum_{p=1}^{P}\beta_{tp}x_{ijp}$, handles designed or
 measured predictors. The between-individual matrix
 $\boldsymbol{\Sigma}_B$ says how stable individual deviations co-vary. The
-within-period matrix $\boldsymbol{\Sigma}_W$ says how deviations around an
-individual's expected value co-vary within the recorded period. Here
-$e_{ijt}$ is the complete within-period deviation, including short-term state
+within-individual matrix $\boldsymbol{\Sigma}_W$ says how deviations around an
+individual's expected value co-vary on the same occasion. Here
+$e_{ijt}$ is the complete within-individual deviation, including short-term state
 and measurement variation; there is no additional residual covariance term in
 this specification. The symbols $s_{B,it}$ and $s_{W,ijt}$ are reserved below
 for the trait-specific parts of the reduced-rank decomposition. The
@@ -181,7 +184,7 @@ off-diagonal entries are zero, so each unique part adds variance to a trait
 without adding covariance between traits. A loading tells us how strongly a
 trait varies along an axis; it is not a correlation by itself. The superscript
 $\mathsf{T}$ means transpose: swap the rows and columns before multiplying.
-The manuscript writes the two decompositions as
+We write the two decompositions as
 
 $$
 \boldsymbol{\Sigma}_B = \boldsymbol{\Lambda}_B\boldsymbol{\Lambda}_B^\mathsf{T} + \boldsymbol{\Psi}_B,
@@ -410,6 +413,7 @@ document.addEventListener("DOMContentLoaded", () => {
       else target.removeAttribute("tabindex");
     }
   });
+  let equationNumber = 0;
   function updateMath() {
     for (const math of main.querySelectorAll("mjx-container")) {
       if (math.getAttribute("display") !== "true") {
@@ -421,7 +425,8 @@ document.addEventListener("DOMContentLoaded", () => {
         region = document.createElement("div");
         region.className = "equation-scroll";
         region.setAttribute("role", "region");
-        region.setAttribute("aria-label", "Display equation");
+        region.setAttribute("aria-label", "Equation " + (++equationNumber) + " under " +
+          (math.closest("section")?.querySelector("h2, h3, h4")?.textContent.trim() || "Framework"));
         math.before(region);
         region.append(math);
       }
@@ -435,9 +440,11 @@ document.addEventListener("DOMContentLoaded", () => {
       };
       window.addEventListener("resize", syncTabStop);
       region.addEventListener("keydown", event => {
-        if (event.target !== region || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+        if (event.target !== region || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
         event.preventDefault();
-        region.scrollLeft += event.key === "ArrowRight" ? 80 : -80;
+        if (event.key === "Home") region.scrollLeft = 0;
+        else if (event.key === "End") region.scrollLeft = region.scrollWidth;
+        else region.scrollLeft += event.key === "ArrowRight" ? 80 : -80;
       });
       syncTabStop();
     }

@@ -7,7 +7,7 @@ subtitle: "The same behaviours can be associated differently among fish and acro
 **The question.** A fish that usually travels farther than other fish may also leave shelter sooner. But on a particular trial, does a fish that travels farther than usual also leave sooner than usual? These are separate questions about between-fish and within-fish associations.
 :::
 
-Start with [Framework](framework.html) for the model and [Uncertainty](uncertainty.html) for intervals. A paired refit means both packages fit the same simulated dataset.
+Start with [Framework](framework.html) for the model. See [the bootstrap records](uncertainty.html#compare-the-bootstrap-records) for how the intervals were calculated.
 
 ## Look at two trials from one fish
 
@@ -71,6 +71,8 @@ Rscript --vanilla tutorial/data/prepare-charr.R
 
 ## Compare distance and exit time at two levels
 
+For the bootstrap, the packages refitted the same simulated dataset and were screened as a pair. To calculate the contrast, subtract the within-level estimate from the between-level estimate from the same retained refit.
+
 Distance and exit time give us a concrete way to compare the two levels. A negative between-fish correlation means that fish that travel farther tend to leave shelter sooner. A negative within-fish correlation means that, on trials when a fish travels farther than expected for itself, it also tends to leave sooner than expected for itself.
 
 **Predict.** If the between-fish correlation is more negative than the within-fish correlation, will the difference, between minus within, be positive or negative?
@@ -103,7 +105,7 @@ knitr::kable(
 )
 ```
 
-The difference is negative. The fitted correlations were −0.739 between fish and −0.506 within fish. Their direct difference was −0.233, with a paired parametric-bootstrap interval from −0.342 to −0.140. Thus, both associations were negative in this model, and the between-fish association was more negative. The interval for the difference comes from subtracting the two correlations in each retained refit; it is not inferred from overlap between the two separate intervals.
+The difference is negative. The fitted correlations were −0.739 between fish and −0.506 within fish. Their direct difference was −0.233, with a paired parametric-bootstrap interval from −0.342 to −0.140. Thus, both associations were negative in this model, and the between-fish association was more negative. For each retained simulated dataset, subtract the two estimates from its selected glmmTMB fit. Both packages fitted that dataset and helped determine whether it was retained.
 
 The repository includes the derived target values from the 1,066 retained refits. Each row represents one estimate from one refit; draw numbers were shuffled and reassigned. The file contains no fish records or fitted model objects. I first keep the saved draws for distance and exit time and check how many paired refits they contain. Then I calculate the 95% interval from those values:
 
@@ -165,7 +167,7 @@ The plotted estimates and percentile limits come from the selected `glmmTMB` fit
 <details>
 <summary>How were the charr bootstrap refits selected?</summary>
 
-Both packages had to pass the recorded convergence, gradient, likelihood and covariance checks, no competitive unqualified fit could remain, and every target quantity had to be extracted. Positive-definite Hessians were recorded separately but were not required for retention. Of the 1,066 retained pairs, 950 had positive-definite Hessians in both packages. Percentile limits were calculated from the selected `glmmTMB` covariance matrices in each retained refit. The repository provides anonymised, derived target draws so readers can recalculate the displayed percentiles. It does not include the original replicate IDs, fitted objects, individual simulated responses, or campaign runner needed to rerun or audit the full bootstrap campaign.
+Both packages had to pass the recorded convergence, gradient, likelihood and covariance checks, no competitive unqualified fit could remain, and every target quantity had to be extracted. Positive-definite Hessians were recorded separately but were not required for retention. The intervals describe the draws that passed this screen. If failed refits tended to give different estimates, retaining only passing refits could shift the endpoints. The coverage of these screened intervals has not been established. Of the 1,066 retained pairs, 950 had positive-definite Hessians in both packages. Percentile limits were calculated from the selected `glmmTMB` covariance matrices in each retained refit. The repository provides anonymised, derived target draws so readers can recalculate the displayed percentiles. It does not include the original replicate IDs, fitted objects, individual simulated responses, or campaign runner needed to rerun or audit the full bootstrap campaign.
 
 </details>
 
@@ -173,7 +175,7 @@ In panel E, circles and triangles mark point estimates, and capped horizontal li
 
 ### Communality: how much variation follows the shared pattern?
 
-Communality divides the variance represented by the shared axes by the total variance at that level. For distance, the estimated communalities were 0.951 between fish and 0.980 within fish. For exit time, they were 0.612 and 0.360, respectively. Distance variation was therefore closely represented by the shared pattern at both levels, while a smaller fraction of exit-time variation was represented by that pattern. Panel E includes intervals for all nine traits at both levels. Some bars are short because their limits are close together. Between fish, border duration, centre visits and centre duration round to 1.00 because their fitted trait-specific variances are near zero. Use the linked intervals to see how precisely each shared fraction is estimated.
+Communality divides the variance represented by the shared axes by the total variance at that level. For distance, the estimated communalities were 0.951 between fish and 0.980 within fish. For exit time, they were 0.612 and 0.360, respectively. Distance variation was therefore closely represented by the shared pattern at both levels, while a smaller fraction of exit-time variation was represented by that pattern. Panel E includes intervals for all nine traits at both levels. Some bars are short because their limits are close together. The near-one values are boundary estimates. A shared fraction near one cannot identify a shared biological cause. Between fish, border duration, centre visits and centre duration round to 1.00 because their fitted trait-specific variances are near zero. Use the linked intervals to see how precisely each shared fraction is estimated.
 
 Is the shared pattern more important between fish or within fish? For each retained refit, we subtract the within-fish communality from the between-fish communality for the same behaviour. The saved draws include these differences. Here we take the 2.5th and 97.5th percentiles for distance and exit time.
 
@@ -201,9 +203,9 @@ The figure places communality before repeatability because this paper focuses on
 
 ## Fit the same question in both packages
 
-We fit trait-specific means and two shared axes for between-fish variation and two for within-fish variation. The [Framework lesson](framework.html) introduces shared axes with a small calculation. We leave treatment, morph and tank effects out of this teaching model so the two kinds of association are easy to see. Differences associated with those factors can therefore contribute to between-fish variation, while within-fish variation includes changes between trials.
+We fit trait-specific means and two shared axes for between-fish variation and two for within-fish variation. The [Framework lesson](framework.html) introduces shared axes with a small calculation. We leave treatment, morph and tank effects out of this teaching model so the two kinds of association are easy to see. Differences associated with those factors can therefore contribute to between-fish variation, while within-fish variation includes changes between trials. With no trial effect, a directional change shared across fish can contribute to the fitted within-fish correlation.
 
-Two axes let us show each ordination in a single panel. See [Choosing latent rank](complexity.html) for how to compare qualified fits on the same observations.
+The worked example uses two shared axes at each level so each ordination fits in one panel. In the archived glmmTMB comparison on the same nine traits and observations, the two-between, two-within fit had lower AIC than the two-between, one-within fit (41,284.69 versus 43,616.49). Both passed the numerical fit checks. This comparison covers those two specifications. See [Choosing latent rank](complexity.html) for how to compare qualified fits on the same observations.
 
 The packages express the shared-plus-unique covariance differently. The complete script below fits the two-axis model with `glmmTMB` or `gllvmTMB`, checks numerical diagnostics and saves the fit locally. Run it from the repository root after preparing the data:
 
@@ -233,7 +235,7 @@ Dependencies: `readxl`, `digest`, `glmmTMB`, and `gllvmTMB`.
 
 The [correlation table](downloads/figure-gallery/data/charr-correlations.csv), [communality table](downloads/figure-gallery/data/charr-communalities.csv), [repeatability table](downloads/figure-gallery/data/charr-repeatability.csv), and [numbered trait key](downloads/figure-gallery/data/charr-trait-key.csv) include all nine behaviours. The [Figure Gallery](downloads.html#figure-gallery) contains each complete plotting script in the page and offers the same script as a download. It also records the source files, hashes, packages and limits of the saved results.
 
-The separate between- and within-fish axes are rotated by varimax for display. The rotations make loading patterns easier to read while preserving the fitted shared covariance; the axes are rotated separately and do not have to represent the same biological dimensions. See [Ordination](ordination.html) for the rotation code and interpretation, and [Uncertainty](uncertainty.html) for the paired parametric-bootstrap workflow.
+The separate between- and within-fish axes are rotated by varimax for display. The rotations make loading patterns easier to read while preserving the fitted shared covariance; the axes are rotated separately and do not have to represent the same biological dimensions. See [Ordination](ordination.html) for the rotation code and interpretation, and [Uncertainty](uncertainty.html#compare-the-bootstrap-records) for the paired parametric-bootstrap workflow.
 
 The charr example is descriptive. It illustrates why the between- and within-fish correlations need separate interpretation, while the movement-linked missingness and omitted treatment, morph and tank effects remain part of the context for reading the estimates.
 

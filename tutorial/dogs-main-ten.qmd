@@ -9,7 +9,7 @@ subtitle: "Following ten owner-reported behaviours across nine annual records"
 
 When you run a terminal command in this lesson, start from the repository root, the folder containing `tutorial/` and `analysis/`. If you downloaded the ZIP, extract it first. The [reproduction instructions](report-reproduce.html#run-the-main-examples-from-the-download) show the setup commands.
 
-Start with [Framework](framework.html) for the model and [Uncertainty](uncertainty.html) for intervals. A paired refit means both packages fit the same simulated dataset.
+Start with [Framework](framework.html) for the model. See [the bootstrap records](uncertainty.html#compare-the-bootstrap-records) for how the intervals were calculated.
 
 ## Follow one dog across three years
 
@@ -95,7 +95,7 @@ retained_scores
 
 ## What are the two correlations asking?
 
-The **between-dog correlation** asks whether dogs rated as more fearful than other dogs tend also to have higher touch-sensitivity scores. The **within-dog correlation** asks whether a dog's touch-sensitivity score is higher in years when its fear score is higher than expected after accounting for the dog's usual level and the average study-year trend. We allow each score to change linearly with study year before estimating these associations. The year effect describes an average trend across dogs, and does not by itself distinguish ageing from other changes over the study.
+The **between-dog correlation** asks whether dogs rated as more fearful than other dogs tend also to have higher touch-sensitivity scores. The **within-dog correlation** asks whether a dog's touch-sensitivity score is higher in years when its fear score is higher than expected after accounting for the dog's usual level and the average study-year trend. We allow each score to change linearly with study year before estimating these associations. This term describes the average trend across dogs. Nonlinear changes or trajectories that differ among dogs can still contribute to the fitted within-dog association.
 
 **Predict.** If the between-dog correlation is 0.50 and the within-dog correlation is 0.17, what is the between-minus-within difference? Calculate it before looking below.
 
@@ -145,11 +145,11 @@ dog_correlation_table <- merge(
 
 dog_correlation_table$`Between dogs` <- with(
   dog_correlation_table,
-  sprintf("%.2f [%.2f, %.2f]", estimate_between, lower_95_between, upper_95_between)
+  sprintf("%.3f [%.3f, %.3f]", estimate_between, lower_95_between, upper_95_between)
 )
 dog_correlation_table$`Within dogs` <- with(
   dog_correlation_table,
-  sprintf("%.2f [%.2f, %.2f]", estimate_within, lower_95_within, upper_95_within)
+  sprintf("%.3f [%.3f, %.3f]", estimate_within, lower_95_within, upper_95_within)
 )
 dog_correlation_table$`Behaviour pair` <- paste(
   dog_correlation_table$trait1,
@@ -187,7 +187,7 @@ For dog-directed fear and touch sensitivity, the estimated correlation was **0.5
 
 In Figure 3, find the row and column labelled *Dog-directed fear* and *Touch sensitivity*. The upper triangle shows each point estimate; the lower triangle shows its lower and upper interval limits. Read the same trait pair in both matrices to compare the levels.
 
-We compare the levels by calculating the difference in each *paired* bootstrap refit. For each simulated dataset, we subtract its within-dog correlation from its between-dog correlation, then take percentiles of those differences. For fear and touch sensitivity, the observed between-minus-within difference was **0.327**, with a 95% interval from **0.139 to 0.491**. Because this interval is above zero, the fitted association was stronger between dogs than within dogs in this example. The [downloadable contrast table](downloads/dogs-main-ten/dogs-correlation-contrasts.csv) lists all 45 pairwise differences and their percentile limits. The selected saved result is shown here:
+We compare the levels by calculating the difference in each *paired* bootstrap refit. Both packages refitted each simulated dataset and helped determine which datasets qualified. For each retained dataset, subtract the within-dog correlation from the between-dog correlation from its selected glmmTMB refit. Then take percentiles of those differences. For fear and touch sensitivity, the observed between-minus-within difference was **0.327**, with a 95% interval from **0.139 to 0.491**. Because this interval is above zero, the fitted association was stronger between dogs than within dogs in this example. The [downloadable contrast table](downloads/dogs-main-ten/dogs-correlation-contrasts.csv) lists all 45 pairwise differences and their percentile limits. The selected saved result is shown here:
 
 ```{r}
 #| code-fold: true
@@ -261,14 +261,14 @@ For each package, an initial fit with positive between-dog unique variances had 
 
 ## Ordination: how do all ten behaviours vary together?
 
-The correlation matrices answer pairwise questions. The ordination gives a view of the joint pattern across all ten scores. The model uses three shared axes at each level. An axis is a summary direction for behaviours that vary together. Each arrow shows a behaviour's loading, which tells how strongly and in which direction it contributes to an axis. We use varimax, an orthogonal rotation, to turn the axes for easier interpretation. It changes the display, not the covariance represented by the model. We rotate the between- and within-dog axes separately, and rotate the dog positions with them. Thus, axis 1 between dogs need not describe the same combination of behaviours as axis 1 within dogs. Panel A has one model-estimated point for each dog; panel B has one point for each dog-year record.
+The correlation matrices answer pairwise questions. The ordination gives a view of the joint pattern across all ten scores. The model uses three shared axes at each level. An axis is a summary direction for behaviours that vary together. Each arrow shows a behaviour's loading, which tells how strongly and in which direction it contributes to an axis. We use varimax, an orthogonal rotation, to turn the axes for easier interpretation. It changes the display, not the covariance represented by the model. We rotate the between- and within-dog axes separately, and rotate the dog positions with them. Thus, axis 1 between dogs need not describe the same combination of behaviours as axis 1 within dogs. In panel A, a conditional score is a dog’s fitted position on the shared axes given its records. Panel B shows the fitted positions of individual dog-years.
 
 The numbers beside the loading arrows refer to the [dog trait key](downloads/figure-gallery/data/dogs-figure4-trait-key.csv). Use it to match each numbered arrow to its behaviour. The plotted points are estimated dog or dog-year scores, not individual behaviours.
 
 If the panels look small on a narrow screen or at 200% zoom, press Tab until the figure has a visible outline, then use the arrow keys to scroll horizontally. The tables below give the exact values.
 
-::: {.main-figure-scroll tabindex="0" role="region" aria-label="Scrollable six-panel dog figure. Use horizontal scrolling to inspect the panels."}
-![Dog ordinations in all three two-axis views at each level, with communality and repeatability below.](figures/figure-gallery/figure-4.png){fig-alt="Panel A shows three projections of estimated between-dog scores and panel B shows the corresponding within-dog scores. Points are estimated dog or dog-year positions; numbered arrows show trait loadings enlarged fivefold for display and are identified in the key below the figure. Panel C shows between- and within-dog communalities. Blue circles are between-dog estimates and orange triangles are within-dog estimates; capped horizontal lines are 95% parametric-bootstrap percentile limits for all ten traits at both levels. Panel D shows repeatability estimates with pointwise 95% parametric-bootstrap percentile limits. A key names all ten behaviours."}
+::: {.main-figure-scroll tabindex="0" role="region" aria-label="Dog ordinations, communality and repeatability"}
+![Dog ordinations in all three two-axis views at each level, with communality and repeatability below. Each conditional score is a fitted position for a dog (A) or dog-year (B) on the shared axes, estimated from the observed records.](figures/figure-gallery/figure-4.png){fig-alt="Panel A shows three projections of estimated between-dog scores and panel B shows the corresponding within-dog scores. Points are estimated dog or dog-year positions; numbered arrows show trait loadings enlarged fivefold for display and are identified in the key below the figure. In the between-dog axes 1 and 3 view, the heavier solid arrow marks dog-directed fear (3) and the heavier dashed arrow marks touch sensitivity (7). Panel C shows between- and within-dog communalities. Blue circles are between-dog estimates and orange triangles are within-dog estimates; capped horizontal lines are 95% parametric-bootstrap percentile limits for all ten traits at both levels. Panel D shows repeatability estimates with pointwise 95% parametric-bootstrap percentile limits. A key names all ten behaviours."}
 :::
 
 ::: {.figure-tools}
@@ -287,13 +287,13 @@ To redraw this figure from those bundled inputs, run this command from the repos
 Rscript --vanilla tutorial/downloads/figure-gallery/make-figure-4.R
 ```
 
-The fear–touch matrix correlation combines their shared covariance across all three axes and scales it by each behaviour's full variation, including the part not represented by the shared axes. In the between-dog projection of axes 1 and 3, dog-directed fear (3) and touch sensitivity (7) point in a similar direction along axis 3, which suggests a positive association. The [loading table](downloads/figure-gallery/data/dogs-figure4-loadings.csv) gives their exact coordinates. The two-axis picture helps us see the broader pattern, but it cannot give the full matrix correlation. The Figure Gallery also supplies the separately rotated scores and loadings, and the full trait key.
+The fear–touch matrix correlation combines their shared covariance across all three axes and scales it by each behaviour's full variation, including the part not represented by the shared axes. In the between-dog projection of axes 1 and 3, follow the heavier solid arrow for dog-directed fear (3) and the heavier dashed arrow for touch sensitivity (7). Both point in a similar direction along axis 3, suggesting a positive association. The [loading table](downloads/figure-gallery/data/dogs-figure4-loadings.csv) gives their exact coordinates. The two-axis picture helps us see the broader pattern, but it cannot give the full matrix correlation. The Figure Gallery also supplies the separately rotated scores and loadings, and the full trait key.
 
 ### Communality: how much variation follows the shared pattern?
 
-Between dogs, dog-directed fear rounds to 1.00 because its fitted trait-specific variance is near zero. Its 95% bootstrap interval (0.548 to 1.000) shows how much uncertainty remains about the shared fraction.
+Communality is the fraction of a score's variance at one level represented by the shared axes. Between dogs, dog-directed fear rounds to 1.00 because its fitted trait-specific variance is near zero. Its 95% bootstrap interval (0.548 to 1.000) shows how much uncertainty remains about the shared fraction. This is a boundary estimate under the fitted model. It cannot identify a single shared cause.
 
-Communality is the fraction of a score's variance at one level represented by the shared axes. For energy, it was **0.627** between dogs (95% interval 0.418 to 0.970) and **0.134** within dogs (0.055 to 0.273). The between-minus-within communality difference was **0.492** (0.237 to 0.823), calculated from unrounded estimates. Because this interval is above zero, the fitted shared pattern accounts for a larger fraction of stable energy differences among dogs than of annual departures within dogs. The wide between-dog interval still leaves uncertainty about the size of that difference.
+ For energy, it was **0.627** between dogs (95% interval 0.418 to 0.970) and **0.134** within dogs (0.055 to 0.273). The between-minus-within communality difference was **0.492** (0.237 to 0.823), calculated from unrounded estimates. Because this interval is above zero, the fitted shared pattern accounts for a larger fraction of stable energy differences among dogs than of annual departures within dogs. The wide between-dog interval still leaves uncertainty about the size of that difference.
 
 ### Repeatability: how much variation lies between dogs?
 
@@ -412,9 +412,9 @@ c(between_covariance_gap = max(abs(mats_glmm_mapped$B_total - mats_gllvm$B_total
   within_covariance_gap = max(abs(mats_glmm_mapped$W_total - mats_gllvm$W_total)))
 ```
 
-The [diagnostics lesson](diagnostics.html) explains the checks and covariance reconstruction for the archived examples. The [Figure Gallery README](downloads/figure-gallery/README.md) lists the plotting packages, input tables and output paths.
+The [diagnostics lesson](diagnostics.html#checks-for-the-current-examples) explains the checks and covariance reconstruction for the archived examples. The [Figure Gallery README](downloads/figure-gallery/README.md) lists the plotting packages, input tables and output paths.
 
-For a qualified `gllvmTMB` fit, the package can extract scores and loadings and make a varimax-rotated ordination directly. These commands show one of the three projections for each level; replace `c(1, 2)` with `c(1, 3)` or `c(2, 3)` for the others. The extractor returns the fitted coordinates; the plot method applies varimax. The archived figure uses separately varimax-rotated `glmmTMB` scores and loadings, so a fresh native plot need not have the same orientation or coordinates.
+For a qualified `gllvmTMB` fit, the package can extract scores and loadings and make a varimax-rotated ordination directly. The commands draw the fitted ordination at each level. With three axes, some builds display all three pairwise projections together. Check the facet labels to see which axes your plot displays. The extractor returns the fitted coordinates; the plot method applies varimax. The archived figure uses separately varimax-rotated `glmmTMB` scores and loadings, so a fresh native plot need not have the same orientation or coordinates.
 
 ```{r}
 #| eval: false
@@ -489,7 +489,7 @@ This is a normal-based Wald interval. It differs from the parametric-bootstrap i
 
 ## How many shared axes?
 
-We use three between-dog and three within-dog axes in the main figure so all three two-axis projections can be shown. Among the ranks tested in the archived comparison, the qualified four-between/three-within fit had the lowest AIC in both packages, about 7.87 lower than the three/three fit. The rank comparison does not report energy communality for the four-between/three-within fit. A four/four attempt had a competitive raw AIC but did not meet the recorded qualification rules. These results describe the tested candidates for these ten scores and the chosen mean model; they do not establish a unique biological number of axes.
+We use three between-dog and three within-dog axes in the main figure so all three two-axis projections can be shown. Among the ranks tested in the archived comparison, the qualified four-between/three-within fit had the lowest AIC in both packages, about 7.87 lower than the three/three fit. Communality depends on how many shared axes the model fits. The displayed values describe the three-axis model at each level. The rank comparison does not report energy communality for the four-between/three-within fit. A four/four attempt had a competitive raw AIC but did not meet the recorded qualification rules. These results describe the tested candidates for these ten scores and the chosen mean model; they do not establish a unique biological number of axes.
 
 | Axes between / within | `glmmTMB` qualified AIC | `gllvmTMB` qualified AIC |
 |---|---:|---:|
@@ -497,8 +497,8 @@ We use three between-dog and three within-dog axes in the main figure so all thr
 | 4 / 3 | 18,951.070 | 18,951.070 |
 | 4 / 4 | Not qualified | Not qualified |
 
-For the complete figure code and numerical inputs, continue to the [Figure Gallery](downloads.html#figure-gallery). The [uncertainty lesson](uncertainty.html) explains the paired-bootstrap idea; the current archived dog campaign needs its complete standalone runner and replicate receipts before it can be rerun from this tutorial.
+For the complete figure code and numerical inputs, continue to the [Figure Gallery](downloads.html#figure-gallery). The [uncertainty lesson](uncertainty.html#compare-the-bootstrap-records) explains the paired-bootstrap idea; the current archived dog campaign needs its complete standalone runner and replicate receipts before it can be rerun from this tutorial.
 
 ::: {.nav-footer}
-Next: [Diagnostics: decide what these fitted results can support.](diagnostics.html) · [Uncertainty: read the intervals and compare levels.](uncertainty.html)
+Next: [Diagnostics: decide what these fitted results can support.](diagnostics.html#checks-for-the-current-examples) · [Uncertainty: read the intervals and compare levels.](uncertainty.html#compare-the-bootstrap-records)
 :::

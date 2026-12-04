@@ -30,7 +30,7 @@ Each script records aggregate counts and writes its fit-ready object under the i
 
 | Example | Source records | Analysis records | Repeated structure | Responses used |
 |---|---:|---:|---|---|
-| Arctic charr | 2,370 trials | 2,370 trials; 21,278 observed values | 1,185 fish; two trials each | Nine behaviours after removing the derived/redundant measures described in the charr lesson |
+| Arctic charr | 2,370 trials | 2,370 trials; 21,278 observed values | 1,185 fish; two trials each | Nine behaviours selected for the teaching analysis; see the [prepared trait list](charr.html#read-the-six-panel-result) |
 | Dogs | 900 annual records | 900 records; 9,000 scores | 100 dogs; nine years each | Ten scores with fewer than half their responses at zero |
 | Red knots | 464 periods | 464 periods; 2,101 observed values | 58 birds; period key `RNR:year:replicate` | Six traits; activity and feeding occur in year one only |
 

@@ -20,6 +20,10 @@ Work through these questions in order. A pass at one step does not grant a pass 
 
 Numerical health asks whether the selected optimization is internally stable. Model adequacy asks whether its statistical assumptions are useful for these data. Biological inference asks what the chosen covariance level means in the study system. They are three different claims.
 
+## Checks for the current examples
+
+For [Arctic charr](charr.html#fit-the-same-question-in-both-packages) and [dogs](dogs-main-ten.html#fit-the-same-model-in-both-packages), start with the displayed fit checks on each lesson page. Compare convergence and gradients, then check that the reconstructed covariance matrices describe the same traits at each level. The historical four-score dog example below illustrates how to check for remaining time patterns.
+
 ## Audit the data before fitting
 
 The exported audit is the first object to read. It records the observations used in the earlier four-trait red-knot and four-score dog fits. For the current examples, see the fit checks in [Arctic charr](charr.html#fit-the-same-question-in-both-packages) and [Dogs](dogs-main-ten.html#fit-the-same-model-in-both-packages). Run the chunks below in order. From the repository root they read `analysis/results/`; during the website render they read its synchronised `downloads/` copies. They read tables and calculate summaries without fitting a model.

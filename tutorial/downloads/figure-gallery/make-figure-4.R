@@ -99,6 +99,9 @@ for (lev in c("B", "W")) for (pair in axis_names) {
 ordination_panel <- function(lev, title, point_colour) {
   s <- score_panels[score_panels$level == lev, , drop = FALSE]
   l <- loading_panels[loading_panels$level == lev, , drop = FALSE]
+  highlighted <- subset(l, level == "B" & pair == axis_names[[2]] &
+                          trait_number %in% c(3L, 7L))
+  highlighted$line <- ifelse(highlighted$trait_number == 3L, "solid", "dashed")
   ggplot() +
     geom_hline(yintercept = 0, colour = "grey82", linewidth = 0.35) +
     geom_vline(xintercept = 0, colour = "grey82", linewidth = 0.35) +
@@ -111,6 +114,16 @@ ordination_panel <- function(lev, title, point_colour) {
     geom_segment(data = l,
                  aes(x = x, y = y, xend = label_x, yend = label_y),
                  colour = "grey55", linewidth = 0.20) +
+    geom_segment(data = highlighted,
+                 aes(x = 0, y = 0, xend = x, yend = y,
+                     linetype = line),
+                 colour = "#17252D", linewidth = 0.65, show.legend = FALSE,
+                 arrow = grid::arrow(length = grid::unit(1.4, "mm"))) +
+    geom_segment(data = highlighted,
+                 aes(x = x, y = y, xend = label_x, yend = label_y,
+                     linetype = line),
+                 colour = "#17252D", linewidth = 0.45, show.legend = FALSE) +
+    scale_linetype_identity() +
     geom_label(data = l,
                aes(x = label_x, y = label_y,
                    label = as.character(trait_number)),
@@ -190,17 +203,44 @@ figure <- ordination_panel("B", "A  Between-dog ordination", "#17699C") /
 # Render both formats before replacing either existing figure.
 scratch <- tempfile("figure-4-", tmpdir = out_dir)
 dir.create(scratch)
+on_error <- function(message) {
+  if (length(published)) unlink(file.path(out_dir, published))
+  restored <- vapply(backed_up, function(name) {
+    file.rename(file.path(scratch, paste0("previous-", name)),
+                file.path(out_dir, name))
+  }, logical(1))
+  if (all(restored)) unlink(scratch, recursive = TRUE)
+  if (!all(restored)) {
+    stop(message, ". Recovery files are in ", scratch, call. = FALSE)
+  }
+  stop(message, call. = FALSE)
+}
+
+# Move the PDF first so a PDF locked by a viewer leaves both outputs alone.
+files <- c("figure-4.pdf", "figure-4.png")
+backed_up <- published <- character()
 tryCatch({
   ggsave(file.path(scratch, "figure-4.png"), figure,
          width = 7.2, height = 9.3, dpi = 300, bg = "white")
   ggsave(file.path(scratch, "figure-4.pdf"), figure,
          width = 7.2, height = 9.3, device = cairo_pdf, bg = "white")
-  for (name in c("figure-4.png", "figure-4.pdf")) {
-    if (!file.rename(file.path(scratch, name), file.path(out_dir, name))) {
-      stop("Could not replace ", name)
+  for (name in files) {
+    original <- file.path(out_dir, name)
+    if (file.exists(original)) {
+      if (!file.rename(original, file.path(scratch, paste0("previous-", name)))) {
+        stop("Could not move the existing ", name, ". Close it and retry.")
+      }
+      backed_up <- c(backed_up, name)
     }
   }
-}, finally = unlink(scratch, recursive = TRUE))
+  for (name in files) {
+    if (!file.rename(file.path(scratch, name), file.path(out_dir, name))) {
+      stop("Could not install the new ", name)
+    }
+    published <- c(published, name)
+  }
+}, error = function(err) on_error(conditionMessage(err)))
+unlink(scratch, recursive = TRUE)
 
 cat("PASS FIGURE 4: 100 between-dog and 900 within-dog conditional scores;",
     "all three projections per level; communality before repeatability;",

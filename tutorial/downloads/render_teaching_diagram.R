@@ -3,7 +3,7 @@
 library(ggplot2)
 offset_x <- c(-0.6, -0.3, 0, 0.3, 0.6)
 offset_y <- c(0.3, 0.6, -0.2, 0.1, -0.8)
-centres <- data.frame(individual = factor(LETTERS[1:5]),
+centres <- data.frame(individual = factor(paste0("ID ", 1:5)),
                       x_mean = 1:5,
                       y_mean = c(1.3, 1.7, 3.0, 3.5, 4.4))
 observations <- centres[rep(seq_len(nrow(centres)), each = 5), ]
@@ -23,8 +23,8 @@ panels <- rbind(
 )
 panels$panel <- factor(panels$panel, levels = c("Observed scores",
   "Differences among individuals", "Deviations within individuals"))
-p <- ggplot(panels, aes(x, y, colour = individual, shape = individual)) +
-  geom_point(size = 2.7, alpha = 0.85) +
+p <- ggplot(panels, aes(x, y, colour = individual)) +
+  geom_point(aes(shape = individual), size = 2.7, alpha = 0.85) +
   facet_wrap(~ panel, scales = "free", nrow = 1) +
   scale_colour_brewer(palette = "Dark2", name = "Individual") +
   scale_shape_discrete(name = "Individual") +
