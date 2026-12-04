@@ -65,9 +65,7 @@ These two rows show how one fish can behave differently across trials. They do n
 
 The [original workbook](data/arctic-charr-original.xlsx) and its [preparation script](data/prepare-charr.R) are included in this repository. From the repository root, the script checks the fish, trial, trait and response counts. For each behaviour, it subtracts the mean and divides by the standard deviation, using the observed values; missing responses stay missing. It then makes a table with one row for each observed behaviour on each fish's trial and saves it to `analysis/cache/tutorial-data/charr-nine-intercept.rds`. A count table goes to `tutorial/downloads/charr-nine-data-audit.csv`.
 
-```sh
-Rscript --vanilla tutorial/data/prepare-charr.R
-```
+See [Report and reproduce](report-reproduce.html#run-the-main-examples-from-the-download) for the preparation command.
 
 ## Compare distance and exit time at two levels
 
@@ -207,12 +205,7 @@ We fit trait-specific means and two shared axes for between-fish variation and t
 
 The worked example uses two shared axes at each level so each ordination fits in one panel. In the archived glmmTMB comparison on the same nine traits and observations, the two-between, two-within fit had lower AIC than the two-between, one-within fit (41,284.69 versus 43,616.49). Both passed the numerical fit checks. This comparison covers those two specifications. See [Choosing latent rank](complexity.html) for how to compare qualified fits on the same observations.
 
-The packages express the shared-plus-unique covariance differently. The complete script below fits the two-axis model with `glmmTMB` or `gllvmTMB`, checks numerical diagnostics and saves the fit locally. Run it from the repository root after preparing the data:
-
-```sh
-OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 Rscript --vanilla tutorial/downloads/charr/fit-charr.R glmmTMB
-OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 Rscript --vanilla tutorial/downloads/charr/fit-charr.R gllvmTMB
-```
+The packages express the shared-plus-unique covariance differently. The complete script below fits the two-axis model with `glmmTMB` or `gllvmTMB`, checks numerical diagnostics and saves the fit locally. Follow the [charr fit commands](report-reproduce.html#run-the-main-examples-from-the-download) after preparing the data.
 
 You can also [download the charr fitting script](downloads/charr/fit-charr.R). It prints the distance–exit correlation, both traits' communalities and repeatabilities for the fresh fit, then saves these point estimates in `analysis/cache/tutorial-data/charr-{engine}-point-results.csv`. The scripts use a BFGS continuation from each package's initial fit. They refit the point model but do not rerun the parametric bootstrap used for the intervals shown here. The archived interval tables are included in the repository. The [Figure 2 section of the gallery](downloads.html#fig-gallery-2) gives the complete R code that draws the six-panel summary from those tables and the extracted ordination coordinates, and you can [download the plotting script](downloads/figure-gallery/make-figure-2.R) directly.
 

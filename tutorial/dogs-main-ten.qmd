@@ -303,19 +303,11 @@ The [repeatability table](downloads/figure-gallery/data/dogs-figure4-repeatabili
 
 ## Fit the same model in both packages
 
-The included [preparation script](data/prepare-dogs.R) selects the ten scores, standardises each score, and constructs one common long data set. It centres study year at the fifth record and divides it by $\sqrt{(60/9)}$, the population standard deviation of years 0–8 (about 2.58), so that `year_c = 0` at that record. Run this terminal command from the repository root:
-
-```sh
-Rscript --vanilla tutorial/data/prepare-dogs.R
-```
+The included [preparation script](data/prepare-dogs.R) selects the ten scores, standardises each score, and constructs one common long data set. It centres study year at the fifth record and divides it by $\sqrt{(60/9)}$, the population standard deviation of years 0–8 (about 2.58), so that `year_c = 0` at that record. Follow the [dog preparation command](report-reproduce.html#run-the-main-examples-from-the-download).
 
 The resulting file is `analysis/cache/tutorial-data/dogs-ten-year-adjusted.rds`. Both packages use the same 9,000 scores, the average year trend and three shared axes at each level. Comparing the fits checks whether the packages describe similar patterns among dogs and across years.
 
-For a single run that fits both packages, checks the fits, saves them and prints the selected correlations and variance summaries, run this script from the repository root:
-
-```sh
-Rscript --vanilla tutorial/downloads/dogs-main-ten/fit-dogs-main-ten.R
-```
+The [one-command dog fit](report-reproduce.html#run-the-main-examples-from-the-download) fits both packages, checks the fits and prints the selected correlations and variance summaries.
 
 Use the [reproduction ZIP](downloads/reproduction.zip) to get the fit script, its covariance helpers and the input files in the expected folders.
 
@@ -324,7 +316,7 @@ The script saves a short check table and the fresh point estimates under `analys
 <details>
 <summary>Optional: fit the models step by step and inspect the checks</summary>
 
-The following route is for readers who want to see the model calls in R. Use it instead of the one-command script above. It creates fitted objects in the current R session, including `fit_glmm_mapped`, which is used by the year-effects calculation below. The commands are set not to run when the page is rendered. In the recorded run on the bundled randomized-ID data, the independent `glmmTMB` and `gllvmTMB` fits took about 17 and 101 seconds, respectively; times depend on the computer and software. These calls produce fresh fits, so their numerical results need not equal the archived values shown above.
+The following route is for readers who want to see the model calls in R. Use it instead of the one-command fit linked above. It creates fitted objects in the current R session, including `fit_glmm_mapped`, which is used by the year-effects calculation below. The commands are set not to run when the page is rendered. In the recorded run on the bundled randomized-ID data, the independent `glmmTMB` and `gllvmTMB` fits took about 17 and 101 seconds, respectively; times depend on the computer and software. These calls produce fresh fits, so their numerical results need not equal the archived values shown above.
 
 The packages write the same covariance model in different ways. In `glmmTMB`, `rr()` describes the shared axes, while `diag()` and trait-specific Gaussian dispersion supply unique variance. In `gllvmTMB`, `unique = TRUE` includes the corresponding trait-specific variances. Its Gaussian fit also has a small fixed observation variance (about $10^{-6}$); include this once in the within-dog variance, without adding another residual term.
 

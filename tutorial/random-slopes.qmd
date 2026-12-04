@@ -5,16 +5,12 @@ execute:
 ---
 
 ::: {.hero}
-**Question.** Which predictors vary within individuals and define a reaction norm, and which instead define groups with different covariance patterns?
+**Question.** If fish respond differently to warming, how does the variation among fish change with temperature?
 :::
 
 **Optional extension.** This chapter follows the empirical workflows, diagnostics and reporting guidance.
 
-This extension uses three simulated Gaussian datasets to examine two questions. Temperature varies within each
-animal and therefore defines a continuous reaction norm. Sex is fixed within
-an animal and instead defines female and male covariance targets. These are
-teaching examples, not empirical results or simulation studies supporting a
-minimum sample size, interval calibration, or a biological mechanism.
+The temperature examples follow simulated animals across repeated measurements. An optional section near the end shows how to model differences between groups, another extension in Appendix B.
 
 ## Picture the reaction norm
 
@@ -27,6 +23,27 @@ temperature, rather than assuming that all fish change at the same rate.
 **Predict.** If animals with higher activity at the reference temperature tend
 to have flatter temperature responses, would intercept and slope deviations
 have positive or negative covariance?
+
+The univariate simulation uses 36 animals measured at seven temperatures. Its
+fitted intercept variance was 0.285, slope variance 0.121, intercept--slope
+covariance -0.063, and residual variance 0.312. These values belong to one
+simulated dataset. Use them to calculate repeatability at the reference
+temperature and one unit above it:
+
+```{r}
+#| echo: true
+temperature <- c(0, 1)
+between_variance <- 0.285 + 2 * temperature * (-0.063) +
+  temperature^2 * 0.121
+repeatability <- between_variance / (between_variance + 0.312)
+data.frame(temperature, between_variance, repeatability)
+```
+
+At the reference temperature, among-animal variance is 0.285 and repeatability
+is about 0.477. One unit above the reference, the negative intercept--slope
+covariance makes the variance slightly smaller, about 0.280, and repeatability
+about 0.473. The plotted curve shows this balance across the temperature
+range.
 
 ## Start with the model
 
@@ -65,26 +82,6 @@ $$
 
 We estimate the intercept--slope covariance rather than assume it is zero.
 
-The univariate simulation uses 36 animals measured at seven temperatures. Its
-fitted intercept variance was 0.285, slope variance 0.121, intercept--slope
-covariance -0.063, and residual variance 0.312. These values belong to one
-simulated dataset. Use them to calculate repeatability at the reference
-temperature and one unit above it:
-
-```{r}
-temperature <- c(0, 1)
-between_variance <- 0.285 + 2 * temperature * (-0.063) +
-  temperature^2 * 0.121
-repeatability <- between_variance / (between_variance + 0.312)
-data.frame(temperature, between_variance, repeatability)
-```
-
-At the reference temperature, among-animal variance is 0.285 and repeatability
-is about 0.477. One unit above the reference, the negative intercept--slope
-covariance makes the variance slightly smaller, about 0.280, and repeatability
-about 0.473. The plotted curve shows this balance across the temperature
-range.
-
 At a particular temperature $x$, $V_{B,t}(x)$ is the variance among animals'
 expected values for trait $t$ and $R_t(x)$ is repeatability at that temperature:
 
@@ -108,7 +105,7 @@ $X=\mathrm{temp}$, $\mu_X=\mathbb{E}[X]$ and $\sigma_X^2=\mathrm{Var}(X)$,
 On a narrow screen, press Tab until the equation has a visible outline, then
 use the arrow keys to scroll across it.
 
-::: {.equation-scroll role="region" aria-label="Marginal repeatability equation"}
+::: {.equation-scroll tabindex="0" role="region" aria-label="Marginal repeatability equation"}
 
 $$
 V^{\mathrm{marg}}_{B,t}=\mathrm{Var}(u_{it})+2\mu_X\,\mathrm{Cov}(u_{it},b_{it})
@@ -307,6 +304,9 @@ All figures in this lesson use **ggplot2**, with the complete plotting code belo
 
 ## Group-specific covariance: female and male animals
 
+<details>
+<summary>Optional Appendix B example: compare groups</summary>
+
 Sex is a 0/1 grouping attribute, rather than a reaction-norm covariate: an
 animal does not change sex from one recorded occasion to the next. It can
 therefore enter the mean model, but a sex coefficient must **not** be called
@@ -404,16 +404,11 @@ not describe personality--plasticity covariance, and it does not show that
 sex caused the difference. The same distinction applies to morph, population,
 or any other individual-level grouping attribute.
 
+</details>
+
 ## Reproduce without fitting during site render
 
-Run the downloadable script from the repository root. It writes the two
-single-realisation teaching inputs, fit-health information, result tables, and
-plots before the website is rendered. It does not evaluate design performance or make
-a sample-size, repeat-count, coverage, or calibration claim.
-
-```sh
-Rscript analysis/extensions/random-slopes.R
-```
+Follow [Run the extensions](report-reproduce.html#run-the-extensions) to simulate the data, fit the models, and write the tables and plots. The page displays saved results from those simulations.
 
 [Download the complete script](downloads/extensions/random-slopes.R),
 [simulated univariate input](downloads/extensions/univariate-input.csv),

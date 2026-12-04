@@ -226,5 +226,5 @@ The faster `extract_correlations(..., method = "wald")` route needs a justified 
 By completing the steps above, you will have an auditable long data frame, a declared first covariance target, numerical checks on the fitted objects, and a retained model-conditional bootstrap. [Report and reproduce](report-reproduce.html) gives a reporting template. Before biological interpretation, revisit your response process, rank choice, residual diagnostics, and whether your chosen occasions support a within-individual question.
 
 ::: {.nav-footer}
-Next: [Red knots: see the same route applied to a biological example.](red-knots.html) · Then: [Diagnostics](diagnostics.html) and [Uncertainty](uncertainty.html).
+Next: [Check your fit in Diagnostics](diagnostics.html), then [interpret an interval in Uncertainty](uncertainty.html).
 :::

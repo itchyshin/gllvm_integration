@@ -6,7 +6,7 @@ title: "Dogs: testing a fourteen-score behavioural suite"
 **Question.** What changes when we move from four selected behaviour scores to all fourteen recorded scores, while keeping each dog's nine annual assessments?
 :::
 
-The [four-score dog lesson](dogs.html) introduces one fit and shows how to read its two covariance matrices. This lesson takes the next step: it compares the number of shared axes **separately** among dogs and within dogs. It also shows how a larger trait set can make the observation model and the rank choice harder to defend. Read [Choosing latent rank](complexity.html) first if you are new to rank comparisons.
+Start with the [ten-score dog lesson](dogs-main-ten.html) for the manuscript analysis. This archived extension asks a different question: it compares the number of shared axes **separately** among dogs and within dogs. It also shows how a larger trait set can make the observation model and the rank choice harder to defend. Read [Choosing latent rank](complexity.html) first if you are new to rank comparisons.
 
 ## Start with what was measured
 
@@ -135,7 +135,7 @@ Communality can move when the score set or the chosen rank changes, even if the 
 
 As a software check, two bounded rank-one `gllvmTMB` point-fit routes reconstructed matrices close to the `glmmTMB` matrices, but neither passed the declared convergence and gradient checks. The [attempt ledger](downloads/dogs14/gllvm_point_checks.csv) retains those results and a reporting-script failure. Treat this as provisional numerical similarity, not a verified second analysis or independent support for the Gaussian model.
 
-The [ordination lesson](ordination.html#fourteen-dog-scores-two-competing-rank-views) shows trait loadings from the two numerically acceptable candidates favoured by different criteria, $(1,1)$ and $(3,3)$. These figures show the shared covariance structure, not fitted dog or annual-record scores. Their axes are display coordinates that can flip or rotate, and both rank candidates remain exploratory: AIC and BIC favour different ranks, rank three is at the tested boundary, and no fourteen-score intervals have been calculated. The [four-score dog lesson](dogs.html) remains the example with calculated uncertainty intervals.
+The [ordination lesson](ordination.html#fourteen-dog-scores-two-competing-rank-views) shows trait loadings from the two numerically acceptable candidates favoured by different criteria, $(1,1)$ and $(3,3)$. These figures show the shared covariance structure, not fitted dog or annual-record scores. Their axes are display coordinates that can flip or rotate, and both rank candidates remain exploratory: AIC and BIC favour different ranks, rank three is at the tested boundary, and no fourteen-score intervals have been calculated. The [ten-score dog lesson](dogs-main-ten.html#correlations-between-dogs-and-within-dogs) gives the manuscript’s correlations and their bootstrap intervals.
 
 ## What can we conclude?
 

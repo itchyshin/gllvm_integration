@@ -61,64 +61,42 @@ website:
     left:
       - href: index.qmd
         text: Start
-      - text: Core lessons
+      - text: Examples
         menu:
-          - href: framework.qmd
-            text: Framework
-          - href: preparation.qmd
-            text: Prepare data
           - href: charr.qmd
             text: Arctic charr
           - href: dogs-main-ten.qmd
             text: Dogs
-          - href: use-your-data.qmd
-            text: Use your data
-          - href: diagnostics.qmd
-            text: Diagnostics
-          - href: uncertainty.qmd
-            text: Uncertainty
-      - text: Extensions
-        menu:
-          - href: dogs.qmd
-            text: Earlier four-score dog analysis
-          - href: complexity.qmd
-            text: Model complexity
-          - href: red-knots.qmd
-            text: Six-trait red knots
-          - href: dogs-fourteen.qmd
-            text: Fourteen dog scores
-          - href: ordination.qmd
-            text: Ordination
-          - href: report-reproduce.qmd
-            text: Report and reproduce
-          - href: random-slopes.qmd
-            text: "Optional extension: random slopes"
+      - href: use-your-data.qmd
+        text: Use your data
+      - href: downloads.qmd
+        text: Figures and code
     right:
-      - href: downloads.html
-        text: Data and code
       - href: https://github.com/itchyshin/gllvm_integration
         text: GitHub
   sidebar:
     style: docked
     search: true
     contents:
-      - index.qmd
-      - framework.qmd
-      - preparation.qmd
-      - charr.qmd
-      - href: dogs-main-ten.qmd
-        text: Dogs
-      - href: dogs.qmd
-        text: Earlier four-score dog analysis
+      - href: index.qmd
+        text: Start
+      - section: Framework and preparation
+        contents:
+          - framework.qmd
+          - preparation.qmd
+      - section: Examples
+        contents:
+          - charr.qmd
+          - href: dogs-main-ten.qmd
+            text: Dogs
       - use-your-data.qmd
-      - red-knots.qmd
-      - diagnostics.qmd
-      - uncertainty.qmd
-      - complexity.qmd
-      - dogs-fourteen.qmd
-      - ordination.qmd
-      - report-reproduce.qmd
-      - random-slopes.qmd
+      - section: Next steps
+        contents:
+          - diagnostics.qmd
+          - uncertainty.qmd
+          - random-slopes.qmd
+          - report-reproduce.qmd
+          - downloads.qmd
 
 format:
   html:

@@ -8,7 +8,7 @@ title: "Ordination: seeing the fitted shared structure"
 
 An ordination is a view of the *shared* part of a fitted covariance model. A trait-loading ordination shows which measured traits align with the fitted shared axes. A score ordination can also show where individuals or occasions lie along those axes, but those score locations are model-based estimates, not new measurements. Neither view replaces the B and W covariance matrices, their correlations, or their uncertainty. Read those first; use an ordination to inspect the fitted low-rank structure.
 
-See the fitted ordinations for [Arctic charr](charr.html#read-the-six-panel-result) and [dogs](dogs-main-ten.html#ordination-how-do-all-ten-behaviours-vary-together). The worked calculation below uses simulated data so we can see how the axes relate to known loadings.
+Start with the fitted ordinations. In [Arctic charr](charr.html#read-the-six-panel-result), follow distance travelled and exit time across two axes at each level. In [dogs](dogs-main-ten.html#ordination-how-do-all-ten-behaviours-vary-together), follow dog-directed fear and touch sensitivity across three two-axis views. Each analysis rotates the between- and within-individual loadings separately. The worked calculation below uses simulated data so we can see how the axes relate to known loadings.
 
 ## Start with the covariance model
 
@@ -44,7 +44,7 @@ This page uses the same notation as the manuscript: $\boldsymbol\Sigma_B$ and $\
 
 ## A rank-one ordination has one axis
 
-The red-knot and four-score dog examples use rank one at each level. Thus each has one B score per individual and one W score per recorded occasion. A one-dimensional display has no meaningful vertical latent coordinate: any vertical spread is only visual jitter so that points do not cover each other.
+The archived four-trait red-knot and four-score dog models used rank one at each level. The current six-trait red-knot extension uses two axes per level, as does Arctic charr. The manuscript dog model uses three axes per level. In a rank-one fit, each individual has one B score and each occasion has one W score. A one-dimensional display has no meaningful vertical latent coordinate: any vertical spread is only visual jitter so that points do not cover each other.
 
 ![Known one-dimensional B and W scores with their known loadings from a six-trait teaching simulation. The two score strips have one horizontal latent coordinate only; vertical spread is visual jitter. B loadings differ from W loadings because they describe separate covariance structures.](figures/ordination-rank-one.png){#fig-ordination-rank-one fig-alt="Four-panel known-truth simulation. Top-left is a strip of 80 individual scores on one between-individual axis; top-right shows six known loadings, with mass and gizzard positive and exploration negative in the displayed orientation. Bottom-left is a denser strip of 480 occasion scores on one within-individual axis; bottom-right shows six loadings, with activity positive and BMR negative. The vertical spread of score points is jitter only, not a second axis."}
 
@@ -98,6 +98,9 @@ The arrows point toward increasing values of the displayed shared axes. Traits t
 
 ## Fourteen dog scores: two competing rank views
 
+<details>
+<summary>Earlier fourteen-score sensitivity analysis and figures</summary>
+
 The [fourteen-score dog lesson](dogs-fourteen.html) compares all sixteen combinations of between-dog and within-dog ranks from zero to three. Among fits that passed the numerical checks, AIC was lowest for rank $(3,3)$, the largest rank pair tested; BIC was lowest for $(1,1)$. The criteria disagree. These are two descriptions of the same Gaussian working analysis, not evidence that one rank is biologically correct. The 3+3 fit is at the search boundary, and the zero-heavy scores and rank sensitivity limit interpretation. No 95% intervals were calculated for the fourteen-score analysis.
 
 The figures below display **trait loadings only**. They do not show individual dogs or annual records. The 1+1 view shows each trait's loading on one shared axis at each level. The 3+3 view shows all three pairwise projections separately for between-dog and within-dog covariance, so no axis is omitted. Each level and rank has its own coordinate system. For compactness, the static rank-three figures use shortened trait labels. The [canonical loading table](downloads/dogs14/model_canonical_loadings.csv) gives the full trait names and exact values when labels overlap; the interactive views below provide another way to inspect the same loadings.
@@ -143,6 +146,8 @@ The interactive views below contain only fourteen trait-loading endpoints for th
 The matrix calculation sets the displayed axes and arrow lengths so that earlier axes show more of the fitted shared variation. This is a drawing convention, not a unique biological orientation. An axis can point in the opposite direction without changing the model, and two axes can turn when they show similar amounts of shared variation. In the within-dog rank-three fit, the second and third axes show similar amounts, so their directions can change noticeably. Describe which traits point together and state the rank used; the plot alone does not identify a biological mechanism.
 
 The primary numerical fits for this exploratory lesson use `glmmTMB`. The aggregate [loading data](downloads/dogs14/model_canonical_loadings.csv), [fit-source manifest](downloads/dogs14/ordination_source_manifest.csv), [figure script](downloads/make-dogs14-ordination.R), and [figure-generation instructions](downloads/dogs14/ORDINATION-README.md) let readers inspect how these displays were made. The loading export is regenerated from the refined routes listed in the rank ledger. It contains no dog or occasion score coordinates. A bounded `gllvmTMB` point-check did not meet the declared fit-health criteria, so these figures are not presented as cross-engine agreement.
+
+</details>
 
 ## Reproduce the teaching example
 

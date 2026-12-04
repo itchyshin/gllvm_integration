@@ -3,7 +3,7 @@ title: "Diagnostics, interpretation, and uncertainty"
 ---
 
 ::: {.hero}
-**Question.** A model converged. What else has to be true before a covariance pattern becomes a biological interpretation?
+A model converged. What else has to be true before a covariance pattern becomes a biological interpretation?
 :::
 
 Convergence is an optimizer message. It does not certify that the chosen rows, distribution, covariance parameterization, uncertainty calculation, and scientific interpretation are adequate.
@@ -22,146 +22,46 @@ Numerical health asks whether the selected optimization is internally stable. Mo
 
 ## Checks for the current examples
 
-For [Arctic charr](charr.html#fit-the-same-question-in-both-packages) and [dogs](dogs-main-ten.html#fit-the-same-model-in-both-packages), start with the displayed fit checks on each lesson page. Compare convergence and gradients, then check that the reconstructed covariance matrices describe the same traits at each level. The historical four-score dog example below illustrates how to check for remaining time patterns.
+Start with the fit records in [Arctic charr](charr.html#fit-the-same-question-in-both-packages) and [Dogs](dogs-main-ten.html#fit-the-same-model-in-both-packages). Both lessons report a fit that stopped but exceeded the gradient threshold. Predict which attempt you would carry forward before reading the diagnostics below.
 
 ## Audit the data before fitting
 
-The exported audit is the first object to read. It records the observations used in the earlier four-trait red-knot and four-score dog fits. For the current examples, see the fit checks in [Arctic charr](charr.html#fit-the-same-question-in-both-packages) and [Dogs](dogs-main-ten.html#fit-the-same-model-in-both-packages). Run the chunks below in order. From the repository root they read `analysis/results/`; during the website render they read its synchronised `downloads/` copies. They read tables and calculate summaries without fitting a model.
-
-```{r}
-#| echo: true
-#| output: asis
-#| code-fold: true
-#| code-summary: "Show the code that selects and formats the audit table"
-result_dir <- if (dir.exists("analysis/results")) "analysis/results" else "downloads"
-audit <- utils::read.csv(file.path(result_dir, "data_audit.csv"), check.names = FALSE)
-audit <- subset(audit, dataset %in% c("red_knots", "dogs"))
-audit_view <- subset(
-  audit,
-  item %in% c("source_rows", "retained_complete_rows", "individuals", "occasions")
-)
-render_scroll_table <- function(x, caption, region_label, ...) {
-  table_html <- knitr::kable(
-    x, caption = caption, format = "html", row.names = FALSE, ...
-  )
-  knitr::asis_output(paste0(
-    '<p class="table-scroll-instruction">If the table extends beyond the screen, focus its region and use the left and right arrow keys to read every column.</p>',
-    '<div class="data-table-scroll" role="region" tabindex="0" aria-label="',
-    htmltools::htmlEscape(region_label),
-    '">', as.character(table_html), '</div>'
-  ))
-}
-render_scroll_table(
-  audit_view,
-  "Selected entries from the exported pre-fit audit",
-  "Selected entries from the exported pre-fit data audit"
-)
-```
-
-Read this table as a design check. These saved red-knot diagnostics describe the earlier four-trait adjusted analysis: 464 periods from 58 birds and 1,779 responses, including 77 missing BMR values. That available-response analysis kept other observed traits from those periods but did not model why BMR was missing. The current six-trait intercept-only extension has its own [data audit and fit diagnostics](red-knots.html); do not apply the archived four-trait results to that model. More generally, a bounded response, a detection limit, or an apparent duplicate trait should trigger a response-process decision before a Gaussian model is accepted.
+The two packages need the same observations, trait order, grouping and mean design. In charr, a missing value for one trait leaves the observed measurements from that trial available. In dogs, the score audit explains which four scores were left out and why. Check the missing responses in the [charr data audit](downloads/charr-nine-data-audit.csv) and the zero counts in the [dog score audit](downloads/dogs-ten-data-audit.csv) before looking at the correlation matrices.
 
 ## The acceptance gate used here
 
-For the point-fit comparison below, a fit is accepted only when the optimizer converges, the Hessian is positive definite, and the maximum raw gradient is no larger than 0.01. This is a transparent teaching gate, not a general guarantee of valid inference. Read the current exported record rather than copying diagnostic values into prose:
+The point-fit screen asks for convergence code zero, a positive-definite Hessian, a maximum absolute gradient of at most 0.01, finite likelihood and estimates, and a valid covariance reconstruction. Read the flag and the diagnostics together. An optimiser can stop before reaching a stationary solution.
 
-```{r}
-#| echo: true
-#| output: asis
-acceptance <- utils::read.csv(file.path(result_dir, "acceptance.csv"), check.names = FALSE)
-acceptance <- subset(acceptance, dataset %in% c("red_knots", "dogs"))
-stopifnot(
-  all(acceptance$optimizer_converged), all(acceptance$pd_hessian),
-  all(acceptance$raw_max_gradient <= 0.01), all(acceptance$accepted)
-)
-health <- transform(
-  acceptance,
-  maximum_gradient = formatC(raw_max_gradient, format = "f", digits = 4),
-  status = ifelse(accepted, "accepted", "not accepted")
-)[c("dataset", "engine", "pd_hessian", "maximum_gradient", "boundary_note", "status")]
-render_scroll_table(
-  health,
-  "Numerical health of the selected fits",
-  "Numerical health table for the selected fits"
-)
-```
+| Current example | Fit attempt | Maximum absolute gradient | What to do |
+|---|---|---:|---|
+| Arctic charr | Fresh `gllvmTMB` continuation | 0.0568 | Keep the comparison in the record. Use the checked `glmmTMB` continuation for fresh point estimates. |
+| Ten-score dogs | Independent `glmmTMB` start | 0.0373 | Compare with the `gllvmTMB` start and the mapped-start continuation. |
+| Ten-score dogs | `glmmTMB` mapped start with BFGS continuation | 0.00317 | This fit passed the point-fit screen. Check the reconstructed matrices before drawing an interpretation. |
 
-The archived four-trait red-knot and four-score dog fits shown in this table pass this numerical screen and agree in reconstructed covariance. The six-trait red-knot extension has separate selected-fit diagnostics linked on its [lesson page](red-knots.html). A finite, small gradient is evidence that a parameter vector is close to a stationary point under its selected specification; it does not test the likelihood, missingness mechanism, temporal dependence, or biological interpretation. The archived dog lesson retains an unsuccessful fit and its refit in the analysis record, illustrating why convergence alone is insufficient. The retained fit-audit table is available on [Downloads](downloads.html).
+These receipts describe particular fits. The archived figure intervals remain with the fits and bootstrap campaigns that generated them.
 
 ## Reconstruct and check the covariance target
 
-The export contains the shared, unique, and total covariance blocks. The following base-R check rebuilds each total matrix from the stored lower-level entries, verifies symmetry, confirms that shared plus unique reproduces total, and reports its smallest eigenvalue. It does not refit a model or turn a positive eigenvalue into evidence for a biological association.
+In the dog example, compare the full between- and within-dog matrices after reconstructing shared and unique variance. The two independent fits differed by as much as 0.108 in a between-dog covariance entry. After starting `glmmTMB` from the `gllvmTMB` estimates and continuing with BFGS, the largest difference across both reconstructed matrices was about 0.0000014. The [dog extraction code](dogs-main-ten.html#fit-the-same-model-in-both-packages) shows the check on the standardised-score variance scale.
 
-```{r}
-#| echo: true
-#| output: asis
-#| code-fold: true
-#| code-summary: "Show the code that rebuilds and checks the covariance matrices"
-covariance <- utils::read.csv(file.path(result_dir, "covariance.csv"), check.names = FALSE)
-covariance <- subset(covariance, dataset %in% c("red_knots", "dogs"))
-make_matrix <- function(x) {
-  traits <- sort(unique(c(x$trait_row, x$trait_col)))
-  out <- matrix(NA_real_, length(traits), length(traits), dimnames = list(traits, traits))
-  out[cbind(match(x$trait_row, traits), match(x$trait_col, traits))] <- x$estimate
-  out
-}
-groups <- split(covariance, interaction(covariance$dataset, covariance$engine, covariance$tier, drop = TRUE))
-matrix_audit <- do.call(rbind, lapply(groups, function(x) {
-  pieces <- split(x, x$part)
-  total <- make_matrix(pieces$total)
-  reconstructed <- make_matrix(pieces$shared) + make_matrix(pieces$unique)
-  data.frame(
-    dataset = x$dataset[1], engine = x$engine[1], tier = x$tier[1],
-    symmetric = isTRUE(all.equal(total, t(total), tolerance = 1e-10)),
-    reconstruction_error = max(abs(total - reconstructed)),
-    minimum_eigenvalue = min(eigen(total, symmetric = TRUE, only.values = TRUE)$values)
-  )
-}))
-stopifnot(all(matrix_audit$symmetric),
-          all(matrix_audit$reconstruction_error < 1e-8),
-          all(matrix_audit$minimum_eigenvalue >= -1e-8))
-matrix_audit$reconstruction_error <- formatC(matrix_audit$reconstruction_error, format = "e", digits = 2)
-matrix_audit$minimum_eigenvalue <- formatC(matrix_audit$minimum_eigenvalue, format = "f", digits = 4)
-render_scroll_table(
-  matrix_audit,
-  "Reconstruction and positive-semidefinite checks for exported covariance blocks",
-  "Covariance reconstruction and positive-semidefinite checks"
-)
-```
-
-Each displayed minimum eigenvalue is positive for the archived selected point estimates. That is a necessary matrix check, not an adequacy check. A very small component or correlation near ±1 may still be a boundary; the separate six-trait red-knot rank table also records between-bird unique variances near zero.
-
-Repeatability gives the diagonal context for a covariance: it is the share of fitted marginal trait variance attributed to the between-unit level under this model. It is neither a causal effect nor a measure of cross-trait association. Read it alongside the covariance level and the response process.
-
-```{r}
-#| echo: true
-#| output: asis
-repeatability <- utils::read.csv(file.path(result_dir, "repeatability.csv"), check.names = FALSE)
-repeatability <- subset(repeatability, dataset %in% c("red_knots", "dogs"))
-repeatability$repeatability <- formatC(repeatability$repeatability, format = "f", digits = 3)
-render_scroll_table(
-  repeatability[c("dataset", "engine", "trait", "repeatability")],
-  "Exported model-based repeatability point summaries",
-  "Exported model-based repeatability point summaries"
-)
-```
+A valid covariance matrix is symmetric and positive semidefinite. Its diagonal gives the fitted variance of each trait. If a diagonal entry is small, inspect the variance before interpreting a correlation built from it. Repeatability adds context by showing how much of the total fitted trait variance is between individuals.
 
 ## The completed conditional bootstrap campaign
 
-The red-knot intervals below belong only to the earlier four-trait adjusted model. The [current six-trait intercept-only extension](red-knots.html#red-knot-uncertainty) has its own bootstrap and fit checks. For the archived bootstrap, read only a campaign receipt that identifies the 464 retained periods, 1,779 observed values, and restored 77-cell BMR mask. The record must list attempted, accepted, retried, and failed refits, plus the target-specific stability check.
-
-The archived available-response red-knot campaign generated 3,300 distinct data sets and retained one Hessian-qualified refit from 2,196 of them. It provides model-conditional 95% percentile intervals for the earlier model's correlations, paired B-minus-W contrasts, repeatability, and communalities. A 95% interval has two limits: a lower and an upper bound. The stated endpoint diagnostic was met for every reported correlation, contrast, repeatability, and covariance entry. The upper limit for within-individual body-mass communality remained sensitive to the added draws; its interval is retained for transparency in the [interval ledger](downloads/bootstrap/available-response/interval_summary.csv), but should not be used for inference. These intervals are not results for the six-trait intercept-only extension, nor are they significance markers or calibrated claims across alternative models, designs, or missingness processes.
-
-These intervals are **model-conditional**: they quantify repeated sampling under the selected response likelihood, observed-response pattern, transformations, mean design, trait set, B/W grouping, rank, and refit/acceptance rule. They do not establish that the Gaussian response model is adequate, that a different rank gives the same answer, or that the association is causal. The [Downloads](downloads.html) page links the retained full-campaign ledgers and the smaller engineering pilot separately. Readers with new data should use [Use your data](use-your-data.html) before interpreting any bootstrap output.
+Charr and dogs use separate selection rules for their parametric bootstrap refits. Before interpreting an interval, check the model, target and number of retained datasets in [Compare the bootstrap records](uncertainty.html#compare-the-bootstrap-records). A point-fit diagnostic and a bootstrap retention rule answer different questions.
 
 ## Inspect marginal residuals in an authorised local run
 
-For each retained Gaussian fit, subtract the fitted **fixed-effect mean** and divide by the fitted total trait standard deviation, $\sqrt{(\boldsymbol{\Sigma}_B)_{tt}+(\boldsymbol{\Sigma}_W)_{tt}}$. This checks the shape of the model's marginal response distribution. It retains between-individual and within-individual deviations, so the points are dependent repeated observations. These plots are descriptive checks, not tests based on independent residuals.
+The archived marginal-residual script reads the earlier four-trait red-knot and four-score dog fits. The same calculation describes the check for a Gaussian model: subtract the fitted **fixed-effect mean** and divide by the fitted total trait standard deviation, $\sqrt{(\boldsymbol{\Sigma}_B)_{tt}+(\boldsymbol{\Sigma}_W)_{tt}}$. This checks the shape of the model's marginal response distribution. It retains between-individual and within-individual deviations, so the points are dependent repeated observations. These plots are descriptive checks, not tests based on independent residuals.
 
-The plotting code is public, but the row-level residual table and point-based residual and quantile plots are withheld from this site and its reproducibility bundle because the empirical sources have different access, reuse, and provenance conditions. After obtaining an authorised input through the dataset-specific route, run the code locally and inspect the residual shape by trait, fitted mean, response boundary, and time. Compare any departure with the recorded response process before proposing a transformation or likelihood; a visually regular plot does not validate the Gaussian model.
+The plotting code is public, but the row-level residual table and point-based residual and quantile plots are withheld from this site and its reproducibility bundle because the empirical sources have different access, reuse, and provenance conditions. To replay those archived diagnostics, run the code locally with the matching archived fit and input and inspect the residual shape by trait, fitted mean, response boundary, and time. Compare any departure with the recorded response process before proposing a transformation or likelihood; a visually regular plot does not validate the Gaussian model.
 
 These checks also do not establish temporal independence. Within-dog serial correlation, for example, needs a separate analysis of lagged deviations or an explicit temporal covariance model. A reassuring quantile plot cannot answer that question.
 
 ## Screen time patterns in the earlier four-score dog fit {#screen-time-patterns-without-calling-them-a-test}
+
+::: {.callout-note collapse="true"}
+### Archived example: check whether a linear year effect is enough
 
 The earlier four-score dog illustration supplies a compact time screen from the accepted point fit. For each score and study year, it subtracts the fitted trait-specific linear mean and the fitted between-dog effect. It leaves the within-dog component in place, then displays the annual mean and one observed residual standard deviation. The bars are **not confidence intervals**. They show the spread of the model-dependent residuals among the 100 dogs assessed in each year. The panels use different y-scales, so compare patterns within a score rather than their plotted vertical spans across scores.
 
@@ -170,6 +70,7 @@ The screen is useful because a mean that consistently bends away from zero sugge
 ```{r}
 #| echo: true
 #| output: asis
+result_dir <- if (dir.exists("analysis/results")) "analysis/results" else "downloads"
 time_screen <- utils::read.csv(
   file.path(result_dir, "dogs_temporal_residual_by_year.csv"),
   check.names = FALSE
@@ -182,20 +83,21 @@ lag_one <- utils::read.csv(
 lag_one$lag1_correlation <- formatC(lag_one$lag1_correlation, format = "f", digits = 3)
 lag_one_view <- lag_one[c("trait_label", "n_lag_pairs", "lag1_correlation")]
 names(lag_one_view) <- c("score", "adjacent-year pairs", "descriptive lag-one correlation")
-render_scroll_table(
-  lag_one_view,
-  "Dog lag-one screen after subtracting the fitted between-dog effect; it is not an independence test",
-  "Dog lag-one screen table; correlation values are descriptive, not an independence test"
+knitr::kable(
+  lag_one_view, row.names = FALSE,
+  caption = "Descriptive lag-one correlations from the earlier four-score dog fit"
 )
 ```
 
-![Dog residual means by study year after subtracting the fitted trait-specific linear mean and fitted between-dog effect. Each panel is one score. Blue points show annual means; blue bars show plus or minus one observed residual standard deviation; the orange rule is zero. The y-scales differ by score. The figure is a descriptive screen, not a confidence-interval plot or a temporal-independence test.](downloads/dogs_temporal_residual_by_year.png){#fig-dogs-temporal-screen fig-alt="Four panels show trainability, chasing, excitability, and attachment and attention seeking across study years zero through eight. Blue points mark annual means of B-conditional, W-unsubtracted residuals, with blue bars for one observed standard deviation. An orange horizontal line marks zero in every panel. The y-scales differ by score, so vertical spans are compared within, not across, panels. The means vary across years, so the figure prompts a mean-model check rather than an independence claim."}
+![Dog residual means by study year after subtracting the fitted trait-specific linear mean and fitted between-dog effect. Each panel is one score. Blue points show annual means; blue bars show plus or minus one observed residual standard deviation; the orange rule is zero. The y-scales differ by score. Use the figure to decide whether to check the year effect further.](downloads/dogs_temporal_residual_by_year.png){#fig-dogs-temporal-screen fig-alt="Four panels show trainability, chasing, excitability, and attachment and attention seeking across study years zero through eight. Blue points mark annual means of B-conditional, W-unsubtracted residuals, with blue bars for one observed standard deviation. An orange horizontal line marks zero in every panel. The y-scales differ by score, so vertical spans are compared within, not across, panels. The means vary across years, so the figure prompts a mean-model check rather than an independence claim."}
 
 ::: {.figure-tools}
 [Open full-size figure](downloads/dogs_temporal_residual_by_year.png){target="_blank"} · [Download vector PDF](downloads/dogs_temporal_residual_by_year.pdf) · [Download table](downloads/dogs_temporal_residual_by_year.csv) · [Download code](downloads/28_dogs_temporal_diagnostic.R)
 :::
 
 The next action is to state a scientifically defensible alternative before refitting. For the dog example, that can be a trait-specific nonlinear year effect or a model with a defined temporal covariance. Retain the original and alternative outputs, inspect the same B/W covariance target, and report that changing the mean structure changes the adjusted covariance being described. Do not add AR1 simply because a descriptive lag-one correlation is nonzero.
+
+:::
 
 ## Turn a diagnostic into the next model-checking action
 
@@ -226,65 +128,65 @@ Read each card heading to identify the symptom, then consider what it may mean a
 ::: {.failure-card}
 ### Non-positive-definite Hessian
 
-**What it can mean:** A parameter is weakly identified, on a boundary, or the representation is too rich for the data.
+A parameter is weakly identified, on a boundary, or the representation is too rich for the data.
 
-**First useful response:** Keep the failed attempt. Compare a pre-specified simpler model using the same covariance target before trusting the coefficient table.
+Keep the failed attempt. Compare a pre-specified simpler model using the same covariance target before trusting the coefficient table.
 :::
 
 ::: {.failure-card}
 ### Large gradient after apparent convergence
 
-**What it can mean:** The optimizer stopped before reaching a stationary solution.
+The optimizer stopped before reaching a stationary solution.
 
-**First useful response:** Refit with a declared alternative optimizer or starting method. Do not call it a package discrepancy.
+Refit with a declared alternative optimizer or starting method. Do not call it a package discrepancy.
 :::
 
 ::: {.failure-card}
 ### Correlation near ±1 with a tiny variance
 
-**What it can mean:** A correlation based on a variance component near zero can be unstable.
+A correlation based on a variance component near zero can be unstable.
 
-**First useful response:** Inspect the variance and communality first. Report the boundary instead of the correlation alone.
+Inspect the variance and communality first. Report the boundary instead of the correlation alone.
 :::
 
 ::: {.failure-card}
 ### Different rows or fixed designs across engines
 
-**What it can mean:** The comparison now targets different data or mean structures.
+The comparison now targets different data or mean structures.
 
-**First useful response:** Rebuild one prepared long data frame and one fixed-effect design, then refit.
+Rebuild one prepared long data frame and one fixed-effect design, then refit.
 :::
 
 ::: {.failure-card}
 ### 3600-second time limits
 
-**What it can mean:** A duration may have been censored, or a non-event may have been coded as an observed time.
+A duration may have been censored, or a non-event may have been coded as an observed time.
 
-**First useful response:** Verify the event indicator and use an appropriate time-to-event or censored likelihood.
+Verify the event indicator and use an appropriate time-to-event or censored likelihood.
 :::
 
 ::: {.failure-card}
 ### Residual pattern by fitted mean or response boundary
 
-**What it can mean:** The assumed mean–variance relation or response likelihood may not describe the data well.
+The assumed mean–variance relation or response likelihood may not describe the data well.
 
-**First useful response:** Check the raw coding and specify a response-scale sensitivity model before refitting.
+Check the raw coding and specify a response-scale sensitivity model before refitting.
 :::
 
 ::: {.failure-card}
 ### Ordered residual pattern within an individual
 
-**What it can mean:** The within-individual covariance may omit temporal dependence.
+The within-individual covariance may omit temporal dependence.
 
-**First useful response:** Define the lag and test a declared temporal covariance or lagged-residual diagnostic. Do not infer independence from these plots.
+Define the lag and test a declared temporal covariance or lagged-residual diagnostic. Do not infer independence from these plots.
 :::
 
 ::: {.failure-card}
 ### No justified interval for the covariance target
 
-**What it can mean:** A point estimate alone does not show the uncertainty in the covariance quantity.
+A point estimate alone does not show the uncertainty in the covariance quantity.
 
-**First useful response:** Report the point summary as descriptive and plan a target-specific interval or calibration study.
+Report the point summary as descriptive and plan a target-specific interval or calibration study.
 :::
 :::
 
@@ -305,5 +207,5 @@ Write the result in this order: (i) the level, (ii) the trait pair or covariance
 Keep the fit-attempt table, acceptance table, covariance table, and the session information together. A failed fit is part of the record: it says where the current representation ceased to be numerically trustworthy.
 
 ::: {.nav-footer}
-Next: [Uncertainty: choose a target, then choose an interval.](uncertainty.html)
+Continue to [Uncertainty](uncertainty.html).
 :::

@@ -374,13 +374,10 @@ Changing a covariance changes this one picture, not a performance claim about
 either package.
 
 ::: {.callout-tip}
-## Reader checkpoint: use the red-knot figure
+## Reader checkpoint: use the charr figure {#reader-checkpoint-use-the-red-knot-figure}
 
-Open the [red-knot heatmaps](red-knots.html#fig-red-knots-intercept). In those panels, first choose B or W, then choose a pair of traits,
-and only then read a correlation. In the variance-share plot, choose one trait,
-then compare repeatability with B communality. This order prevents a strong B
-association from being mistaken for a within-occasion association, or for a
-trait's repeatability.
+Open the [six-panel charr figure](charr.html#read-the-six-panel-result). Find distance and exit time in panels A and B. Which panel compares fish, and which compares trials within fish? Then follow distance to panel E for communality at each level and panel F for repeatability. What is in the denominator each time?
+
 :::
 
 ## Package translation

@@ -7,23 +7,24 @@ subtitle: "A route from a biological question to interpreting multivariate behav
 When two behaviours vary together, do individuals that score higher on one also tend to score higher on the other? And when one individual scores higher than usual on one behaviour, does it also score higher than usual on the other? Explore both questions with [Arctic charr](charr.html) and [dogs](dogs-main-ten.html).
 :::
 
-## Where to start
+## Follow the examples {#where-to-start}
 
-1. **Learn the idea.** Read the [framework](framework.html) and see how we [prepare the repeated measurements](preparation.html).
-2. **Work through an example.** Start with [Arctic charr](charr.html) or [dogs](dogs-main-ten.html). Each lesson takes one pair of behaviours from the data to a fitted correlation and its figure.
-3. **Run the code.** Get the [data, scripts and figure code](downloads.html), then follow the [reproduction instructions](report-reproduce.html). To analyse your own measurements, start with the [own-data lesson](use-your-data.html).
+1. Start with the [framework](framework.html) and [prepare the data](preparation.html) to see what one repeated record represents.
+2. Follow the manuscript's [Arctic charr](charr.html) or [dog](dogs-main-ten.html) example from a biological question to a fitted correlation and figure.
+3. Try the same steps with [your own data](use-your-data.html), then check [diagnostics](diagnostics.html) and [uncertainty](uncertainty.html).
 
-For a different dataset or model, try [red knots](red-knots.html), [alternative dog models](dogs-fourteen.html), or [simulated random slopes](random-slopes.html).
+Find the manuscript figures, data and scripts under [Figures and code](downloads.html), and the commands for reproducing results under [Report and reproduce](report-reproduce.html). The [random-slopes extension](random-slopes.html) considers how individual responses can change across a predictor.
 
 ## Data and models
 
-The download includes the original charr workbook, compiled red-knot data and dog records with randomized IDs. The [data notes](data/README.md) give sources, acknowledgments and checksums. In the main lessons, both `glmmTMB` [@brooks2017glmmtmb; @mcgillycuddy2025parsimoniously] and `gllvmTMB` [@gllvmtmb2026] use the same observations and mean model.
+The examples use the original charr workbook and dog records with randomized IDs. The [data notes](data/README.md) give sources, acknowledgments and checksums. The lessons use `glmmTMB` [@brooks2017glmmtmb; @mcgillycuddy2025parsimoniously] and `gllvmTMB` [@gllvmtmb2026] with the same observations and mean model.
 
 ## Before you start
 
-You should be comfortable with R data frames, a univariate mixed model, and the distinction between a variance and a correlation. The [framework](framework.html) explains the notation alongside biological examples, and introduces the multivariate quantities before any package syntax. For the core lessons, allow time to inspect the data and interpret the figures, not only to run the models.
+You should be comfortable with R data frames, a univariate mixed model, and the distinction between a variance and a correlation. Saved outputs record the versions used, but do not provide a locked software environment. The [reproduction page](report-reproduce.html) distinguishes saved results from a fresh refit.
 
-The saved outputs name the R and package versions used for those fits. They are version records, not a locked software environment. Install the supporting packages from CRAN and follow the [gllvmTMB source repository](https://github.com/itchyshin/gllvmTMB) for its development build. `gllvmTMB` is experimental, and its interface may change between development builds. The reproduction page distinguishes saved results from a fresh refit.
+::: {.callout-note collapse="true"}
+## Install the software
 
 Install the CRAN packages used by the examples:
 
@@ -52,6 +53,8 @@ packageVersion("ggplot2")
 Installing today resolves the current development build, not a retained 0.7.1 source snapshot. Compare versions and rerun the checks rather than assuming the saved output applies unchanged. The installed reference builds did not retain source commit metadata; the [software record](downloads/software_versions.txt) documents the versions actually executed. Building a development package may require the R compilation tools for your operating system. Quarto is needed to render the website, but not to run the R analyses.
 
 [Download the reproduction ZIP](downloads/reproduction.zip) or [clone the repository](https://github.com/itchyshin/gllvm_integration), set the R working directory to its root, and run the included preparation scripts. The empirical inputs are already in `tutorial/data/`; no separate data download is required. The [reproduction page](report-reproduce.html) lists the commands for the worked analyses and figures. The full parametric bootstrap is computationally intensive and is run separately from the short teaching path.
+
+:::
 
 ::: {.callout-important}
 ## Evidence boundary

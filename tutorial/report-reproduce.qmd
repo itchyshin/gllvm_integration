@@ -8,6 +8,12 @@ title: "Report and reproduce"
 
 Reproducibility begins with an auditable statement of what was analysed. A rendered figure alone is not enough, and neither is a script without the row-selection and environment record that gives it meaning.
 
+## Worked example: report a ten-score dog result
+
+We used ten standardised behaviour scores from 100 dogs with nine annual records each. The Gaussian model had a separate intercept and linear study-year trend for each score, with three shared axes and trait-specific variance at each level.
+
+Dog-directed fear and touch sensitivity were positively associated both between dogs (0.501, 95% interval 0.327 to 0.642) and within dogs across years (0.174, 0.114 to 0.239). The direct between-minus-within contrast was 0.327 (0.139 to 0.491). For that interval, we subtracted the two correlations within each selected `glmmTMB` refit and took percentiles across 1,095 eligible pairs of 1,200 attempted. See the [dog contrast table](downloads/dogs-main-ten/dogs-correlation-contrasts.csv) and [bootstrap record](uncertainty.html#compare-the-bootstrap-records).
+
 ## Minimum reporting table
 
 | Item | Record |
@@ -21,18 +27,10 @@ Reproducibility begins with an auditable statement of what was analysed. A rende
 | Bootstrap ledger, if used | Resampling unit, seeds, attempted and accepted refits, failed-refit reasons, and the criteria used to include or exclude refits. |
 | Limits | Distributional assumptions, data-suitability boundaries, and conclusions not supported. |
 
-## Archived worked example: four repeated dog scores
-
-This worked paragraph and its linked results describe the earlier four-score analysis. They must not be reported as results from the separate ten-score dog model.
-
-**Methods.** We analysed 900 complete records from 100 dogs, each measured at nine annual occasions (years 0--8), for trainability, chasing, excitability, and attachment/attention-seeking scores. We centred and scaled each supplied bounded composite score without a nonlinear transformation. We fitted Gaussian models by maximum likelihood with a separate intercept and linear year trend for each trait. At both the between-dog (B) and within-occasion (W) levels, we prescribed a rank-one shared component plus trait-specific diagonal variance. The two implementations targeted the same B and W covariance matrices; for `gllvmTMB`, we excluded its separate tiny Gaussian epsilon residual from that comparison. We accepted a fit only when the optimiser converged, the Hessian was positive definite, and the maximum absolute gradient was at most 0.01. We quantified uncertainty with 95% percentile intervals from a parametric simulate-refit bootstrap, retaining and reporting failed refits. The intervals are conditional on the frozen Gaussian model and analysis specification.
-
-**Results.** Both retained implementations passed the numerical checks (maximum gradients 0.0016 for `glmmTMB` and 0.0054 for `gllvmTMB`) and agreed closely: the largest absolute difference between their covariance entries was $3.6\times10^{-6}$ for B and $1.6\times10^{-6}$ for W. In the `glmmTMB` fit, chasing repeatability was 0.728, meaning that 72.8% of its fitted variance was assigned to between-dog differences under this model. The prescribed shared rank-one component represented 0.105 of the fitted B variance for chasing. That communality is conditional on the four selected scores, their standardisation, the linear year adjustment, and the prescribed rank; it is not the proportion of total phenotypic variance explained by a discovered syndrome. Chasing repeatability had a conditional 95% bootstrap interval of 0.657--0.780. The full [dog interval ledger](downloads/bootstrap/dogs-legacy/dogs_trait_intervals.csv) reports all trait-level intervals, while the [correlation ledger](downloads/bootstrap/dogs-legacy/dogs_correlation_intervals.csv) reports both levels and paired contrasts. These are conditional on the same model and refit rule, rather than a general confidence statement about dog behaviour.
-
 ::: {.callout-note}
 ## Report unsuccessful attempts too
 
-Name the attempted model, the warning or failed diagnostic, and the change that produced the retained fit. For example: “The initial dog `glmmTMB` fit returned a false-convergence warning, and an observation-level diagonal formulation produced a near-zero-noise numerical problem. We retained the equivalent parameterisation with trait-specific Gaussian dispersion for the W diagonal and BFGS optimisation after it passed the stated convergence, Hessian, and gradient checks.” Keep the unsuccessful rows in the attempt table. A repaired fit does not erase the evidence that the result was sensitive to parameterisation or optimisation.
+Name the attempted model, the failed check, and what changed in a subsequent fit. For the ten-score example, the independent `glmmTMB` fit exceeded the gradient threshold. The [mapped-start comparison](dogs-main-ten.html#fit-the-same-model-in-both-packages) records both outcomes. Keep both in the attempt table so readers can see how the start affected the result.
 :::
 
 ## Fill-in reporting template
@@ -53,7 +51,7 @@ The earlier four-trait red-knot analysis used 464 periods from 58 birds and 1,77
 
 ## Report the retained bootstrap record
 
-Report an interval only with its target name and scale; resampling unit; seed list; frozen data and model identifiers; response-mask hash where responses are missing; one row per attempted refit; acceptance status and failure reason; and the interval calculation from retained refits. Link that ledger beside the point-summary table and report the attempted, fitted, accepted, and failed denominators. Retain every `stable = FALSE` row for transparency and read its exact limits cautiously.
+Report the target and scale, data and fitted model, resampling rule, screening criteria, attempted and retained counts, and percentile calculation. For a new campaign, save the seed list, response mask and one row per attempted refit with its acceptance status and reason. For the published charr and dog campaigns, link the bundled derived targets and receipts. These support recalculating the intervals among the retained refits. Full campaign runners and per-attempt histories for these two campaigns are unavailable in the ZIP.
 
 Do not silently discard non-converged draws, swap the covariance rank after seeing them, or call the result a model-free confidence interval. A bootstrap describes variation under the declared resampling and model procedure. Model checking and sensitivity analysis remain separate questions.
 
@@ -72,47 +70,62 @@ The local [downloads page](downloads.html) contains standalone analysis scripts,
 
 ## Run the main examples from the download
 
-Extract the [reproducibility ZIP](downloads/reproduction.zip). Open a terminal in the folder containing `tutorial/` and `analysis/`. Run these four commands to prepare both datasets and recalculate the intervals from the saved target draws.
+Extract the [reproduction ZIP](downloads/reproduction.zip). Open a terminal in the extracted folder containing `tutorial/` and `analysis/`.
+
+### Recalculate the saved intervals
+
+These scripts read the bundled retained draws and write percentile intervals to `analysis/cache/tutorial-data/`. Each prints how many draw pairs it used. These commands do not simulate datasets or rerun the original refits.
 
 ```sh
-Rscript --vanilla tutorial/data/prepare-charr.R
-Rscript --vanilla tutorial/data/prepare-dogs.R
 Rscript --vanilla tutorial/downloads/bootstrap/main-examples/summarise-draws.R charr
 Rscript --vanilla tutorial/downloads/bootstrap/main-examples/summarise-draws.R dogs
 ```
 
-The last two commands report the retained draw counts and write interval tables to `analysis/cache/tutorial-data/`. For fresh point fits, follow the commands in [Data and code](downloads.html#run-the-two-main-examples). The [Figure Gallery](downloads.html) uses saved outputs. Rendering the site runs the enabled teaching chunks and reads the saved results.
+### Prepare the data and fit the models
 
-The earlier `analysis/run_all.R` workflow needs source files outside the tutorial download. Use [the archived outputs](downloads.html) to inspect that analysis. For the six-trait red-knot model, follow the [red-knot extension](red-knots.html).
+Install `readxl`, `glmmTMB`, and `gllvmTMB` before fitting. Open **Install the software** on the [start page](index.html) for the package sources. Set `OPENBLAS_NUM_THREADS` and `OMP_NUM_THREADS` to `1` in your terminal environment before fitting. Each charr command uses one package. The dog script fits both packages and compares their starting values.
 
+```sh
+Rscript --vanilla tutorial/data/prepare-charr.R
+Rscript --vanilla tutorial/downloads/charr/fit-charr.R glmmTMB
+Rscript --vanilla tutorial/downloads/charr/fit-charr.R gllvmTMB
 
-A fresh fit can give slightly different estimates. After running the [fresh charr and dog fit commands](downloads.html#run-the-two-main-examples) and checking the `glmmTMB` fits, compare their focal point estimates with the archived figure tables:
+Rscript --vanilla tutorial/data/prepare-dogs.R
+Rscript --vanilla tutorial/downloads/dogs-main-ten/fit-dogs-main-ten.R
+```
+
+Check the fit diagnostics before interpreting the fresh estimates. Compare the fresh `glmmTMB` point estimates with the saved figure tables using the command below. The archived intervals stay with their archived estimates.
 
 ```sh
 Rscript --vanilla tutorial/downloads/compare-fresh-points.R
 ```
 
-Read the fresh-fit screen beside each estimate. The comparison does not attach archived intervals to the fresh fits.
+### Redraw the manuscript figures
 
-Use the archived draws to reproduce the published intervals. The [red-knot lesson](red-knots.html) also gives the script for simulating and refitting that model from scratch.
-
-The tutorial-only extension has its own complete entry point:
+The [Figure Gallery](downloads.html#figure-gallery) names the input files and links each plotting script. These scripts read saved results and write the plots to `tutorial/figures/figure-gallery/`.
 
 ```sh
-Rscript analysis/extensions/random-slopes.R
+Rscript --vanilla tutorial/downloads/figure-gallery/make-figure-2.R
+Rscript --vanilla tutorial/downloads/figure-gallery/make-figure-3.R
+Rscript --vanilla tutorial/downloads/figure-gallery/make-figure-4.R
+```
+
+### Run the extensions
+
+Use the [six-trait red-knot instructions](red-knots.html#recalculate-the-intervals-or-refit-the-model) for that study's fits and uncertainty. The temperature simulation and optional group comparison run together.
+
+```sh
+Rscript --vanilla analysis/extensions/random-slopes.R
 ```
 
 ## What each output is for
 
-::: {.output-purpose-table}
-| File | Use it for |
+| Output | What it shows |
 |---|---|
-| `analysis/results/acceptance.csv` | Decide whether an engine-dataset fit can be interpreted. |
-| `covariance.csv` | Inspect total, shared, and unique B/W covariance matrices. |
-| `repeatability.csv` | Report point repeatability by trait. |
-| `communalities.csv` | Report the share of fitted trait variance represented by the selected shared component. |
-| `engine_comparison.csv` | Check matched B/W covariance agreement after both fits pass the gate. |
-:::
+| [Charr contrast](downloads/charr/distance-exit-contrast.csv) and [dog contrasts](downloads/dogs-main-ten/dogs-correlation-contrasts.csv) | Saved between-minus-within estimates and bootstrap limits. |
+| [Figure Gallery source tables](downloads.html#figure-gallery) | Saved correlations, communalities, repeatabilities and coordinates for redrawing Figures 2 to 4. |
+| Fresh diagnostics and point tables in `analysis/cache/tutorial-data/` | What the scripts fitted in the reader's R environment, with the status of each fit. |
+| [Earlier analysis records](downloads.html#earlier-analyses) | Results for historical response sets and model specifications. |
 
 ## Provenance and access
 
@@ -131,6 +144,19 @@ A saved-result website render uses the retained artifacts when run with `--no-ex
 3. Each empirical lesson identifies whether its preparation and fit code ran during this render.
 4. Failed fits and suitability boundaries are visible.
 5. No manuscript-only source or private project link has entered the public teaching surface.
+
+## Archived worked example: four repeated dog scores
+
+<details>
+<summary>Reporting example for the earlier four-score model</summary>
+
+This worked paragraph and its linked results describe the earlier four-score analysis. They must not be reported as results from the separate ten-score dog model.
+
+**Methods.** We analysed 900 complete records from 100 dogs, each measured at nine annual occasions (years 0--8), for trainability, chasing, excitability, and attachment/attention-seeking scores. We centred and scaled each supplied bounded composite score without a nonlinear transformation. We fitted Gaussian models by maximum likelihood with a separate intercept and linear year trend for each trait. At both the between-dog (B) and within-occasion (W) levels, we prescribed a rank-one shared component plus trait-specific diagonal variance. The two implementations targeted the same B and W covariance matrices; for `gllvmTMB`, we excluded its separate tiny Gaussian epsilon residual from that comparison. We accepted a fit only when the optimiser converged, the Hessian was positive definite, and the maximum absolute gradient was at most 0.01. We quantified uncertainty with 95% percentile intervals from a parametric simulate-refit bootstrap, retaining and reporting failed refits. The intervals are conditional on the frozen Gaussian model and analysis specification.
+
+**Results.** Both retained implementations passed the numerical checks (maximum gradients 0.0016 for `glmmTMB` and 0.0054 for `gllvmTMB`) and agreed closely: the largest absolute difference between their covariance entries was $3.6\times10^{-6}$ for B and $1.6\times10^{-6}$ for W. In the `glmmTMB` fit, chasing repeatability was 0.728, meaning that 72.8% of its fitted variance was assigned to between-dog differences under this model. The prescribed shared rank-one component represented 0.105 of the fitted B variance for chasing. That communality is conditional on the four selected scores, their standardisation, the linear year adjustment, and the prescribed rank; it is not the proportion of total phenotypic variance explained by a discovered syndrome. Chasing repeatability had a conditional 95% bootstrap interval of 0.657--0.780. The full [dog interval ledger](downloads/bootstrap/dogs-legacy/dogs_trait_intervals.csv) reports all trait-level intervals, while the [correlation ledger](downloads/bootstrap/dogs-legacy/dogs_correlation_intervals.csv) reports both levels and paired contrasts. These are conditional on the same model and refit rule, rather than a general confidence statement about dog behaviour.
+
+</details>
 
 ::: {.nav-footer}
 Return to [Start](index.html), revisit [Diagnostics](diagnostics.html), or explore the optional extension: [Simulated random slopes and changing covariance.](random-slopes.html)

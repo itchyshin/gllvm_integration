@@ -8,7 +8,7 @@ title: "Uncertainty: choose a target, then choose an interval"
 For a chosen trait pair, is the uncertainty about the **between-individual correlation**, the **within-individual correlation**, their **difference**, a **repeatability**, or a **loading**? They are different targets. An interval for one is not an interval for another.
 :::
 
-Start here to choose an interval and to understand how the [charr](charr.html) and [dog](dogs-main-ten.html) examples replay their saved bootstrap results. The [six-trait red-knot lesson](red-knots.html#red-knot-uncertainty) has its own bootstrap. The earlier four-trait intervals describe a different fitted model. This page is for readers with a fitted model who want to decide what to report. Start with [Diagnostics](diagnostics.html) if the fit has not passed its numerical and data-suitability checks. Readers preparing a new dataset should first follow [Use your data](use-your-data.html), which supplies an executable audit, first fit, and package-supported bootstrap route.
+Start with the same question the data raised. For [Arctic charr](charr.html#compare-distance-and-exit-time-at-two-levels), how much more negative is the distance–exit time correlation between fish than across trials within fish? For [dogs](dogs-main-ten.html#correlations-between-dogs-and-within-dogs), how much more positive is the fear–touch sensitivity correlation between dogs than within dogs? Open the saved draws below to see how the intervals answer those questions. If you are working with a fresh fit, check [Diagnostics](diagnostics.html#checks-for-the-current-examples) first.
 
 ## Start with the quantity you want to estimate
 
@@ -22,7 +22,7 @@ The model has two covariance matrices, $\boldsymbol{\Sigma}_B$ and $\boldsymbol{
 | A trait is consistent | repeatability $R$ |
 | A trait participates in the selected shared axes | communality $c_B^2$ or $c_W^2$ |
 
-The contrast row matters. Do not infer a B--W difference because two marginal intervals overlap or do not overlap. Calculate $r_B-r_W$ in each generated-and-refitted data set, then take its percentiles.
+The contrast row matters. Do not infer a between-minus-within difference because two marginal intervals overlap or do not overlap. Calculate $r_B-r_W$ in each generated-and-refitted data set, then take its percentiles.
 
 ## What a parametric bootstrap does
 
@@ -36,7 +36,42 @@ For a frozen analysis specification, a parametric bootstrap:
 
 The result is a **model-conditional 95% percentile interval**. It quantifies variation under the selected model and frozen design choices. It does not demonstrate coverage for another rank, response distribution, missing-data mechanism, or temporal structure. That requires a separate simulation study.
 
-The archived four-trait red-knot bootstrap used 464 periods and 1,779 responses: body mass, gizzard mass, BMR, and exploration. Each simulated data set restored the same 77 missing BMR cells before refitting. Other observed traits from those periods remained in the likelihood. This did not impute BMR or model why it was missing; interpretation also depended on missingness being ignorable after the recorded year, diet, and repeated-measures design. These intervals belong to the earlier adjusted model, not the current six-trait intercept-only extension.
+## Compare the bootstrap records
+
+For each retained simulated dataset, subtract the within-level correlation from the between-level correlation. The two estimates come from the same selected `glmmTMB` refit. The interval comes from the 2.5th and 97.5th percentiles of those **differences**.
+
+| Main example | Retained of simulated | Point contrast | 95% percentile interval |
+|---|---:|---:|---:|
+| Charr, distance and exit time | 1,066 of 2,000 | −0.233 | −0.342 to −0.140 |
+| Dogs, dog-directed fear and touch sensitivity | 1,095 of 1,200 | 0.327 | 0.139 to 0.491 |
+
+Charr refits passed the recorded numerical and covariance checks in both packages. A positive-definite Hessian was recorded separately. For dogs, both packages needed an eligible fit from the positive between-variance start, and the [dog lesson](dogs-main-ten.html#correlations-between-dogs-and-within-dogs) explains the final screening step. In either example, the limits describe the retained draws.
+
+The archive stores a value for each target and draw, including the paired difference already computed during aggregation. Pick out the charr contrast and calculate its limits. Run the code from the extracted repository root.
+
+```{r}
+draw_dir <- "tutorial/downloads/bootstrap/main-examples"
+if (!dir.exists(draw_dir)) draw_dir <- "downloads/bootstrap/main-examples"
+charr_draws <- read.csv(file.path(draw_dir, "charr-target-draws.csv.gz"))
+distance_exit <- subset(
+  charr_draws,
+  quantity == "correlation_contrast" & trait_1 == "Distance" & trait_2 == "Exit time"
+)
+stopifnot(nrow(distance_exit) == 1066L, !anyDuplicated(distance_exit$draw))
+round(quantile(distance_exit$value, c(.025, .975)), 3)
+```
+
+Both limits are negative. The observed contrast is negative too, which here means the between-fish correlation was more negative than the within-fish correlation. The two individual correlation intervals answer their own level-specific questions.
+
+The [saved draws and receipts](downloads/bootstrap/main-examples/README.md) and [reproduction commands](report-reproduce.html#run-the-main-examples-from-the-download) show how to recalculate both sets of endpoints. The archive lacks the original simulated responses, full campaign runners and failed-refit histories needed to rerun those campaigns. A fresh point fit also has its own diagnostic record and does not inherit the saved limits.
+
+For a contrast with wide limits, read [Why uncertainty matters in the six-trait red-knot example](red-knots.html#red-knot-uncertainty). That extension uses its own intercept-only model and bootstrap.
+
+::: {.callout-note collapse="true"}
+### Archived four-trait red-knot campaign
+
+The older year- and diet-adjusted model used 464 periods, 1,779 observed responses and the same 77 missing BMR cells in every simulation. The [shard runner](downloads/bootstrap/21_bootstrap_uncertainty.R), [aggregator](downloads/bootstrap/36_aggregate_available_response_campaign.R) and [interval ledger](downloads/bootstrap/available-response/interval_summary.csv) record convergence, retries, failures and endpoint stability for that model. Keep that receipt separate from the six-trait example.
+:::
 
 ## Match the covariance target first
 
@@ -51,56 +86,18 @@ rr(0 + trait | individual, d = 1) +
 latent(0 + trait | individual, d = 1, unique = TRUE)
 ```
 
-For Gaussian data, the W-level diagonal can instead be supplied by `dispformula = ~ 0 + trait`. The current six-trait red-knot extension uses this option at W, alongside an `rr() + diag()` between-bird structure. The older adjusted four-trait analysis used `rr() + diag()` at W and fixed the ordinary residual variance near zero with `dispformula = ~ 0`. The dog model uses a W-level `rr()` with trait-specific dispersion. Do not include both a free W-level `diag()` and free trait-specific dispersion: they duplicate diagonal within-occasion variation. Each construction is matched to `unique = TRUE` only after reconstructing and comparing the full B and W matrices. Compare matrices and derived targets, never arbitrary loading signs.
+For Gaussian data, the W-level diagonal can instead be supplied by `dispformula = ~ 0 + trait`. The current six-trait red-knot extension uses this option at W, alongside an `rr() + diag()` between-bird structure. The dog model uses a W-level `rr()` with trait-specific dispersion. Do not include both a free W-level `diag()` and free trait-specific dispersion: they duplicate diagonal within-occasion variation. Each construction is matched to `unique = TRUE` only after reconstructing and comparing the full B and W matrices. Compare matrices and derived targets, never arbitrary loading signs.
 
 ## Interval tools have different jobs
 
 | Tool | Use | Main limitation |
 |---|---|---|
 | `glmmTMB` parametric simulate-refit bootstrap | Primary uncertainty for a declared correlation, contrast, repeatability, or communality | Many refits; conditional on the fitted model |
-| `gllvmTMB::extract_correlations(..., method = "wald")` | Fast Fisher-z/Wald-style correlation sensitivity display | Effective sample size is a transparent heuristic, not a calibrated mixed-model SE |
+| `gllvmTMB::extract_correlations(..., method = "wald")` | Fast Fisher-z/Wald-style correlation sensitivity display | Its effective sample size is a heuristic |
 | `gllvmTMB::extract_correlations(..., method = "bootstrap")` and `bootstrap_Sigma()` | Package-native simulate-refit interval for supported targets | Check interval status, failures, and simulator warnings |
-| `gllvmTMB::loading_ci()` | Wald or profile interval for a stated loading entry | A loading is sign- and rotation-dependent, not a correlation interval |
+| `gllvmTMB::loading_ci()` | Wald or profile interval for a stated loading entry | The result depends on the loading sign and rotation |
 
-`gllvmTMB` accepts `method = "profile"` for loading intervals, but a profile interval is deliberately unavailable for trait correlations: its constrained correlation-profile prototype is not yet adequate. “Profile” is a property of a particular target and implementation, not a label that validates every interval.
-
-## Compare the bootstrap records
-
-- [Arctic charr](charr.html) retained 1,066 of 2,000 simulated datasets. Both packages had to pass the recorded refit checks. A positive definite Hessian was recorded separately.
-- [Ten-score dogs](dogs-main-ten.html) retained 1,095 of 1,200. Both packages needed an eligible fit from the positive between-variance start. The lesson explains why a further 16 datasets were excluded.
-- [Six-trait red knots](red-knots.html#red-knot-uncertainty) use a separate `gllvmTMB` bootstrap and require a positive definite Hessian for retained refits.
-
-The charr and dog intervals come from the selected `glmmTMB` fits. The download includes their retained target draws, which lets you recalculate the intervals. For the full red-knot simulation and refit procedure, follow the six-trait lesson. The older four-trait red-knot archive below has its own scripts and attempt records.
-
-The following sketch shows how a direct difference is computed within each refit.
-
-```{r, eval=FALSE}
-# Pseudocode: do not alter data, formula, rank, or target after seeing draws.
-set.seed(20260908)
-attempts <- vector("list", 2000)
-
-for (b in seq_along(attempts)) {
-  simulated_response <- simulate_from_frozen_glmm_model(fit_glmm, seed = b)
-  analysis_response <- restore_observed_response_mask(
-    simulated_response, observed_response_mask
-  )
-  refit <- try(refit_same_glmm_specification(fit_glmm, analysis_response), silent = TRUE)
-
-  attempts[[b]] <- record_attempt(seed = b, fit = refit, targets = function(fit) {
-    Sigma <- reconstruct_B_and_W(fit)
-    r_B <- cov2cor(Sigma$B)["mass", "gizzard"]
-    r_W <- cov2cor(Sigma$W)["mass", "gizzard"]
-    c(r_B = r_B, r_W = r_W, r_B_minus_r_W = r_B - r_W)
-  })
-}
-
-accepted <- keep_numerically_eligible_refits(attempts)
-quantile(vapply(accepted, `[[`, numeric(1), "r_B_minus_r_W"), c(.025, .975))
-```
-
-The helper names above label steps; they are not hidden package functions. The [archived four-trait shard runner](downloads/bootstrap/21_bootstrap_uncertainty.R) and [aggregator](downloads/bootstrap/36_aggregate_available_response_campaign.R) are longer because they record convergence, gradients, covariance checks, boundary flags, retry history, and every failure. Do not replace that audit record with a bare `quantile()` call.
-
-The released archived campaign record gives the attempted, accepted, retried, and failed denominators for that earlier four-trait model. Read those red-knot intervals only when the receipt confirms the 464-period, 1,779-response pattern and the restored 77-cell BMR mask. They are not intervals for the six-trait intercept-only model. Correlation, B-minus-W, repeatability, and communality rows carry their own stability flag. A 95% interval has a lower and an upper limit; read any `stable = FALSE` row cautiously rather than treating it as decisive.
+`gllvmTMB` accepts `method = "profile"` for loading intervals, but a profile interval is deliberately unavailable for trait correlations: its constrained correlation-profile prototype is not yet adequate.
 
 ## gllvmTMB: fast checks and a matched bootstrap route
 
@@ -158,13 +155,13 @@ If simulation warns that a random-effect tier was not redrawn, its interval can 
 ## Compare implementations as three separate questions
 
 1. **Point target:** do reconstructed $\boldsymbol{\Sigma}_B$, $\boldsymbol{\Sigma}_W$, correlations, repeatabilities, and communalities agree under a matched specification?
-2. **Uncertainty calculation:** does the primary `glmmTMB` bootstrap agree broadly with an appropriate `gllvmTMB` interval for the same derived target? Compare bounds and failure records, not a loading interval with a correlation interval.
+2. **Uncertainty calculation:** does the primary `glmmTMB` bootstrap agree broadly with an appropriate `gllvmTMB` interval for the same derived target? Compare bounds and failure records for the same target.
 3. **Scientific conclusion:** does the biological statement survive uncertainty and model-checking limits? Software agreement does not establish causation, distributional adequacy, or coverage across designs.
 
 For charr and dogs, the selected `glmmTMB` refits supply the published intervals. In the six-trait red-knot lesson, the selected `gllvmTMB` fit supplies the estimates and the bootstrap. Agreement between packages checks the implementation. The interval belongs to its own model and refit rule.
 
 ## Report it so a reader can assess it
 
-Name the target and level first: “The between-individual correlation between body mass and gizzard mass was [estimate], with a model-conditional 95% percentile-bootstrap interval of [lower] to [upper].” Then state the sample size in the unit relevant to that analysis, observed trait counts, response scale, mean adjustment, rank, unique-variance convention, attempted and accepted refits, and relevant warnings. For example, the red-knot analysis uses 464 retained periods, while the dog example uses 900 annual records; neither count applies to every analysis.
+Start with the pair and the level. For example, “The estimated between-fish correlation between distance and exit time was [estimate], with a 95% bootstrap percentile interval of [lower] to [upper] among the retained refits.” Then identify the observations, response scale, mean adjustment, rank and refit screening rule. Keep the counts tied to the model. For instance, the ten-score dog example uses 900 annual records from 100 dogs.
 
-For a contrast, write the contrast directly: “The B-minus-W correlation interval was calculated inside each bootstrap refit.” Do not call one association stronger because one marginal interval is narrower or excludes zero while the other does not. [Report and reproduce](report-reproduce.html) gives a reporting template, and [Downloads](downloads.html) contains the complete reproducibility record.
+For a contrast, write the contrast directly: “The B-minus-W correlation interval was calculated inside each bootstrap refit.” Do not call one association stronger because one marginal interval is narrower or excludes zero while the other does not. [Report and reproduce](report-reproduce.html) gives a reporting template, and [Downloads](downloads.html) contains the available derived results and receipts.

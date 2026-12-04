@@ -16,50 +16,14 @@ title: "Prepare data: set the comparison plan before fitting"
 
 ## Start from documented inputs
 
-From the extracted [reproduction ZIP](downloads/reproduction.zip) or a clone, open a terminal in the folder containing `analysis/` and `tutorial/`. The inputs are in `tutorial/data/`. See the [data notes](data/README.md) for sources, acknowledgments, and checksums.
-
-Prepare the two main examples first. Run the third command for the red-knot extension.
-
-```sh
-Rscript tutorial/data/prepare-charr.R
-Rscript tutorial/data/prepare-dogs.R
-Rscript tutorial/data/prepare-red-knots.R
-```
-
-Each script records aggregate counts and writes its fit-ready object under the ignored `analysis/cache/tutorial-data/` directory. It does not download data or write dog-level rows into the public result tables.
+The [data notes](data/README.md) give the sources and checksums. Use the [run instructions](report-reproduce.html#run-the-main-examples-from-the-download) to prepare the two datasets. The scripts record aggregate counts and save fit-ready objects in `analysis/cache/tutorial-data/`.
 
 | Example | Source records | Analysis records | Repeated structure | Responses used |
 |---|---:|---:|---|---|
 | Arctic charr | 2,370 trials | 2,370 trials; 21,278 observed values | 1,185 fish; two trials each | Nine behaviours selected for the teaching analysis; see the [prepared trait list](charr.html#read-the-six-panel-result) |
 | Dogs | 900 annual records | 900 records; 9,000 scores | 100 dogs; nine years each | Ten scores with fewer than half their responses at zero |
-| Red knots | 464 periods | 464 periods; 2,101 observed values | 58 birds; period key `RNR:year:replicate` | Six traits; activity and feeding occur in year one only |
 
-The red-knot records include measurements made at different times. Read a few
-rows and compare the bird-period key with the measurement columns:
-
-```{r}
-data_folder <- "tutorial/data"
-if (!dir.exists(data_folder)) data_folder <- "data"
-
-knots_raw <- utils::read.csv(
-  file.path(data_folder, "red-knots-original.csv"),
-  check.names = FALSE
-)
-knots_example <- head(knots_raw[, c(
-  "RNR", "year", "diet", "replicate", "mass", "gizzard", "BMR_W", "exploration"
-)])
-knitr::kable(knots_example, caption = "Example red-knot measurements from the bundled source file.")
-```
-
-Here, one bird-period means one unique combination of bird (`RNR`), year and
-replicate. This is the grouping used for within-period covariance. The red-knot
-source documents mass at the exploration observation but BMR from a separate
-measurement. Therefore `RNR:year:replicate` is a **within-period key**, not
-evidence that every trait was observed simultaneously. Its W covariance
-summarizes joint deviations for the records treated as one period, not a
-universal moment-to-moment state.
-
-The red-knot data have 77 missing BMR measurements, predominantly in year 0. The **available-response analysis** keeps all periods and uses each observed trait value. A period with missing BMR still contributes its other observed measurements. This is not imputation and does not model why BMR is missing. The six-trait model uses trait-specific intercepts without adjusting for year or diet. Interpret the results with the concentration of missing measurements in year 0 in mind.
+Start with [two trials from one fish](charr.html#look-at-two-trials-from-one-fish). The same fish number can occur in different forms, so combine form and fish number before using trial to mark a repeat. If a trait is missing on a trial, the other recorded traits can still contribute to the fit. The [red-knot extension](red-knots.html#keep-each-observed-response) gives a second example where the occasion is a study period.
 
 ## The comparison plan
 
@@ -78,6 +42,9 @@ workbook and identifying one fish's two trials. The `Morph` and `Indiv`
 columns together identify the fish; `Replicate` identifies the trial.
 
 ```{r}
+data_folder <- "tutorial/data"
+if (!dir.exists(data_folder)) data_folder <- "data"
+
 charr_raw <- readxl::read_excel(
   file.path(data_folder, "arctic-charr-original.xlsx"),
   sheet = "Sheet 1 - Tableau 1"
