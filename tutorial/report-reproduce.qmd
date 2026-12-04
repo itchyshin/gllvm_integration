@@ -125,7 +125,6 @@ Rscript --vanilla analysis/extensions/random-slopes.R
 | [Charr contrast](downloads/charr/distance-exit-contrast.csv) and [dog contrasts](downloads/dogs-main-ten/dogs-correlation-contrasts.csv) | Saved between-minus-within estimates and bootstrap limits. |
 | [Figure Gallery source tables](downloads.html#figure-gallery) | Saved correlations, communalities, repeatabilities and coordinates for redrawing Figures 2 to 4. |
 | Fresh diagnostics and point tables in `analysis/cache/tutorial-data/` | What the scripts fitted in the reader's R environment, with the status of each fit. |
-| [Earlier analysis records](downloads.html#earlier-analyses) | Results for historical response sets and model specifications. |
 
 ## Provenance and access
 

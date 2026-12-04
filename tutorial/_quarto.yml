@@ -67,6 +67,12 @@ website:
             text: Arctic charr
           - href: dogs-main-ten.qmd
             text: Dogs
+      - text: Extensions
+        menu:
+          - href: red-knots.qmd
+            text: Red knots
+          - href: random-slopes.qmd
+            text: Random slopes
       - href: use-your-data.qmd
         text: Use your data
       - href: downloads.qmd
@@ -89,12 +95,17 @@ website:
           - charr.qmd
           - href: dogs-main-ten.qmd
             text: Dogs
+      - section: Extensions
+        contents:
+          - href: red-knots.qmd
+            text: Red knots
+          - href: random-slopes.qmd
+            text: Random slopes
       - use-your-data.qmd
       - section: Next steps
         contents:
           - diagnostics.qmd
           - uncertainty.qmd
-          - random-slopes.qmd
           - report-reproduce.qmd
           - downloads.qmd
 

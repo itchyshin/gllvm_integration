@@ -13,7 +13,9 @@ When two behaviours vary together, do individuals that score higher on one also 
 2. Follow the manuscript's [Arctic charr](charr.html) or [dog](dogs-main-ten.html) example from a biological question to a fitted correlation and figure.
 3. Try the same steps with [your own data](use-your-data.html), then check [diagnostics](diagnostics.html) and [uncertainty](uncertainty.html).
 
-Find the manuscript figures, data and scripts under [Figures and code](downloads.html), and the commands for reproducing results under [Report and reproduce](report-reproduce.html). The [random-slopes extension](random-slopes.html) considers how individual responses can change across a predictor.
+Find the manuscript figures, data and scripts under [Figures and code](downloads.html), and the commands for reproducing results under [Report and reproduce](report-reproduce.html). 
+
+Try [Red knots](red-knots.html) to see how physiology and behaviour vary together when traits have different sample sizes. The [random-slopes extension](random-slopes.html) shows how individual responses can change across a temperature gradient.
 
 ## Data and models
 

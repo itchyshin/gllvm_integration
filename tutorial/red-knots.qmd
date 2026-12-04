@@ -1,5 +1,5 @@
 ---
-title: "Red knots: six traits with no predictors"
+title: "Red knots: how physiology and behaviour vary together"
 description: "An online extension showing how incomplete repeated measurements can inform between-bird and within-period covariance models."
 ---
 
@@ -7,13 +7,17 @@ description: "An online extension showing how incomplete repeated measurements c
 **Question.** Do red knots that differ in one physiological or behavioural measure also differ in another? When a measure differs from a bird's usual value, how does another measure tend to differ within that recorded period?
 :::
 
-This is an **online extension** to the main Arctic charr and dog examples. It keeps six traits and every observed response, then uses trait-specific intercepts without diet or year predictors. That simple model makes the distinction between-bird and within-period covariance easy to see. It also leaves study-design differences in the covariance components, so treat these estimates as an illustration rather than an adjusted biological conclusion.
+Body mass, gizzard mass and basal metabolic rate describe different aspects of a bird’s physiology. Exploration, activity and feeding describe its behaviour. Do birds with a larger gizzard tend to be heavier? When a bird has a larger gizzard than usual, is it also heavier than usual during that period? These are two questions about trait integration. The first compares birds, and the second compares periods within each bird.
+
+The model estimates a mean for each trait and keeps all observed responses. Year and diet are left out of the mean model, so differences associated with the study design can contribute to the fitted associations.
 
 The measurements come from captive red knots studied across non-breeding seasons [@kok2019within; @mathot2020redknots]. The included file combines the data used in those studies; both are cited in the [data notes](data/README.md) and References. All input data and scripts are included here so the analysis can be run from a repository checkout.
 
 ## Keep each observed response
 
-There are 58 birds and 464 recorded periods. Each period is one unique bird-by-year-by-replicate record. Six traits contribute 2,101 observed values. Some periods have a missing response, but their other measurements remain in the model. Activity and feeding were observed only in year 1; this pattern is a reason to be cautious when interpreting between-year or within-period associations.
+The dataset contains **58 birds, 464 periods and 2,101 observed measurements** across six traits. Each period is one bird-by-year-by-replicate record and can contribute several measurements. The 58 birds provide the individuals for estimating between-bird associations. Their repeated periods provide the comparisons within birds. The 2,101 measurements are the observed trait values across those periods.
+
+Look at the counts for whatever traits you want to compare. Body mass and gizzard mass were recorded in all 464 periods. Activity and feeding each have 161 observations from 54 birds, all in year 1. A dataset with hundreds of periods can still give wide intervals for particular associations. The [worked intervals below](#red-knot-uncertainty) show what that looks like.
 
 | Trait | Observed values | Missing values |
 |---|---:|---:|
