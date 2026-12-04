@@ -158,9 +158,6 @@ Wide intervals are common in panel E. All twelve communality intervals span at l
 
 We simulated the same fitted Gaussian model and kept the observed response pattern fixed. Of 2,000 attempts, 1,361 passed the convergence, Hessian, gradient and covariance checks. For 638 of the 639 excluded datasets, none of the attempted fits had a positive definite Hessian. The percentiles describe the retained refits under this model and rank. From the first 1,500 simulations to the full run, the largest change in an interval limit was 0.054. The same correlation intervals excluded zero. See the [fit and bootstrap records](downloads/extensions/red-knots-intercept-bootstrap-receipt.csv) and the [full interval table](downloads/extensions/red-knots-intercept-bootstrap-intervals.csv). The [reference receipt](downloads/extensions/red-knots-intercept-bootstrap-reference.csv) records the point-fit recipe used to initialise the campaign. The later [figure receipt](downloads/extensions/red-knots-intercept-bootstrap-figure-receipt.csv) identifies the campaign and the exact interval and draw files used for the figure.
 
-The earlier four-trait model adjusted for year and diet. Its between-bird communality interval ran from **0.37 to nearly 1.00** for gizzard mass and from **0.05 to 0.77** for BMR. Those [archived intervals](downloads/bootstrap/available-response/interval_summary.csv) illustrate the same question under a different model.
-
-
 The ordination panels retain `BMR_W`, the source variable name for basal metabolic rate. The correlation and variance-share panels use shorter reader-facing labels. The [complete R script](downloads/extensions/fit_red_knots_intercept_only.R) recreates data preparation, both model fits, extracted summaries and the six-panel figure. Run it from the repository root with `Rscript tutorial/downloads/extensions/fit_red_knots_intercept_only.R`.
 
 ## Compare the tested ranks

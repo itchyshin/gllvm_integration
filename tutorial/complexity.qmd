@@ -81,8 +81,8 @@ Use maximum likelihood (ML) for the rank comparison in these matched grids. For 
 
 A rank-one structure does not prove a single biological mechanism. A high rank does not prove complexity in nature. Both reflect a model representation conditional on traits, scaling, rows, residual convention, and the candidate grid.
 
-The [fourteen-score dog lesson](dogs-fourteen.html) works through a real rank grid with 14 behavioural scores. It shows how information criteria and fit diagnostics can point in different directions, and why the chosen rank must be interpreted alongside the score distributions.
+The [ten-score dog rank comparison](dogs-main-ten.html#how-many-shared-axes) shows how to compare 3/3 and 4/3 fits using the same records and scores.
 
 ::: {.nav-footer}
-Next: [Fourteen dog scores: compare ranks for the full behavioural suite.](dogs-fourteen.html)
+Next: [Compare the tested ranks in Dogs](dogs-main-ten.html#how-many-shared-axes).
 :::

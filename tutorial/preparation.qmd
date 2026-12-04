@@ -86,8 +86,7 @@ documented in the source audit. It never turns missing responses into zeros.
 The dog file retains all 14 supplied scores. The main lesson selects ten
 scores with fewer than half of their responses exactly zero. This keeps the
 teaching example readable; it does not imply that the four omitted scores lack
-biological value. [Fourteen dog scores](dogs-fourteen.html) analyses the full
-suite separately.
+biological value.
 
 The red-knot preparation retains six traits and the full response mask. It
 logit-transforms the three proportions before standardising them. Activity and

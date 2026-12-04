@@ -67,12 +67,6 @@ The [saved draws and receipts](downloads/bootstrap/main-examples/README.md) and 
 
 For a contrast with wide limits, read [Why uncertainty matters in the six-trait red-knot example](red-knots.html#red-knot-uncertainty). That extension uses its own intercept-only model and bootstrap.
 
-::: {.callout-note collapse="true"}
-### Archived four-trait red-knot campaign
-
-The older year- and diet-adjusted model used 464 periods, 1,779 observed responses and the same 77 missing BMR cells in every simulation. The [shard runner](downloads/bootstrap/21_bootstrap_uncertainty.R), [aggregator](downloads/bootstrap/36_aggregate_available_response_campaign.R) and [interval ledger](downloads/bootstrap/available-response/interval_summary.csv) record convergence, retries, failures and endpoint stability for that model. Keep that receipt separate from the six-trait example.
-:::
-
 ## Match the covariance target first
 
 Ordinary `gllvmTMB::latent()` defaults to `unique = TRUE`; the tutorials write that argument explicitly. It contains a shared low-rank component plus a diagonal unique component. In `glmmTMB`, `rr()` supplies only the shared part, so each level needs one declared source for its diagonal unique component. Usually that source is `diag()`.

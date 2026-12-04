@@ -7,12 +7,10 @@ project:
     - preparation.qmd
     - charr.qmd
     - dogs-main-ten.qmd
-    - dogs.qmd
     - use-your-data.qmd
     - diagnostics.qmd
     - uncertainty.qmd
     - complexity.qmd
-    - dogs-fourteen.qmd
     - ordination.qmd
     - report-reproduce.qmd
     - random-slopes.qmd
@@ -37,17 +35,12 @@ project:
     - downloads/charr/**
     - downloads/dogs-main-ten/**
     - downloads/extensions/**
-    - downloads/dogs14/**
     - "!downloads/data/**"
     - "!_site/**"
     - "!downloads/marginal_residuals.csv"
     - "!downloads/marginal-qq*"
     - "!downloads/marginal-residuals*"
     - "!downloads/red-knot-input-preview*"
-    - "figures/dogs14-ordination-B-interactive.html"
-    - "figures/dogs14-ordination-B-interactive_files/**"
-    - "figures/dogs14-ordination-W-interactive.html"
-    - "figures/dogs14-ordination-W-interactive_files/**"
 
 bibliography: references.bib
 

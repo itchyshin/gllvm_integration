@@ -44,7 +44,7 @@ This page uses the same notation as the manuscript: $\boldsymbol\Sigma_B$ and $\
 
 ## A rank-one ordination has one axis
 
-The archived four-trait red-knot and four-score dog models used rank one at each level. The current six-trait red-knot extension uses two axes per level, as does Arctic charr. The manuscript dog model uses three axes per level. In a rank-one fit, each individual has one B score and each occasion has one W score. A one-dimensional display has no meaningful vertical latent coordinate: any vertical spread is only visual jitter so that points do not cover each other.
+Here is a simple simulated example. A one-dimensional display has no meaningful vertical latent coordinate: any vertical spread is only visual jitter so that points do not cover each other.
 
 ![Known one-dimensional B and W scores with their known loadings from a six-trait teaching simulation. The two score strips have one horizontal latent coordinate only; vertical spread is visual jitter. B loadings differ from W loadings because they describe separate covariance structures.](figures/ordination-rank-one.png){#fig-ordination-rank-one fig-alt="Four-panel known-truth simulation. Top-left is a strip of 80 individual scores on one between-individual axis; top-right shows six known loadings, with mass and gizzard positive and exploration negative in the displayed orientation. Bottom-left is a denser strip of 480 occasion scores on one within-individual axis; bottom-right shows six loadings, with activity positive and BMR negative. The vertical spread of score points is jitter only, not a second axis."}
 
@@ -76,17 +76,9 @@ ordination_W$loadings
 
 The plotted sign can reverse with no change to the fitted covariance. In rank two or higher, axes can rotate as well. These representations make the same $\boldsymbol\Lambda\boldsymbol\Lambda^{\mathsf T}$, so compare reconstructed $\boldsymbol\Sigma_B$, $\boldsymbol\Sigma_W$, correlations, and uncertainty rather than interpreting an arrow direction in isolation. When $\boldsymbol\Psi$ is nonzero, arrow angles do not equal total trait correlations.
 
-## Why a separate two-axis teaching example
+## Why two axes change the display
 
-The archived four-trait teaching examples use one shared axis at each level. A rank-two model with free unique variances would have
-
-$$
-T(d+1)-d(d-1)/2=4(2+1)-2(2-1)/2=11
-$$
-
-covariance parameters at each level, but a four-trait covariance matrix has only $4(4+1)/2=10$ distinct entries. This basic count already rules out that parameterisation before considering the amount and balance of real data. Drawing two axes for the four-trait red-knot or four-score dog model would therefore add visual complexity without representing those selected empirical fits. The fourteen-score dog exercise later on this page is different: its two criterion-leading candidate fits have ranks one and three, so their loading structures can be displayed at those ranks. The downloadable [canonical loading table](downloads/dogs14/model_canonical_loadings.csv) gives the coordinates used in the rank-three projections.
-
-The following example instead simulates six Gaussian traits, 80 individuals, and six occasions per individual with two known B axes and two known W axes. With $T=6$ and $d=2$, the same count is 17 parameters, below the 21 entries of an unstructured covariance matrix. This is only a necessary counting check; healthy diagnostics, suitable design, and sensitivity analyses are still required for real data.
+Charr and red knots use two axes at each level. Dogs use three, which the [dog lesson](dogs-main-ten.html#ordination-how-do-all-ten-behaviours-vary-together) shows in separate pairwise projections.
 
 ![Known B and W two-axis score spaces from the six-trait teaching simulation. Each point is a known simulated latent score. Each arrow is a known loading rescaled only to fit the display. The B and W spaces are separate, so their axes and point clouds should not be compared as if they share one coordinate system.](figures/ordination-rank-two.png){#fig-ordination-rank-two fig-alt="Two side-by-side biplots from a six-trait simulation. The left plot shows individual scores and known between-individual loadings: mass and gizzard point mainly along positive axis one, while activity and feeding point mainly along positive axis two. The right plot shows occasion scores and within-individual loadings: mass and gizzard point positively on both axes, whereas feeding points positively on axis one and negatively on axis two. These are separate B and W coordinate systems; arrow directions describe the simulated shared structure, not total correlations."}
 
@@ -95,59 +87,6 @@ The following example instead simulates six Gaussian traits, 80 individuals, and
 :::
 
 The arrows point toward increasing values of the displayed shared axes. Traits that have similar arrows load similarly on those axes. This is a compact description of the shared component; it does not establish that those traits have the same total correlation, causal relation, or biological function. The point cloud is also not a hypothesis test. For this reason, a manuscript should normally lead with covariance summaries and interval evidence, then use ordination as an explanatory or supplementary display.
-
-## Fourteen dog scores: two competing rank views
-
-<details>
-<summary>Earlier fourteen-score sensitivity analysis and figures</summary>
-
-The [fourteen-score dog lesson](dogs-fourteen.html) compares all sixteen combinations of between-dog and within-dog ranks from zero to three. Among fits that passed the numerical checks, AIC was lowest for rank $(3,3)$, the largest rank pair tested; BIC was lowest for $(1,1)$. The criteria disagree. These are two descriptions of the same Gaussian working analysis, not evidence that one rank is biologically correct. The 3+3 fit is at the search boundary, and the zero-heavy scores and rank sensitivity limit interpretation. No 95% intervals were calculated for the fourteen-score analysis.
-
-The figures below display **trait loadings only**. They do not show individual dogs or annual records. The 1+1 view shows each trait's loading on one shared axis at each level. The 3+3 view shows all three pairwise projections separately for between-dog and within-dog covariance, so no axis is omitted. Each level and rank has its own coordinate system. For compactness, the static rank-three figures use shortened trait labels. The [canonical loading table](downloads/dogs14/model_canonical_loadings.csv) gives the full trait names and exact values when labels overlap; the interactive views below provide another way to inspect the same loadings.
-
-On a phone, swipe sideways within a dog-loading figure to read its labels; each figure can also be opened at full size or downloaded as a PDF.
-
-![Rank-one trait loadings from the fourteen-score dog analysis. The left panel shows between-dog loadings and the right panel shows within-dog loadings for the same fourteen traits. Each point shows one behaviour's loading on the shared axis; horizontal segments connect the estimate to zero. No dog or annual-record points are shown.](figures/dogs14-ordination-11.png){#fig-dogs14-ordination-11 fig-alt="Two horizontal loading plots, between dogs on the left and within dogs on the right. Each shows the fourteen behaviours' loadings on one shared axis, with a zero line. In the displayed orientation, stranger-directed aggression and excitability have the strongest positive between-dog loadings; dog-directed fear and stranger-directed fear have the strongest positive within-dog loadings. These are trait loadings, not positions of individual dogs or dog-year records, and not total correlations."}
-
-::: {.figure-tools}
-[Open full-size PNG](figures/dogs14-ordination-11.png){target="_blank"} · [Download PDF](figures/dogs14-ordination-11.pdf)
-:::
-
-For rank three, each panel projects the same loading coordinates onto a different pair of axes. A pairwise projection can hide information from the third axis, which is why all three are included. The separate B and W figures use their own scales and should not be compared as though they shared a common orientation.
-
-![Between-dog rank-three trait-loading projection on axes one and two. Each point shows one behaviour's loading values on these two axes; a line from the origin connects the point to zero.](figures/dogs14-ordination-r3-B-12.png){#fig-dogs14-ordination-B12 fig-alt="Between-dog loading projection on displayed axes one and two, using the orientation in the downloadable coordinates. Dog-directed fear loads positively on both axes; energy loads positively on axis one and negatively on axis two. All fourteen behaviours are shown as trait loadings; no individual dogs or dog-year records are plotted. This is one projection of a three-axis structure, not a complete correlation display."}
-
-![Between-dog rank-three trait-loading projection on axes one and three. Each point shows one behaviour's loading values on these two axes.](figures/dogs14-ordination-r3-B-13.png){#fig-dogs14-ordination-B13 fig-alt="Between-dog loading projection on displayed axes one and three, using the orientation in the downloadable coordinates. Stranger-directed aggression loads positively on both axes; dog-directed fear loads positively on axis one and negatively on axis three. All fourteen behaviours are shown as trait loadings; no individual dogs or dog-year records are plotted. This is one projection of a three-axis structure, not a complete correlation display."}
-
-![Between-dog rank-three trait-loading projection on axes two and three. Each point shows one behaviour's loading values on these two axes.](figures/dogs14-ordination-r3-B-23.png){#fig-dogs14-ordination-B23 fig-alt="Between-dog loading projection on displayed axes two and three, using the orientation in the downloadable coordinates. Dog-directed fear loads positively on axis two and negatively on axis three; energy loads negatively on both. All fourteen behaviours are shown as trait loadings; no individual dogs or dog-year records are plotted. This is one projection of a three-axis structure, not a complete correlation display."}
-
-::: {.figure-tools}
-[Download between-dog axes 1–2 PDF](figures/dogs14-ordination-r3-B-12.pdf) · [axes 1–3 PDF](figures/dogs14-ordination-r3-B-13.pdf) · [axes 2–3 PDF](figures/dogs14-ordination-r3-B-23.pdf)
-:::
-
-![Within-dog rank-three trait-loading projection on axes one and two. Each point shows one behaviour's loading values on these two axes.](figures/dogs14-ordination-r3-W-12.png){#fig-dogs14-ordination-W12 fig-alt="Within-dog loading projection on displayed axes one and two, using the orientation in the downloadable coordinates. Dog-directed and stranger-directed fear load positively on axis one and negatively on axis two; excitability loads positively on both. All fourteen behaviours are shown as trait loadings; no individual dogs or dog-year records are plotted. This is one projection of a three-axis structure, not a complete correlation display."}
-
-![Within-dog rank-three trait-loading projection on axes one and three. Each point shows one behaviour's loading values on these two axes.](figures/dogs14-ordination-r3-W-13.png){#fig-dogs14-ordination-W13 fig-alt="Within-dog loading projection on displayed axes one and three, using the orientation in the downloadable coordinates. Dog-directed aggression loads positively on both axes; dog-directed fear loads positively on axis one and is near zero on axis three. All fourteen behaviours are shown as trait loadings; no individual dogs or dog-year records are plotted. This is one projection of a three-axis structure, not a complete correlation display."}
-
-![Within-dog rank-three trait-loading projection on axes two and three. Each point shows one behaviour's loading values on these two axes.](figures/dogs14-ordination-r3-W-23.png){#fig-dogs14-ordination-W23 fig-alt="Within-dog loading projection on displayed axes two and three, using the orientation in the downloadable coordinates. Dog-directed aggression is near zero on axis two and positive on axis three; non-social fear is negative on axis three. All fourteen behaviours are shown as trait loadings; no individual dogs or dog-year records are plotted. This is one projection of a three-axis structure, not a complete correlation display."}
-
-::: {.figure-tools}
-[Download within-dog axes 1–2 PDF](figures/dogs14-ordination-r3-W-12.pdf) · [axes 1–3 PDF](figures/dogs14-ordination-r3-W-13.pdf) · [axes 2–3 PDF](figures/dogs14-ordination-r3-W-23.pdf)
-:::
-
-### Rotate the three-axis loading views
-
-The interactive views below contain only fourteen trait-loading endpoints for the named level. Rotate them to inspect the projections; use the static figures above when reading without interaction or printing. Open each [standalone between-dog view](figures/dogs14-ordination-B-interactive.html) or [standalone within-dog view](figures/dogs14-ordination-W-interactive.html) in a new tab if the embedded controls do not fit your screen.
-
-<iframe src="figures/dogs14-ordination-B-interactive.html" title="Interactive three-dimensional between-dog trait loadings for the fourteen-score rank-three fit; trait endpoints only" width="100%" height="620" loading="lazy"></iframe>
-
-<iframe src="figures/dogs14-ordination-W-interactive.html" title="Interactive three-dimensional within-dog trait loadings for the fourteen-score rank-three fit; trait endpoints only" width="100%" height="620" loading="lazy"></iframe>
-
-The matrix calculation sets the displayed axes and arrow lengths so that earlier axes show more of the fitted shared variation. This is a drawing convention, not a unique biological orientation. An axis can point in the opposite direction without changing the model, and two axes can turn when they show similar amounts of shared variation. In the within-dog rank-three fit, the second and third axes show similar amounts, so their directions can change noticeably. Describe which traits point together and state the rank used; the plot alone does not identify a biological mechanism.
-
-The primary numerical fits for this exploratory lesson use `glmmTMB`. The aggregate [loading data](downloads/dogs14/model_canonical_loadings.csv), [fit-source manifest](downloads/dogs14/ordination_source_manifest.csv), [figure script](downloads/make-dogs14-ordination.R), and [figure-generation instructions](downloads/dogs14/ORDINATION-README.md) let readers inspect how these displays were made. The loading export is regenerated from the refined routes listed in the rank ledger. It contains no dog or occasion score coordinates. A bounded `gllvmTMB` point-check did not meet the declared fit-health criteria, so these figures are not presented as cross-engine agreement.
-
-</details>
 
 ## Reproduce the teaching example
 

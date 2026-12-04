@@ -43,12 +43,6 @@ Replace every bracketed field; delete any sentence that does not apply.
 
 If no valid interval was calculated, write “interval not estimated” or “point estimate only.” Do not use a standard error for a different parameter, a cross-engine difference, or a clean-looking residual plot as a confidence interval for the quantity of interest.
 
-::: {.callout-note}
-## Archived red-knot available-response wording
-
-The earlier four-trait red-knot analysis used 464 periods from 58 birds and 1,779 responses. Its 77 missing BMR values were left missing while the other observed responses from those periods were retained. This is neither imputation nor a model for why BMR is missing. Its interpretation relied on missingness being ignorable after year, diet, and repeated-measures design. The current six-trait intercept-only example has a different response mask and mean structure. Its [separate bootstrap](red-knots.html#red-knot-uncertainty) uses the six-trait fit.
-:::
-
 ## Report the retained bootstrap record
 
 Report the target and scale, data and fitted model, resampling rule, screening criteria, attempted and retained counts, and percentile calculation. For a new campaign, save the seed list, response mask and one row per attempted refit with its acceptance status and reason. For the published charr and dog campaigns, link the bundled derived targets and receipts. These support recalculating the intervals among the retained refits. Full campaign runners and per-attempt histories for these two campaigns are unavailable in the ZIP.
@@ -143,19 +137,6 @@ A saved-result website render uses the retained artifacts when run with `--no-ex
 3. Each empirical lesson identifies whether its preparation and fit code ran during this render.
 4. Failed fits and suitability boundaries are visible.
 5. No manuscript-only source or private project link has entered the public teaching surface.
-
-## Archived worked example: four repeated dog scores
-
-<details>
-<summary>Reporting example for the earlier four-score model</summary>
-
-This worked paragraph and its linked results describe the earlier four-score analysis. They must not be reported as results from the separate ten-score dog model.
-
-**Methods.** We analysed 900 complete records from 100 dogs, each measured at nine annual occasions (years 0--8), for trainability, chasing, excitability, and attachment/attention-seeking scores. We centred and scaled each supplied bounded composite score without a nonlinear transformation. We fitted Gaussian models by maximum likelihood with a separate intercept and linear year trend for each trait. At both the between-dog (B) and within-occasion (W) levels, we prescribed a rank-one shared component plus trait-specific diagonal variance. The two implementations targeted the same B and W covariance matrices; for `gllvmTMB`, we excluded its separate tiny Gaussian epsilon residual from that comparison. We accepted a fit only when the optimiser converged, the Hessian was positive definite, and the maximum absolute gradient was at most 0.01. We quantified uncertainty with 95% percentile intervals from a parametric simulate-refit bootstrap, retaining and reporting failed refits. The intervals are conditional on the frozen Gaussian model and analysis specification.
-
-**Results.** Both retained implementations passed the numerical checks (maximum gradients 0.0016 for `glmmTMB` and 0.0054 for `gllvmTMB`) and agreed closely: the largest absolute difference between their covariance entries was $3.6\times10^{-6}$ for B and $1.6\times10^{-6}$ for W. In the `glmmTMB` fit, chasing repeatability was 0.728, meaning that 72.8% of its fitted variance was assigned to between-dog differences under this model. The prescribed shared rank-one component represented 0.105 of the fitted B variance for chasing. That communality is conditional on the four selected scores, their standardisation, the linear year adjustment, and the prescribed rank; it is not the proportion of total phenotypic variance explained by a discovered syndrome. Chasing repeatability had a conditional 95% bootstrap interval of 0.657--0.780. The full [dog interval ledger](downloads/bootstrap/dogs-legacy/dogs_trait_intervals.csv) reports all trait-level intervals, while the [correlation ledger](downloads/bootstrap/dogs-legacy/dogs_correlation_intervals.csv) reports both levels and paired contrasts. These are conditional on the same model and refit rule, rather than a general confidence statement about dog behaviour.
-
-</details>
 
 ::: {.nav-footer}
 Return to [Start](index.html), revisit [Diagnostics](diagnostics.html), or explore the optional extension: [Simulated random slopes and changing covariance.](random-slopes.html)

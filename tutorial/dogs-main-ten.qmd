@@ -86,7 +86,7 @@ knitr::kable(
 )
 ```
 
-The selection rule retains scores with a zero fraction below 0.5. The four more zero-concentrated scores are available in the [fourteen-score extension](dogs-fourteen.html).
+The selection rule retains scores with a zero fraction below 0.5.
 
 ```{r}
 retained_scores <- names(zero_fraction)[zero_fraction < 0.5]

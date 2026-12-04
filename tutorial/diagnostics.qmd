@@ -50,55 +50,6 @@ A valid covariance matrix is symmetric and positive semidefinite. Its diagonal g
 
 Charr and dogs use separate selection rules for their parametric bootstrap refits. Before interpreting an interval, check the model, target and number of retained datasets in [Compare the bootstrap records](uncertainty.html#compare-the-bootstrap-records). A point-fit diagnostic and a bootstrap retention rule answer different questions.
 
-## Inspect marginal residuals in an authorised local run
-
-The archived marginal-residual script reads the earlier four-trait red-knot and four-score dog fits. The same calculation describes the check for a Gaussian model: subtract the fitted **fixed-effect mean** and divide by the fitted total trait standard deviation, $\sqrt{(\boldsymbol{\Sigma}_B)_{tt}+(\boldsymbol{\Sigma}_W)_{tt}}$. This checks the shape of the model's marginal response distribution. It retains between-individual and within-individual deviations, so the points are dependent repeated observations. These plots are descriptive checks, not tests based on independent residuals.
-
-The plotting code is public, but the row-level residual table and point-based residual and quantile plots are withheld from this site and its reproducibility bundle because the empirical sources have different access, reuse, and provenance conditions. To replay those archived diagnostics, run the code locally with the matching archived fit and input and inspect the residual shape by trait, fitted mean, response boundary, and time. Compare any departure with the recorded response process before proposing a transformation or likelihood; a visually regular plot does not validate the Gaussian model.
-
-These checks also do not establish temporal independence. Within-dog serial correlation, for example, needs a separate analysis of lagged deviations or an explicit temporal covariance model. A reassuring quantile plot cannot answer that question.
-
-## Screen time patterns in the earlier four-score dog fit {#screen-time-patterns-without-calling-them-a-test}
-
-::: {.callout-note collapse="true"}
-### Archived example: check whether a linear year effect is enough
-
-The earlier four-score dog illustration supplies a compact time screen from the accepted point fit. For each score and study year, it subtracts the fitted trait-specific linear mean and the fitted between-dog effect. It leaves the within-dog component in place, then displays the annual mean and one observed residual standard deviation. The bars are **not confidence intervals**. They show the spread of the model-dependent residuals among the 100 dogs assessed in each year. The panels use different y-scales, so compare patterns within a score rather than their plotted vertical spans across scores.
-
-The screen is useful because a mean that consistently bends away from zero suggests that a trait-specific linear trajectory may be too simple. It is not a temporal-independence test: the fit and the screen use the same records, the plotted residuals remain dependent, and the between-dog effect has been estimated from the data. In this example, the retained trait-specific quadratic-time sensitivity was numerically healthy but changed the fitted covariance target. Its largest absolute correlation changes were 0.010 at B and 0.045 at W, with a largest repeatability change of 0.034. Those are descriptive differences between two conditional models, not evidence that either model is universally correct.
-
-```{r}
-#| echo: true
-#| output: asis
-result_dir <- if (dir.exists("analysis/results")) "analysis/results" else "downloads"
-time_screen <- utils::read.csv(
-  file.path(result_dir, "dogs_temporal_residual_by_year.csv"),
-  check.names = FALSE
-)
-stopifnot(nrow(time_screen) == 36L, all(time_screen$n_records == 100L))
-lag_one <- utils::read.csv(
-  file.path(result_dir, "dogs_temporal_residual_lag1.csv"),
-  check.names = FALSE
-)
-lag_one$lag1_correlation <- formatC(lag_one$lag1_correlation, format = "f", digits = 3)
-lag_one_view <- lag_one[c("trait_label", "n_lag_pairs", "lag1_correlation")]
-names(lag_one_view) <- c("score", "adjacent-year pairs", "descriptive lag-one correlation")
-knitr::kable(
-  lag_one_view, row.names = FALSE,
-  caption = "Descriptive lag-one correlations from the earlier four-score dog fit"
-)
-```
-
-![Dog residual means by study year after subtracting the fitted trait-specific linear mean and fitted between-dog effect. Each panel is one score. Blue points show annual means; blue bars show plus or minus one observed residual standard deviation; the orange rule is zero. The y-scales differ by score. Use the figure to decide whether to check the year effect further.](downloads/dogs_temporal_residual_by_year.png){#fig-dogs-temporal-screen fig-alt="Four panels show trainability, chasing, excitability, and attachment and attention seeking across study years zero through eight. Blue points mark annual means of B-conditional, W-unsubtracted residuals, with blue bars for one observed standard deviation. An orange horizontal line marks zero in every panel. The y-scales differ by score, so vertical spans are compared within, not across, panels. The means vary across years, so the figure prompts a mean-model check rather than an independence claim."}
-
-::: {.figure-tools}
-[Open full-size figure](downloads/dogs_temporal_residual_by_year.png){target="_blank"} · [Download vector PDF](downloads/dogs_temporal_residual_by_year.pdf) · [Download table](downloads/dogs_temporal_residual_by_year.csv) · [Download code](downloads/28_dogs_temporal_diagnostic.R)
-:::
-
-The next action is to state a scientifically defensible alternative before refitting. For the dog example, that can be a trait-specific nonlinear year effect or a model with a defined temporal covariance. Retain the original and alternative outputs, inspect the same B/W covariance target, and report that changing the mean structure changes the adjusted covariance being described. Do not add AR1 simply because a descriptive lag-one correlation is nonzero.
-
-:::
-
 ## Turn a diagnostic into the next model-checking action
 
 Use the diagnostic to choose the next question, rather than treating the plot as a pass/fail ornament.
