@@ -22,25 +22,25 @@ project:
     - data/dogs-modified.csv
     - data/README.md
     - data/*.R
-    - downloads/*.csv
-    - downloads/*.json
-    - downloads/*.pdf
-    - downloads/*.png
-    - downloads/*.R
-    - downloads/*.md
-    - downloads/*.sh
-    - downloads/*.txt
-    - downloads/*.zip
-    - downloads/bootstrap/**
+    - downloads/DATA-AVAILABILITY.md
+    - downloads/ORDINATION-SYMBOLIC-ALIGNMENT.md
+    - downloads/README-own-data.md
+    - downloads/charr-nine-data-audit.csv
+    - downloads/compare-fresh-points.R
+    - downloads/dogs-ten-data-audit.csv
+    - downloads/make-ordination-teaching.R
+    - downloads/ordination-teaching-data.csv
+    - downloads/ordination-teaching-truth.csv
+    - downloads/own_data_starter.R
+    - downloads/red-knots-six-data-audit.csv
+    - downloads/render_teaching_diagram.R
+    - downloads/software_versions.txt
+    - downloads/bootstrap/main-examples/**
     - downloads/charr/**
     - downloads/dogs-main-ten/**
     - downloads/extensions/**
-    - "!downloads/data/**"
-    - "!_site/**"
-    - "!downloads/marginal_residuals.csv"
-    - "!downloads/marginal-qq*"
-    - "!downloads/marginal-residuals*"
-    - "!downloads/red-knot-input-preview*"
+    - downloads/figure-gallery/**
+    - downloads/reproduction.zip
 
 bibliography: references.bib
 
@@ -81,11 +81,14 @@ website:
         text: Start
       - section: Framework and preparation
         contents:
-          - framework.qmd
-          - preparation.qmd
+          - href: framework.qmd
+            text: Framework
+          - href: preparation.qmd
+            text: Prepare data
       - section: Examples
         contents:
-          - charr.qmd
+          - href: charr.qmd
+            text: Arctic charr
           - href: dogs-main-ten.qmd
             text: Dogs
       - section: Extensions
@@ -94,11 +97,14 @@ website:
             text: Red knots
           - href: random-slopes.qmd
             text: Random slopes
-      - use-your-data.qmd
+      - href: use-your-data.qmd
+        text: Use your data
       - section: Next steps
         contents:
-          - diagnostics.qmd
-          - uncertainty.qmd
+          - href: diagnostics.qmd
+            text: Diagnostics
+          - href: uncertainty.qmd
+            text: Uncertainty
           - report-reproduce.qmd
           - downloads.qmd
 

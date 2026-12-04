@@ -25,38 +25,33 @@ The examples use the original charr workbook and dog records with randomized IDs
 
 You should be comfortable with R data frames, a univariate mixed model, and the distinction between a variance and a correlation. Saved outputs record the versions used, but do not provide a locked software environment. The [reproduction page](report-reproduce.html) distinguishes saved results from a fresh refit.
 
-::: {.callout-note collapse="true"}
-## Install the software
+<details id="install-the-software">
+<summary>Install the software</summary>
 
-Install the CRAN packages used by the examples:
+To prepare the datasets, run this in R once:
 
 ```r
-install.packages(c(
-  "glmmTMB", "readxl", "ggplot2", "patchwork", "ggrepel", "digest", "jsonlite", "MASS",
-  "knitr", "rmarkdown", "pak"
-))
+install.packages(c("readxl", "digest"))
 ```
 
-Then install the current development build of `gllvmTMB`:
+To redraw Figures 2–4 from the saved results, install the plotting packages:
 
 ```r
+install.packages(c("ggplot2", "patchwork", "ggrepel"))
+```
+
+For fresh fits, install `glmmTMB` and the development build of `gllvmTMB`:
+
+```r
+install.packages(c("glmmTMB", "pak"))
 pak::pak("itchyshin/gllvmTMB")
 ```
 
-Check the versions on your computer before fitting:
+Check the installed versions with `packageVersion("glmmTMB")` and `packageVersion("gllvmTMB")`. The development build can differ from the version in the [software record](downloads/software_versions.txt) and may need R compilation tools. If you also want to build the website, install Quarto, `knitr` and `rmarkdown`. The random-slopes scripts list their dependencies in the [lesson](random-slopes.html#reproduce-without-fitting-during-site-render).
 
-```r
-packageVersion("glmmTMB")
-packageVersion("gllvmTMB")
-packageVersion("readxl")
-packageVersion("ggplot2")
-```
+[Report and reproduce](report-reproduce.html#run-the-main-examples-from-the-download) gives the commands to run from the extracted folder.
 
-Installing today resolves the current development build, not a retained 0.7.1 source snapshot. Compare versions and rerun the checks rather than assuming the saved output applies unchanged. The installed reference builds did not retain source commit metadata; the [software record](downloads/software_versions.txt) documents the versions actually executed. Building a development package may require the R compilation tools for your operating system. Quarto is needed to render the website, but not to run the R analyses.
-
-[Download the reproduction ZIP](downloads/reproduction.zip) or [clone the repository](https://github.com/itchyshin/gllvm_integration), set the R working directory to its root, and run the included preparation scripts. The empirical inputs are already in `tutorial/data/`; no separate data download is required. The [reproduction page](report-reproduce.html) lists the commands for the worked analyses and figures. The full parametric bootstrap is computationally intensive and is run separately from the short teaching path.
-
-:::
+</details>
 
 ::: {.callout-important}
 ## Evidence boundary

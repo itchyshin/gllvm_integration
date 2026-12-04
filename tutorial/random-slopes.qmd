@@ -408,6 +408,8 @@ or any other individual-level grouping attribute.
 
 ## Reproduce without fitting during site render
 
+To run the simulation script, install `MASS` in addition to `ggplot2`, `glmmTMB` and `gllvmTMB` from [Install the software](index.html#install-the-software).
+
 Follow [Run the extensions](report-reproduce.html#run-the-extensions) to simulate the data, fit the models, and write the tables and plots. The page displays saved results from those simulations.
 
 [Download the complete script](downloads/extensions/random-slopes.R),

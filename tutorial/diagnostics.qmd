@@ -60,17 +60,6 @@ Use the diagnostic to choose the next question, rather than treating the plot as
 4. If an alternative specification is fitted, compare the same covariance target, record the change in the estimate and diagnostic status, and retain failures. Agreement across two implementations of one Gaussian specification is not a sensitivity analysis.
 5. Add uncertainty only when the interval procedure is justified for the fitted target. The displayed point tables and residual summaries are not confidence intervals. Where this tutorial links a bootstrap interval ledger, its bounds remain model-conditional; they do not certify confidence-interval coverage or convert an association into causal evidence.
 
-<details>
-<summary>Complete code for local diagnostic figures</summary>
-
-Run the complete empirical workflow first to create the selected fit objects and covariance table. The saved fit frame supplies the original model rows, while `re.form = NA` removes all fitted random effects from the prediction.
-
-```r
-{{< include make-marginal-diagnostics.R >}}
-```
-
-</details>
-
 ## Common failures and what to do next
 
 Read each card heading to identify the symptom, then consider what it may mean and which check to try next. Each card keeps the advice together on a narrow screen.

@@ -46,10 +46,7 @@ jobs:
       - uses: quarto-dev/quarto-actions/setup@v2
 
       - name: Build the public reproducibility bundle
-        run: |
-          python3 tools/build_companion_bundle.py
-          # Serve the reviewed standalone downloads alongside the generated ZIP.
-          git restore --source=HEAD --worktree -- tutorial/downloads
+        run: python3 tools/build_companion_bundle.py
 
       - name: Render the tutorial
         run: quarto render tutorial

@@ -71,7 +71,7 @@ The output has `value`, `trait`, `individual`, and `occasion` columns, ready to
 replace the corresponding long data frame in the tutorial's model formulas.
 Keep the model's mean predictors aligned with the columns you prepared. A
 rank-one-plus-unique structure is not automatically identifiable for every trait
-count; read the rank lesson before copying the four-trait example. The audit does
+count; read the rank lesson before choosing a rank for your own response set. The audit does
 not establish sufficient sample size or model adequacy. Continue with fitting,
 fit-object diagnostics, and uncertainty before interpreting estimates.
 

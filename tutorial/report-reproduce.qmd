@@ -75,16 +75,31 @@ Rscript --vanilla tutorial/downloads/bootstrap/main-examples/summarise-draws.R c
 Rscript --vanilla tutorial/downloads/bootstrap/main-examples/summarise-draws.R dogs
 ```
 
-### Prepare the data and fit the models
+### Prepare the three datasets {#prepare-the-data-and-fit-the-models}
 
-Install `readxl`, `glmmTMB`, and `gllvmTMB` before fitting. Open **Install the software** on the [start page](index.html) for the package sources. Set `OPENBLAS_NUM_THREADS` and `OMP_NUM_THREADS` to `1` in your terminal environment before fitting. Each charr command uses one package. The dog script fits both packages and compares their starting values.
+In R, install the packages for data preparation. `readxl` opens the charr workbook, and `digest` records the checksum of each input file.
+
+```r
+install.packages(c("readxl", "digest"))
+```
+
+Run the command for the dataset you want to use. Each script prints the record and measurement counts, then saves the prepared data under `analysis/cache/tutorial-data/`.
 
 ```sh
 Rscript --vanilla tutorial/data/prepare-charr.R
+Rscript --vanilla tutorial/data/prepare-dogs.R
+Rscript --vanilla tutorial/data/prepare-red-knots.R
+```
+
+### Fit the main models
+
+Install `glmmTMB` and `gllvmTMB` using [Install the software](index.html#install-the-software). Set `OPENBLAS_NUM_THREADS` and `OMP_NUM_THREADS` to `1` in your terminal before fitting.
+
+Run one charr command for each package you want to try. The dog script runs both packages and compares their starting values.
+
+```sh
 Rscript --vanilla tutorial/downloads/charr/fit-charr.R glmmTMB
 Rscript --vanilla tutorial/downloads/charr/fit-charr.R gllvmTMB
-
-Rscript --vanilla tutorial/data/prepare-dogs.R
 Rscript --vanilla tutorial/downloads/dogs-main-ten/fit-dogs-main-ten.R
 ```
 
@@ -95,6 +110,8 @@ Rscript --vanilla tutorial/downloads/compare-fresh-points.R
 ```
 
 ### Redraw the manuscript figures
+
+In R, install `ggplot2`, `patchwork` and `ggrepel` for the figure redraws. The figure scripts use the saved results, so you can run this step without fitting the models.
 
 The [Figure Gallery](downloads.html#figure-gallery) names the input files and links each plotting script. These scripts read saved results and write the plots to `tutorial/figures/figure-gallery/`.
 
