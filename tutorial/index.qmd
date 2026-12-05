@@ -9,9 +9,9 @@ When two behaviours vary together, do individuals that score higher on one also 
 
 ## Follow the examples {#where-to-start}
 
-1. Start with the [framework](framework.html) and [prepare the data](preparation.html) to see what one repeated record represents.
-2. Follow the manuscript's [Arctic charr](charr.html) or [dog](dogs-main-ten.html) example from a biological question to a fitted correlation and figure.
-3. Try the same steps with [your own data](use-your-data.html), then check [diagnostics](diagnostics.html) and [uncertainty](uncertainty.html).
+1. Start with [Arctic charr](charr.html). Follow two trials from one fish through a checked model, an interval and a biological conclusion.
+2. Try [Dogs](dogs-main-ten.html) to see how study year changes the question. Use [Framework](framework.html) and [Prepare data](preparation.html) when you want the model or data conventions in more detail.
+3. Try the same steps with [your own data](use-your-data.html). Use [Diagnostics](diagnostics.html) and [Uncertainty](uncertainty.html) when you need more detail.
 
 Find the manuscript figures, data and scripts under [Figures and code](downloads.html), and the commands for reproducing results under [Report and reproduce](report-reproduce.html).
 

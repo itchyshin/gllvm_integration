@@ -13,6 +13,10 @@ The model estimates a mean for each trait and keeps all observed responses. Year
 
 The measurements come from captive red knots studied across non-breeding seasons [@kok2019within; @mathot2020redknots]. The included file combines the data used in those studies; both are cited in the [data notes](data/README.md) and References. All input data and scripts are included here so the analysis can be run from a repository checkout.
 
+**Choose a route.** Start with the [three sample counts](#keep-each-observed-response). To work in R, prepare the data, read the saved fit checks and recalculate the mass–gizzard contrast. To read along, follow the figure and the two contrasting examples of uncertainty. Both routes end at [Finish the example](#finish-the-example). Fresh fits are under [Go further](#recalculate-the-intervals-or-refit-the-model).
+
+[Home](index.html) · [Dogs](dogs-main-ten.html)
+
 ## Keep each observed response
 
 The dataset contains **58 birds, 464 periods and 2,101 observed measurements** across six traits. Each period is one bird-by-year-by-replicate record and can contribute several measurements. The 58 birds provide the individuals for estimating between-bird associations. Their repeated periods provide the comparisons within birds. The 2,101 measurements are the observed trait values across those periods.
@@ -34,10 +38,10 @@ Missing responses are left missing, never changed to zero. A missing cell contri
 
 The three proportions, activity, feeding and exploration, are clipped at 0.001 and 0.999 before the logit transformation. Each trait is then standardised using its observed values. Body mass, gizzard mass and basal metabolic rate are standardised without a logit transformation. The same transformed values and missing-response mask are used in both packages.
 
-From the repository root, run this command in a terminal and inspect the saved counts:
+Extract the [reproduction download](downloads/reproduction.zip) and work from the folder containing `tutorial/` and `analysis/`. Install `digest` in R, then run the command below in a terminal. Check for 58 birds, 464 periods and 2,101 observed values.
 
 ```sh
-Rscript tutorial/data/prepare-red-knots.R
+Rscript --vanilla tutorial/data/prepare-red-knots.R
 ```
 
 The script stores the six-trait analysis data in `analysis/cache/tutorial-data/red-knots-six-intercept.rds` and writes the [response-count table](downloads/red-knots-six-data-audit.csv). The source file and the transformation rule are documented in the [data notes](data/README.md).
@@ -49,6 +53,9 @@ The between-bird covariance describes differences among birds in this model. The
 There are no diet or year terms in this example. Therefore the estimated between-bird component may include variation associated with the study design. We omit those predictors to keep attention on the two covariance levels, not because they are unimportant.
 
 Each response has its own intercept. At each level, the model represents covariance as shared axes plus trait-specific variance. In the code, `d = 2` means two shared axes. The formulae below show the matched structures; the linked runner records the seed, optimizer settings and other fitting controls used for the checked results.
+
+<details>
+<summary>Compare the two package formulas</summary>
 
 ::: {.panel-tabset}
 ### `glmmTMB`
@@ -72,6 +79,24 @@ value ~ 0 + trait +
 
 Here `unique = TRUE` asks the model to include trait-specific variance alongside the shared axes at both levels. Both packages use the same 2,101 observed responses and maximum-likelihood target.
 :::
+
+</details>
+
+## Check the saved fit
+
+The point estimates and intervals on this page belong to the six-trait model with two axes at each level. The bootstrap uses the selected `gllvmTMB` model. Read its saved check before interpreting the intervals.
+
+```{r}
+diagnostic_path <- "tutorial/downloads/extensions/red-knots-intercept-fit-diagnostics.csv"
+if (!file.exists(diagnostic_path)) {
+  diagnostic_path <- "downloads/extensions/red-knots-intercept-fit-diagnostics.csv"
+}
+knot_checks <- read.csv(diagnostic_path)
+saved_knot_check <- subset(knot_checks, engine == "gllvmTMB" & d_B == 2 & d_W == 2)
+saved_knot_check[, c("convergence", "pd_hessian", "max_gradient")]
+```
+
+The saved row has convergence code 0, a positive-definite Hessian and a maximum absolute gradient of about 0.0015. This checks the selected fit’s numerical behaviour. The smaller-rank model’s better AIC and the limited observations for some trait pairs still matter when interpreting the results.
 
 ## Read the results from correlations to variance shares
 
@@ -158,7 +183,38 @@ Wide intervals are common in panel E. All twelve communality intervals span at l
 
 We simulated the same fitted Gaussian model and kept the observed response pattern fixed. Of 2,000 attempts, 1,361 passed the convergence, Hessian, gradient and covariance checks. For 638 of the 639 excluded datasets, none of the attempted fits had a positive definite Hessian. The percentiles describe the retained refits under this model and rank. From the first 1,500 simulations to the full run, the largest change in an interval limit was 0.054. The same correlation intervals excluded zero. See the [fit and bootstrap records](downloads/extensions/red-knots-intercept-bootstrap-receipt.csv) and the [full interval table](downloads/extensions/red-knots-intercept-bootstrap-intervals.csv). The [reference receipt](downloads/extensions/red-knots-intercept-bootstrap-reference.csv) records the point-fit recipe used to initialise the campaign. The later [figure receipt](downloads/extensions/red-knots-intercept-bootstrap-figure-receipt.csv) identifies the campaign and the exact interval and draw files used for the figure.
 
-The ordination panels retain `BMR_W`, the source variable name for basal metabolic rate. The correlation and variance-share panels use shorter reader-facing labels. The [complete R script](downloads/extensions/fit_red_knots_intercept_only.R) recreates data preparation, both model fits, extracted summaries and the six-panel figure. Run it from the repository root with `Rscript tutorial/downloads/extensions/fit_red_knots_intercept_only.R`.
+The ordination panels retain `BMR_W`, the source variable name for basal metabolic rate. The correlation and variance-share panels use shorter reader-facing labels. To recreate this figure from a new fit, see [the optional refit instructions](#recalculate-the-intervals-or-refit-the-model).
+
+## Recalculate one contrast
+
+The target file contains the between-minus-within contrasts calculated in the retained refits. Select body mass and gizzard mass, then check how many draws you have.
+
+```{r}
+knot_draw_path <- "tutorial/downloads/extensions/red-knots-intercept-bootstrap-target-draws.csv.gz"
+if (!file.exists(knot_draw_path)) {
+  knot_draw_path <- "downloads/extensions/red-knots-intercept-bootstrap-target-draws.csv.gz"
+}
+knot_draws <- read.csv(gzfile(knot_draw_path))
+mass_gizzard <- subset(knot_draws, quantity == "correlation_contrast" &
+  level == "B_minus_W" & trait_1 == "mass" & trait_2 == "gizzard")
+nrow(mass_gizzard)
+```
+
+You should see 1,361 retained refits. Use their contrasts to read the interval for the difference.
+
+```{r}
+round(quantile(mass_gizzard$value, c(0.025, 0.975)), 2)
+```
+
+## Finish the example
+
+**Report the saved result.** Body mass and gizzard mass were more strongly associated among birds than across periods within birds in this model (between minus within 0.62, 95% bootstrap interval 0.26 to 0.84). For activity and feeding, the between-bird interval spans substantial negative and positive values. The strong point estimate leaves the direction uncertain.
+
+You’ve finished when you can explain what the three sample counts represent and why one trait pair gives a clearer answer than another. [Next: Random slopes](random-slopes.html)
+
+## Go further
+
+Compare the tested ranks below, [run a fresh fit](#recalculate-the-intervals-or-refit-the-model), or use [your own data](use-your-data.html#make-a-checked-long-data-frame) to define an individual and a repeat occasion.
 
 ## Compare the tested ranks
 

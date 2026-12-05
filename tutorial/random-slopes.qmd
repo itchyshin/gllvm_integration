@@ -8,9 +8,9 @@ execute:
 **Question.** If fish respond differently to warming, how does the variation among fish change with temperature?
 :::
 
-**Optional extension.** This chapter follows the empirical workflows, diagnostics and reporting guidance.
+**Choose a route.** Start by predicting how two fish will respond to warming. Then fit and check one model with the included simulated data, or read the saved reaction norms and repeatability curve. Both routes end at [Finish the example](#finish-the-example). Multivariate and group-specific models are under Go further.
 
-The temperature examples follow simulated animals across repeated measurements. An optional section near the end shows how to model differences between groups, another extension in Appendix B.
+[Home](index.html) · [Previous: Red knots](red-knots.html)
 
 ## Picture the reaction norm
 
@@ -21,8 +21,15 @@ therefore cross. A random slope lets each fish have its own response to
 temperature, rather than assuming that all fish change at the same rate.
 
 **Predict.** If animals with higher activity at the reference temperature tend
-to have flatter temperature responses, would intercept and slope deviations
+to have lower temperature slopes, would intercept and slope deviations
 have positive or negative covariance?
+
+<details>
+<summary>Check your prediction</summary>
+
+Negative. Higher-than-average intercepts go with lower-than-average slopes.
+
+</details>
 
 The univariate simulation uses 36 animals measured at seven temperatures. Its
 fitted intercept variance was 0.285, slope variance 0.121, intercept--slope
@@ -45,7 +52,102 @@ covariance makes the variance slightly smaller, about 0.280, and repeatability
 about 0.473. The plotted curve shows this balance across the temperature
 range.
 
-## Start with the model
+## A complete univariate fit in glmmTMB
+
+The simulation has 36 individuals and seven measurements spanning the same
+temperature range for each individual.  The planted intercept--slope
+correlation is -0.45.  `glmmTMB` 1.1.14 fit the first model in less than one second on the local computer.
+The retained point estimate is -0.338; one realised sample does not need to
+equal its generating value.
+
+To run the first fit, extract the [reproduction download](downloads/reproduction.zip) and open R in the folder containing `tutorial/` and `analysis/`. Install `glmmTMB` if you have not already done so. Open the existing simulated input and inspect one individual’s measurements at the seven temperatures.
+
+```{r}
+#| echo: true
+reaction_path <- "tutorial/downloads/extensions/univariate-input.csv"
+if (!file.exists(reaction_path)) {
+  reaction_path <- "downloads/extensions/univariate-input.csv"
+}
+reaction_data <- read.csv(reaction_path)
+reaction_data$individual <- factor(reaction_data$individual)
+subset(reaction_data, individual == individual[1])
+```
+
+`temp_c` is centred at the reference temperature. The model gives each individual its own intercept and temperature slope.
+
+```{r}
+#| eval: false
+#| echo: true
+fit_univariate <- glmmTMB::glmmTMB(
+  value ~ temp_c + (1 + temp_c | individual),
+  data = reaction_data,
+  family = gaussian()
+)
+```
+
+Check convergence, curvature and the gradient before comparing temperatures. The saved fit returned convergence code 0, a positive-definite Hessian and a maximum absolute gradient of about 0.00056.
+
+```{r}
+#| eval: false
+#| echo: true
+slope_checks <- c(
+  convergence = fit_univariate$fit$convergence,
+  positive_hessian = isTRUE(fit_univariate$sdr$pdHess),
+  max_gradient = max(abs(fit_univariate$sdr$gradient.fixed))
+)
+slope_checks
+if (!all(is.finite(slope_checks)) || slope_checks["convergence"] != 0 ||
+    slope_checks["positive_hessian"] != 1 || slope_checks["max_gradient"] > 0.01) {
+  stop("The fit did not pass. Check the diagnostics before reporting a result.")
+}
+```
+
+Use the checked covariance matrix to calculate repeatability at the same two temperatures as the hand calculation.
+
+```{r}
+#| eval: false
+#| echo: true
+temperature <- c(0, 1)
+slope_covariance <- as.matrix(glmmTMB::VarCorr(fit_univariate)$cond$individual)
+between_variance <- slope_covariance["(Intercept)", "(Intercept)"] +
+  2 * temperature * slope_covariance["(Intercept)", "temp_c"] +
+  temperature^2 * slope_covariance["temp_c", "temp_c"]
+residual_variance <- sigma(fit_univariate)^2
+data.frame(
+  temperature,
+  repeatability = between_variance / (between_variance + residual_variance)
+)
+```
+
+The curves below show the saved simulation fit. Your fresh estimates may differ slightly with software version.
+
+![Twelve individuals' observed points and fitted reaction norms, one individual per panel. The dashed vertical lines mark the reference temperature.](figures/extensions/univariate-reaction-norms.png){fig-alt="Twelve labelled panels each show one simulated individual: blue observation points and an orange fitted reaction-norm line. The fitted slopes differ between animals; a dashed vertical line marks the reference temperature in every panel."}
+
+::: {.figure-tools}
+[Open full-size figure](figures/extensions/univariate-reaction-norms.png){target="_blank"} · [Download vector PDF](figures/extensions/univariate-reaction-norms.pdf)
+:::
+
+Because the fitted intercept--slope covariance is negative, estimated
+among-individual variance and repeatability are lower at some temperatures
+than others.
+
+![Fitted pointwise repeatability across the simulated temperature interval.](figures/extensions/univariate-repeatability.png){fig-alt="Line chart of pointwise repeatability against temperature relative to the reference, from -1.5 to 1.5. A blue curve declines from about 0.70 at the cold end to a minimum near 0.45 slightly above the reference, then rises to about 0.54. A grey dashed vertical line marks the reference temperature at zero."}
+
+::: {.figure-tools}
+[Open full-size figure](figures/extensions/univariate-repeatability.png){target="_blank"} · [Download vector PDF](figures/extensions/univariate-repeatability.pdf)
+:::
+
+## Finish the example
+
+**Report the saved result.** Repeatability was about 0.48 at the reference temperature and 0.47 one unit above it. Individual differences in temperature response can change the fraction of variation that lies among animals. These are point estimates from one simulated dataset.
+
+You’ve finished the main lesson when you can explain why a random slope makes repeatability depend on temperature. If you refitted the model, report the values from your checked fit. To [use your own data](use-your-data.html#separate-predictor-effects-before-fitting), first check that temperature varies within individuals.
+
+## Go further
+
+The next sections show the covariance calculation, the multivariate extension and the optional group comparison. [Reproduce the simulations](#reproduce-without-fitting-during-site-render) to regenerate the files used by the lesson.
+
+## How temperature changes the covariance {#start-with-the-model}
 
 Let $\mathrm{temp}_{ij}$ be a temperature relative to a declared reference,
 for individual $i$ at occasion $j$. A reaction norm is an individual's expected
@@ -117,48 +219,6 @@ $$
 
 When temperature is centred at its mean ($\mu_X=0$), the first expression
 reduces to $\mathrm{Var}(u_{it})+\sigma_X^2\,\mathrm{Var}(b_{it})$.
-
-## A complete univariate fit in glmmTMB
-
-The simulation has 36 individuals and seven measurements spanning the same
-temperature range for each individual.  The planted intercept--slope
-correlation is -0.45.  `glmmTMB` 1.1.14 fit the first model in less than one second on the local computer.
-The retained point estimate is -0.338; one realised sample does not need to
-equal its generating value.
-
-Start with this model. `temp_c` is centred at the reference temperature,
-`value` is the simulated behavioural response, and the term after the plus
-sign gives every individual both its own intercept and its own temperature
-slope. The covariance between those two individual deviations is the quantity
-that makes the reaction norms jointly different in height and direction.
-
-```r
-#| eval: false
-fit_univariate <- glmmTMB::glmmTMB(
-  value ~ temp_c + (1 + temp_c | individual),
-  family = gaussian(),
-  data = reaction_data
-)
-```
-
-This is a teaching model for one response. The full script below creates the
-simulated `reaction_data`, fits this model, checks it, and writes the figures.
-
-![Twelve individuals' observed points and fitted reaction norms, one individual per panel. The dashed vertical lines mark the reference temperature.](figures/extensions/univariate-reaction-norms.png){fig-alt="Twelve labelled panels each show one simulated individual: blue observation points and an orange fitted reaction-norm line. The fitted slopes differ between animals; a dashed vertical line marks the reference temperature in every panel."}
-
-::: {.figure-tools}
-[Open full-size figure](figures/extensions/univariate-reaction-norms.png){target="_blank"} · [Download vector PDF](figures/extensions/univariate-reaction-norms.pdf)
-:::
-
-Because the fitted intercept--slope covariance is negative, estimated
-among-individual variance and repeatability are lower at some temperatures
-than others.
-
-![Fitted pointwise repeatability across the simulated temperature interval.](figures/extensions/univariate-repeatability.png){fig-alt="Line chart of pointwise repeatability against temperature relative to the reference, from -1.5 to 1.5. A blue curve declines from about 0.70 at the cold end to a minimum near 0.45 slightly above the reference, then rises to about 0.54. A grey dashed vertical line marks the reference temperature at zero."}
-
-::: {.figure-tools}
-[Open full-size figure](figures/extensions/univariate-repeatability.png){target="_blank"} · [Download vector PDF](figures/extensions/univariate-repeatability.pdf)
-:::
 
 ## A multivariate random-regression extension in gllvmTMB
 
@@ -426,6 +486,9 @@ and [correlation estimates](downloads/extensions/sex-group-correlations.csv).
 
 ## Complete code
 
+<details>
+<summary>Show the complete simulation and fitting script</summary>
+
 The following is the exact downloadable script, including simulation,
 `glmmTMB` and `gllvmTMB` fits, public covariance extraction, all result
 tables, and every plotted figure.  It is shown rather than evaluated here so
@@ -434,6 +497,8 @@ rendering the site never refits a model.
 ```r
 {{< include ../analysis/extensions/random-slopes.R >}}
 ```
+
+</details>
 
 ::: {.callout-warning}
 ## Limits of this lesson

@@ -151,23 +151,29 @@ fit_gllvm <- gllvmTMB(
 
 ## Check the object you fitted
 
-Do this before reading correlations. These are checks of *your fitted object*, not the saved result tables used in the examples.
+Check the model you fitted before reading its correlations. Run the block for your package. The interval example that follows uses `gllvmTMB`. If you are using `glmmTMB`, report the checked point estimate and use the [interval guide](uncertainty.html#start-with-the-quantity-you-want-to-estimate) to plan uncertainty for your fit.
+
+### Check your glmmTMB fit
 
 ```{r, eval=FALSE}
 summary(fit_glmm)
 glmmTMB::diagnose(fit_glmm)
 
-# A positive-definite Hessian is necessary, but it does not validate the model.
-stopifnot(isTRUE(fit_glmm$sdr$pdHess))
+glmm_gradient <- max(abs(fit_glmm$sdr$gradient.fixed))
+stopifnot(isTRUE(fit_glmm$fit$convergence == 0L), isTRUE(fit_glmm$sdr$pdHess),
+          is.finite(glmm_gradient), glmm_gradient <= 0.01)
+```
 
-# Check the gllvmTMB object separately when using that implementation.
+### Check your gllvmTMB fit
+
+```{r, eval=FALSE}
 gllvmTMB::check_gllvmTMB(fit_gllvm)
 health <- fit_gllvm$fit_health
 stopifnot(isTRUE(health$convergence == 0L), isTRUE(health$pd_hessian),
           isTRUE(is.finite(health$max_gradient) && health$max_gradient <= 0.01))
 ```
 
-If either fit reports a boundary estimate, failed Hessian, large gradient, suspicious residual shape, or a response-scale problem, stop and diagnose it. Do not move straight to an interval. [Diagnostics](diagnostics.html) explains what each warning means and the next decision it should trigger.
+If your fit reports a boundary estimate, failed Hessian, large gradient, suspicious residual shape, or a response-scale problem, stop and diagnose it. Do not move straight to an interval. [Diagnostics](diagnostics.html) explains what each warning means and the next decision it should trigger.
 
 ## Obtain an interval for your declared target
 
@@ -223,7 +229,7 @@ The faster `extract_correlations(..., method = "wald")` route needs a justified 
 
 ## What you can now report
 
-By completing the steps above, you will have an auditable long data frame, a declared first covariance target, numerical checks on the fitted objects, and a retained model-conditional bootstrap. [Report and reproduce](report-reproduce.html) gives a reporting template. Before biological interpretation, revisit your response process, rank choice, residual diagnostics, and whether your chosen occasions support a within-individual question.
+You can now report your observation unit, covariance target, checked estimate and, if you ran the bootstrap, the interval and refit counts. [Report and reproduce](report-reproduce.html) gives a reporting template. Before biological interpretation, revisit your response process, rank choice, residual diagnostics, and whether your chosen occasions support a within-individual question.
 
 ::: {.nav-footer}
 Next: [Check your fit in Diagnostics](diagnostics.html), then [interpret an interval in Uncertainty](uncertainty.html).

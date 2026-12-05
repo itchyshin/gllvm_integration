@@ -7,9 +7,9 @@ subtitle: "Following ten owner-reported behaviours across nine annual records"
 **Our question.** Dogs that are usually more fearful of other dogs may also be more sensitive to touch. But in years when one dog is more fearful than expected for that dog and year, is its touch-sensitivity score also higher? We can ask both questions because each dog was assessed repeatedly.
 :::
 
-When you run a terminal command in this lesson, start from the repository root, the folder containing `tutorial/` and `analysis/`. If you downloaded the ZIP, extract it first. The [reproduction instructions](report-reproduce.html#run-the-main-examples-from-the-download) show the setup commands.
+**Choose a route.** Start with [one dog](#follow-one-dog-across-three-years). To fit the model, follow the steps through [Fit and check](#fit-the-same-model-in-both-packages). Then read Figure 3 and recalculate the paper’s contrast. To read along without running R, jump from the records to the [two correlations](#what-are-the-two-correlations-asking). Both routes end at [Finish the example](#finish-the-example).
 
-Start with [Framework](framework.html) for the model. See [the bootstrap records](uncertainty.html#compare-the-bootstrap-records) for how the intervals were calculated.
+[Home](index.html) · [Previous: Arctic charr](charr.html)
 
 ## Follow one dog across three years
 
@@ -93,11 +93,53 @@ retained_scores <- names(zero_fraction)[zero_fraction < 0.5]
 retained_scores
 ```
 
+## Fit and check the dog model {#fit-the-same-model-in-both-packages}
+
+Extract the [reproduction download](downloads/reproduction.zip). Run the terminal commands and the following R blocks from the folder containing `tutorial/` and `analysis/`. Install `digest`, `glmmTMB` and `gllvmTMB` using [Install the software](index.html#install-the-software). Install `knitr` if you want to recreate the displayed tables.
+
+The preparation script selects and standardises ten scores and centres study year at the fifth record and divides it by about 2.58, the standard deviation of years 0–8. Look for **100 dogs, 900 dog-years and 9,000 scores**.
+
+```sh
+Rscript --vanilla tutorial/data/prepare-dogs.R
+```
+
+The checked fitting script uses the same year adjustment and three axes at each level in both packages. It uses the `gllvmTMB` estimates to start the retained `glmmTMB` continuation, so this command needs both packages. On macOS or Linux, run both lines. In PowerShell, use `$env:OPENBLAS_NUM_THREADS = "1"; $env:OMP_NUM_THREADS = "1"` for the first line. Wait for the command to finish before opening its outputs. In the preview check, it took about two minutes.
+
+```sh
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+Rscript --vanilla tutorial/downloads/dogs-main-ten/fit-dogs-main-ten.R
+```
+
+In R, select the mapped-start continuation and check it before reading its estimates. In the recorded run its maximum absolute gradient was 0.00317, below the 0.01 screen. If it fails, follow the [dog fit guidance](diagnostics.html#checks-for-the-current-examples) before interpreting the result.
+
+```{r}
+#| eval: false
+dog_checks <- read.csv("analysis/cache/tutorial-data/dogs-main-ten-fit-checks.csv")
+checked_dog <- subset(dog_checks, engine == "glmmTMB" & fit == "gllvmTMB-mapped start")
+checked_dog
+if (nrow(checked_dog) != 1L || !isTRUE(checked_dog$passes_teaching_screen)) {
+  stop("The dog fit did not pass. Check the diagnostics before reporting a result.")
+}
+```
+
+Print the fear–touch sensitivity correlations from this fit.
+
+```{r}
+#| eval: false
+dog_points <- read.csv("analysis/cache/tutorial-data/dogs-main-ten-point-results.csv")
+fresh_dog <- subset(dog_points, engine == "glmmTMB")
+stopifnot(nrow(fresh_dog) == 2L, all(fresh_dog$fit_passes_teaching_screen))
+fresh_dog[, c("level", "fear_touch_correlation")]
+```
+
 ## What are the two correlations asking?
 
 The **between-dog correlation** asks whether dogs rated as more fearful than other dogs tend also to have higher touch-sensitivity scores. The **within-dog correlation** asks whether a dog's touch-sensitivity score is higher in years when its fear score is higher than expected after accounting for the dog's usual level and the average study-year trend. We allow each score to change linearly with study year before estimating these associations. This term describes the average trend across dogs. Nonlinear changes or trajectories that differ among dogs can still contribute to the fitted within-dog association.
 
-**Predict.** If the between-dog correlation is 0.50 and the within-dog correlation is 0.17, what is the between-minus-within difference? Calculate it before looking below.
+**Predict.** If the between-dog correlation is 0.50 and the within-dog correlation is 0.17, what is the between-minus-within difference? Calculate it before opening the answer.
+
+<details>
+<summary>Check your prediction</summary>
 
 ```{r}
 between_minus_within <- 0.50 - 0.17
@@ -105,6 +147,8 @@ between_minus_within
 ```
 
 The rounded values give a difference of 0.33. The exact archived estimates later in this lesson give a difference of 0.327. The example pair was chosen after inspecting the results to illustrate the comparison.
+
+</details>
 
 ## Correlations: between dogs and within dogs
 
@@ -177,17 +221,13 @@ knitr::kable(
 
 The values come from the included aggregate results used to draw Figure 3; this table does not refit the models or rerun the bootstrap. You can also [download the correlation data as CSV](downloads/figure-gallery/data/dogs-correlations.csv).
 
-To redraw the displayed matrix from those bundled result tables, run this command from the repository root:
-
-```sh
-Rscript --vanilla tutorial/downloads/figure-gallery/make-figure-3.R
-```
+The [Figure 3 redraw instructions](report-reproduce.html#redraw-the-manuscript-figures) use the same saved tables.
 
 For dog-directed fear and touch sensitivity, the estimated correlation was **0.501** between dogs (95% interval 0.327 to 0.642) and **0.174** within dogs (0.114 to 0.239). Dogs usually rated as more fearful also tended to receive higher touch-sensitivity scores. Across years, deviations in the two scores were positively associated, but the estimated association was weaker.
 
 In Figure 3, find the row and column labelled *Dog-directed fear* and *Touch sensitivity*. The upper triangle shows each point estimate; the lower triangle shows its lower and upper interval limits. Read the same trait pair in both matrices to compare the levels.
 
-We compare the levels by calculating the difference in each *paired* bootstrap refit. Both packages refitted each simulated dataset and helped determine which datasets qualified. For each retained dataset, subtract the within-dog correlation from the between-dog correlation from its selected glmmTMB refit. Then take percentiles of those differences. For fear and touch sensitivity, the observed between-minus-within difference was **0.327**, with a 95% interval from **0.139 to 0.491**. Because this interval is above zero, the fitted association was stronger between dogs than within dogs in this example. The [downloadable contrast table](downloads/dogs-main-ten/dogs-correlation-contrasts.csv) lists all 45 pairwise differences and their percentile limits. The selected saved result is shown here:
+We compare the levels by calculating the difference in each *paired* bootstrap refit. Both packages refitted each simulated dataset and helped determine which datasets qualified. For each retained dataset, subtract the within-dog correlation from the between-dog correlation from its selected glmmTMB refit. Then take percentiles of those differences. For fear and touch sensitivity, the observed between-minus-within difference was **0.327**, with a 95% interval from **0.139 to 0.491**. Because this interval is above zero, the fitted association was stronger between dogs than within dogs in this example. The [downloadable contrast table](downloads/dogs-main-ten/dogs-correlation-contrasts.csv) lists all 45 pairwise differences and their percentile limits. The table gives the saved result.
 
 ```{r}
 #| code-fold: true
@@ -241,11 +281,12 @@ fear_touch_draws <- subset(
     trait_1 == "Dog-directed fear" & trait_2 == "Touch sensitivity"
 )
 nrow(fear_touch_draws)
+```
 
-data.frame(
-  lower_95 = sprintf("%.3f", quantile(fear_touch_draws$value, 0.025, names = FALSE)),
-  upper_95 = sprintf("%.3f", quantile(fear_touch_draws$value, 0.975, names = FALSE))
-)
+You should see 1,095 draws. Now take the lower and upper percentiles.
+
+```{r}
+round(quantile(fear_touch_draws$value, c(0.025, 0.975)), 3)
 ```
 
 The [bootstrap draw guide](downloads/bootstrap/main-examples/README.md) describes these files and their limits. The included [base-R script](downloads/bootstrap/main-examples/summarise-draws.R) calculates intervals for every listed target.
@@ -258,6 +299,18 @@ The intervals are pointwise percentiles from a parametric bootstrap. Of 1,200 si
 For each package, an initial fit with positive between-dog unique variances had to pass the eligibility checks. We then selected the highest-likelihood eligible fit from the two starts. In 1,111 datasets, each package had an eligible fit from this positive-between start. Sixteen were then excluded because an ineligible candidate had a log likelihood more than 0.001 higher than the selected candidate in at least one package. The remaining 1,095 paired datasets were retained. A positive Hessian in both packages was not required; 721 retained pairs met that additional condition. The level estimates in each retained dataset came from the same selected `glmmTMB` refit.
 
 </details>
+
+## Finish the example
+
+**Report the paper’s result.** After accounting for study year, dogs usually rated as more fearful of other dogs also tended to be more touch-sensitive. The fitted association was stronger among dogs than across years within the same dog (between minus within 0.327, 95% bootstrap interval 0.139 to 0.491).
+
+**Report your fresh fit.** Give the two correlations printed by your checked fit. The interval above comes from the paper’s saved fit and its 1,095 retained paired refits.
+
+You’ve finished the main lesson when you can explain what was compared across dogs and within dogs, how year entered the model, and what the contrast interval says. [Use your data](use-your-data.html#make-a-checked-long-data-frame) starts with your own individual, occasion and trait columns.
+
+## Go further
+
+[Read Figure 4](#ordination-how-do-all-ten-behaviours-vary-together) for shared axes, communality and repeatability. See [study-year estimates](#what-changed-over-study-years), the [rank comparison](#how-many-shared-axes), or the [figure redraw scripts](downloads.html#figure-gallery). The [fit-check guide](diagnostics.html#checks-for-the-current-examples) and [bootstrap records](uncertainty.html#compare-the-bootstrap-records) explain the checks in more detail.
 
 ## Ordination: how do all ten behaviours vary together?
 
@@ -301,22 +354,10 @@ Repeatability divides the between-dog variance by the sum of the between- and wi
 
 The [repeatability table](downloads/figure-gallery/data/dogs-figure4-repeatability.csv) gives estimates and intervals for all ten behaviours. Chasing had the highest point estimate, 0.728, and trainability the lowest, 0.317.
 
-## Fit the same model in both packages
-
-The included [preparation script](data/prepare-dogs.R) selects the ten scores, standardises each score, and constructs one common long data set. It centres study year at the fifth record and divides it by $\sqrt{(60/9)}$, the population standard deviation of years 0–8 (about 2.58), so that `year_c = 0` at that record. Follow the [dog preparation command](report-reproduce.html#run-the-main-examples-from-the-download).
-
-The resulting file is `analysis/cache/tutorial-data/dogs-ten-year-adjusted.rds`. Both packages use the same 9,000 scores, the average year trend and three shared axes at each level. Comparing the fits checks whether the packages describe similar patterns among dogs and across years.
-
-The [one-command dog fit](report-reproduce.html#run-the-main-examples-from-the-download) fits both packages, checks the fits and prints the selected correlations and variance summaries.
-
-Use the [reproduction ZIP](downloads/reproduction.zip) to get the fit script, its covariance helpers and the input files in the expected folders.
-
-The script saves a short check table and the fresh point estimates under `analysis/cache/tutorial-data/`. First check `passes_teaching_screen` in the fit-checks file and `fit_passes_teaching_screen` in the point-results file. If a fit does not pass, treat its estimates as a diagnostic example rather than a checked result. The fit results behind Figures 3 and 4 are archived separately, so running a new fit does not replace the estimates or intervals shown above.
-
 <details>
 <summary>Optional: fit the models step by step and inspect the checks</summary>
 
-The following route is for readers who want to see the model calls in R. Use it instead of the one-command fit linked above. It creates fitted objects in the current R session, including `fit_glmm_mapped`, which is used by the year-effects calculation below. The commands are set not to run when the page is rendered. In the recorded run on the bundled randomized-ID data, the independent `glmmTMB` and `gllvmTMB` fits took about 17 and 101 seconds, respectively; times depend on the computer and software. These calls produce fresh fits, so their numerical results need not equal the archived values shown above.
+The following route is for readers who want to see the model calls in R. Use it instead of the one-command fit in [Fit and check](#fit-the-same-model-in-both-packages). It creates fitted objects in the current R session, including `fit_glmm_mapped`, which is used by the year-effects calculation below. The commands are set not to run when the page is rendered. In the recorded run on the bundled randomized-ID data, the independent `glmmTMB` and `gllvmTMB` fits took about 17 and 101 seconds, respectively; times depend on the computer and software. These calls produce fresh fits, so their numerical results need not equal the archived values shown above.
 
 The packages write the same covariance model in different ways. In `glmmTMB`, `rr()` describes the shared axes, while `diag()` and trait-specific Gaussian dispersion supply unique variance. In `gllvmTMB`, `unique = TRUE` includes the corresponding trait-specific variances. Its Gaussian fit also has a small fixed observation variance (about $10^{-6}$); include this once in the within-dog variance, without adding another residual term.
 

@@ -7,75 +7,108 @@ subtitle: "The same behaviours can be associated differently among fish and acro
 **The question.** A fish that usually travels farther than other fish may also leave shelter sooner. But on a particular trial, does a fish that travels farther than usual also leave sooner than usual? These are separate questions about between-fish and within-fish associations.
 :::
 
-Start with [Framework](framework.html) for the model. See [the bootstrap records](uncertainty.html#compare-the-bootstrap-records) for how the intervals were calculated.
+**Choose a route.** To work in R, follow the steps in order from the [two trials](#look-at-two-trials-from-one-fish) to [Finish the example](#finish-the-example). You’ll open the workbook, fit and check one model, then read and recalculate an interval from the paper. To read along without R, look at the two trials, then jump to the [paper’s comparison](#compare-distance-and-exit-time-at-two-levels).
+
+[Home](index.html) · [Framework](framework.html)
 
 ## Look at two trials from one fish
 
-The source workbook has two trial records for each of 1,185 fish. Each row is one fish on one trial, with measurements for distance, exit time and the other behaviours. First, I locate the `tutorial/` folder. This lets the following steps find the workbook whether you run them from the repository root or from inside `tutorial/`.
+A row in the workbook represents **one fish on one trial**. Here are two trials from the same fish. Distance is how far it travelled, and exit time is how long it took to first leave shelter.
 
 ```{r}
-# The repository root contains a folder called tutorial.
-# When rendering this page inside tutorial/, use the current folder instead.
-tutorial_dir <- "tutorial"
-if (!dir.exists(tutorial_dir)) tutorial_dir <- "."
-```
-
-The `readxl` package reads Excel workbooks. Here I open the supplied workbook and print a few columns to see what each row contains.
-
-```{r}
+#| code-fold: true
+#| code-summary: "Show how the two-trial table is made"
+tutorial_dir <- if (dir.exists("tutorial/data")) "tutorial" else "."
 workbook <- file.path(tutorial_dir, "data", "arctic-charr-original.xlsx")
-charr <- readxl::read_excel(
-  workbook,
-  sheet = "Sheet 1 - Tableau 1"
-)
-head(charr[, c("Morph", "Indiv", "Replicate", "Dtot", "Exit.time")])
-```
+charr <- readxl::read_excel(workbook, sheet = "Sheet 1 - Tableau 1")
 
-The first columns describe the fish form, fish number and trial. The same fish number can occur in different forms, so I use both `Morph` and `Indiv` to identify one fish. First, I make that combined label and keep the two rows from one fish.
-
-```{r}
-# Combine form and fish number so each label identifies one fish.
+# Fish numbers can recur across forms. Use both columns for the fish key.
 fish_key <- paste(charr$Morph, charr$Indiv, sep = "_")
-# Choose the first fish label in the workbook.
-first_fish <- unique(fish_key)[1]
-# Keep both trial rows for that fish.
-example_rows <- charr[fish_key == first_fish, ]
+one_fish <- charr[fish_key == fish_key[1], ]
+one_fish <- one_fish[order(one_fish$Replicate), ]
 
-# Put the two trials in order, then inspect their measurements.
-example_rows <- example_rows[order(example_rows$Replicate), ]
-example_rows[, c("Replicate", "Dtot", "Exit.time")]
-```
-
-Now I give the measurements shorter names and add their units.
-
-```{r}
 example_trials <- data.frame(
-  Trial = example_rows$Replicate,
-  `Distance (cm)` = round(example_rows$Dtot, 1),
-  `Exit time (s)` = round(example_rows$Exit.time, 1),
+  Trial = one_fish$Replicate,
+  `Distance (cm)` = round(one_fish$Dtot, 1),
+  `Exit time (s)` = round(one_fish$Exit.time, 1),
   check.names = FALSE
 )
-knitr::kable(
-  example_trials,
-  caption = "Total distance and time to first leave the shelter in two trials from one Arctic charr. The fish identifier is omitted."
-)
+knitr::kable(example_trials, caption = "Two trials from the same fish.")
 ```
 
-These two rows show how one fish can behave differently across trials. They do not, by themselves, estimate a within-fish correlation. That estimate uses how distance and exit time depart from each fish's usual values across all fish and trials. Comparing fish with one another answers a different question.
+Between fish, ask whether fish that usually swim farther also tend to leave shelter sooner. Within a fish, ask whether it tends to leave sooner on trials when it swims farther than usual. These two rows show what a repeat looks like. The fitted association uses all the fish and trials.
 
-The [original workbook](data/arctic-charr-original.xlsx) and its [preparation script](data/prepare-charr.R) are included in this repository. From the repository root, the script checks the fish, trial, trait and response counts. For each behaviour, it subtracts the mean and divides by the standard deviation, using the observed values; missing responses stay missing. It then makes a table with one row for each observed behaviour on each fish's trial and saves it to `analysis/cache/tutorial-data/charr-nine-intercept.rds`. A count table goes to `tutorial/downloads/charr-nine-data-audit.csv`.
+## Prepare the observations
 
-See [Report and reproduce](report-reproduce.html#run-the-main-examples-from-the-download) for the preparation command.
+Extract the [reproduction download](downloads/reproduction.zip). Open a terminal in the extracted folder containing `tutorial/` and `analysis/`. Use that same folder as your working directory in R. For this route, install `readxl`, `digest` and `glmmTMB` in R. To recreate the displayed tables from their optional code, also install `knitr`.
+
+```r
+install.packages(c("readxl", "digest", "glmmTMB"))
+```
+
+Run the preparation script in the terminal. It standardises each behaviour using its observed values and stacks the data so each fitted row holds **one observed behaviour on one fish’s trial**.
+
+```sh
+Rscript --vanilla tutorial/data/prepare-charr.R
+```
+
+Look for **1,185 fish, 2,370 trials, nine behaviours and 21,278 observed trait values**. The script saves the prepared data in `analysis/cache/tutorial-data/charr-nine-intercept.rds`.
+
+## What data support that comparison?
+
+We use nine behaviours and retain 21,278 observed trait values. The analysis treats angular velocity as missing on the 50 trials with zero total distance; two negative border-duration values were also set to missing. Other observed traits from those trials remain in the analysis. Because angular velocity is linked to movement, correlations involving it rely on the fitted joint model where those measurements are absent. This example shows how a multivariate model can retain observed responses when another response is missing. It does not model the process associated with this movement-linked missingness.
+
+Exit time and distance are right-skewed in the analysis data, and 50 distance measurements are zero. Exit times do not pile up at the largest recorded value. The Gaussian model gives a working summary of their associations on the standardised scale.
+
+## Fit and check the charr model {#fit-the-same-question-in-both-packages}
+
+The Gaussian model fits a mean for each trait and two shared axes at each level. It estimates separate covariance matrices for differences among fish and deviations within fish. We omit treatment, morph and tank effects in this illustrative model. With no trial effect, a change shared across fish can contribute to the fitted within-fish association.
+
+Run the existing `glmmTMB` fit in the terminal. Use one computation thread to match the checked run. On macOS or Linux, run both lines below. In Windows PowerShell, use `$env:OPENBLAS_NUM_THREADS = "1"; $env:OMP_NUM_THREADS = "1"` for the first line. Wait for the fit command to finish successfully before reading its output files.
+
+```sh
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+Rscript --vanilla tutorial/downloads/charr/fit-charr.R glmmTMB
+```
+
+On the Mac used to check this lesson, the fit ran in about 51 seconds with `glmmTMB` 1.1.14. The script refines its initial solution with BFGS. The initial fit can stop at its iteration limit, so use the diagnostics of the continued fit. The script writes the diagnostics and fresh estimates to `analysis/cache/tutorial-data/`.
+
+In R, print the diagnostic row. Continue when `numerical_checks_pass` is `TRUE`. If it is `FALSE`, keep the diagnostics and check the [fit guidance](diagnostics.html#checks-for-the-current-examples) before interpreting a correlation. In the checked run, the continued fit had convergence code 0, a positive-definite Hessian and a maximum absolute gradient of 0.0016.
+
+```{r}
+#| eval: false
+diagnostics <- read.csv(
+  "analysis/cache/tutorial-data/charr-glmmTMB-diagnostics.csv"
+)
+diagnostics
+if (!isTRUE(diagnostics$numerical_checks_pass)) {
+  stop("This fit did not pass. Check the diagnostics before reporting a result.")
+}
+```
+
+Now print the two distance–exit time correlations from your fit. The first row compares fish. The second compares trials within fish.
+
+```{r}
+#| eval: false
+fresh_charr <- read.csv(
+  "analysis/cache/tutorial-data/charr-glmmTMB-point-results.csv"
+)
+stopifnot(all(fresh_charr$fit_passes_numerical_screen))
+fresh_charr[, c("level", "distance_exit_correlation")]
+```
 
 ## Compare distance and exit time at two levels
 
-For the bootstrap, the packages refitted the same simulated dataset and were screened as a pair. To calculate the contrast, subtract the within-level estimate from the between-level estimate from the same retained refit.
+**Predict.** If the between-fish correlation is more negative than the within-fish correlation, what sign will we get when we subtract within from between?
 
-Distance and exit time give us a concrete way to compare the two levels. A negative between-fish correlation means that fish that travel farther tend to leave shelter sooner. A negative within-fish correlation means that, on trials when a fish travels farther than expected for itself, it also tends to leave sooner than expected for itself.
+<details>
+<summary>Check your prediction</summary>
 
-**Predict.** If the between-fish correlation is more negative than the within-fish correlation, will the difference, between minus within, be positive or negative?
+Negative. The between-fish estimate is the smaller number, so between minus within is below zero.
 
-The table below is a saved result from the two-axis model and its paired parametric bootstrap. The preparation command above only prepares the data; it does not fit the model or calculate this interval.
+</details>
+
+The table shows the paper’s selected `glmmTMB` fit and its saved bootstrap intervals. A fresh fit can give slightly different estimates.
 
 ```{r}
 #| code-fold: true
@@ -103,52 +136,13 @@ knitr::kable(
 )
 ```
 
-The difference is negative. The fitted correlations were −0.739 between fish and −0.506 within fish. Their direct difference was −0.233, with a paired parametric-bootstrap interval from −0.342 to −0.140. Thus, both associations were negative in this model, and the between-fish association was more negative. For each retained simulated dataset, subtract the two estimates from its selected glmmTMB fit. Both packages fitted that dataset and helped determine whether it was retained.
-
-The repository includes the derived target values from the 1,066 retained refits. Each row represents one estimate from one refit; draw numbers were shuffled and reassigned. The file contains no fish records or fitted model objects. I first keep the saved draws for distance and exit time and check how many paired refits they contain. Then I calculate the 95% interval from those values:
-
-```{r}
-charr_draw_path <- "tutorial/downloads/bootstrap/main-examples/charr-target-draws.csv.gz"
-if (!file.exists(charr_draw_path)) {
-  charr_draw_path <- "downloads/bootstrap/main-examples/charr-target-draws.csv.gz"
-}
-charr_target_draws <- read.csv(gzfile(charr_draw_path))
-# Keep draws for between-fish minus within-fish correlation in these behaviours.
-distance_exit_draws <- subset(
-  charr_target_draws,
-  quantity == "correlation_contrast" &
-    level == "between_minus_within" &
-    trait_1 == "Distance" & trait_2 == "Exit time"
-)
-nrow(distance_exit_draws)
-
-data.frame(
-  lower_95 = sprintf("%.3f", quantile(distance_exit_draws$value, 0.025, names = FALSE)),
-  upper_95 = sprintf("%.3f", quantile(distance_exit_draws$value, 0.975, names = FALSE))
-)
-```
-
-The [bootstrap draw guide](downloads/bootstrap/main-examples/README.md) explains what is included and what the file cannot reproduce. An included [base-R script](downloads/bootstrap/main-examples/summarise-draws.R) calculates intervals for all listed targets.
-
-The pair was chosen after examining the traits to make the comparison easy to see. Treat it as an illustration of the two levels, not as a pre-registered biological test.
-
-## What data support that comparison?
-
-We use nine behaviours and retain 21,278 observed trait values. The analysis treats angular velocity as missing on the 50 trials with zero total distance; two negative border-duration values were also set to missing. Other observed traits from those trials remain in the analysis. Because angular velocity is linked to movement, correlations involving it rely on the fitted joint model where those measurements are absent. This example shows how a multivariate model can retain observed responses when another response is missing. It does not model the process associated with this movement-linked missingness.
-
-Exit time and distance are right-skewed in the analysis data, and 50 distance measurements are zero. Exit times do not pile up at the largest recorded value. The Gaussian model gives a working summary of their associations on the standardised scale.
-
 ## Read the six-panel result
 
-The correlation matrices show all pairwise associations. In panels A and B, the upper triangle gives the estimated correlations and the lower triangle gives the lower and upper 95% limits. A star marks an interval that excludes zero.
-
-An ordination summarises the shared pattern with a few axes. Each arrow is a loading: it shows how strongly, and in which direction, a behaviour contributes to an axis. We use varimax, an orthogonal rotation, to turn the axes for easier interpretation. It changes the display, not the covariance represented by the model. We rotate the between-fish and within-fish axes separately, so axis 1 at one level need not represent the same combination of behaviours as axis 1 at the other.
-
-The ordinations give a joint view of how the nine behaviours contribute to shared patterns. Distance and exit time point in opposite directions along the first displayed axis at both levels, consistent with their negative correlations. The arrows summarise the shared structure, while the matrices report the correlations themselves. Both axes contribute to the covariance, and the total trait variances also enter the correlation calculation.
+In Figure 2, find traits **1 (distance)** and **2 (exit time)**. Panel A compares fish. Panel B compares trials within fish. The upper triangle gives the correlation estimates and the lower triangle gives the interval endpoints. A star marks an interval that excludes zero. The table above gives the same estimates and the direct contrast in text.
 
 This is Figure 2 in the manuscript and the Figure Gallery.
 
-If the panels look small on a narrow screen or at 200% zoom, press Tab until the figure has a visible outline, then use the arrow keys to scroll horizontally. The tables below give the exact values.
+If the panels look small on a narrow screen or at 200% zoom, press Tab until the figure has a visible outline, then use the arrow keys to scroll horizontally. The table above gives the exact values for distance and exit time.
 
 ::: {.main-figure-scroll tabindex="0" role="region" aria-label="Scrollable six-panel Arctic charr figure. Use horizontal scrolling to inspect the panels."}
 ![Six-panel summary of nine Arctic charr behaviours. Panels A and B compare correlations among fish and across trials within fish. C and D show separate two-axis ordinations. E compares communalities at both levels, and F shows repeatability.](figures/figure-gallery/figure-2-charr.png){fig-alt="Six-panel figure. A and B show between-fish and within-fish correlations, with estimates above the diagonal and lower and upper 95% limits below it. C and D show separate ordinations with grey estimated scores and numbered loading arrows. In E, blue circles and orange triangles are between- and within-fish communality estimates; capped horizontal lines are their 95% parametric-bootstrap percentile limits. F shows repeatability estimates for all nine traits, with horizontal lines marking their 95% parametric-bootstrap percentile limits. The numbered key follows the figure."}
@@ -160,7 +154,47 @@ If the panels look small on a narrow screen or at 200% zoom, press Tab until the
 [Open full-size Figure 2](figures/figure-gallery/figure-2-charr.png){target="_blank"} · [Download vector PDF](figures/figure-gallery/figure-2-charr.pdf) · [View the full R source](downloads.html#fig-gallery-2)
 :::
 
-The plotted estimates and percentile limits come from the selected `glmmTMB` fit and its paired parametric bootstrap. `gllvmTMB` gave closely matching point estimates. Of 2,000 attempted paired refits, 1,066 met the joint eligibility rules. The intervals are conditional on the fitted model, observed response pattern and those rules. We have not tested how often this procedure captures the true values in repeated studies, so the intervals should not be read as a verified 95% success rate. The gallery scripts redraw the results from bundled tables and coordinates. They do not refit the models or rerun the bootstrap.
+## Recalculate the paper’s contrast interval
+
+Subtract the within-fish correlation from the between-fish correlation **within each retained refit**, then take percentiles of those differences. The saved file already contains those differences. Read the draws and select the row type for this pair.
+
+```{r}
+charr_draw_path <- "tutorial/downloads/bootstrap/main-examples/charr-target-draws.csv.gz"
+if (!file.exists(charr_draw_path)) {
+  charr_draw_path <- "downloads/bootstrap/main-examples/charr-target-draws.csv.gz"
+}
+charr_target_draws <- read.csv(gzfile(charr_draw_path))
+distance_exit_draws <- subset(
+  charr_target_draws,
+  quantity == "correlation_contrast" &
+    level == "between_minus_within" &
+    trait_1 == "Distance" & trait_2 == "Exit time"
+)
+nrow(distance_exit_draws)
+```
+
+You should see **1,066** retained draws out of 2,000 attempted pairs. The next block prints the lower and upper endpoints of the paper’s 95% interval.
+
+```{r}
+round(quantile(distance_exit_draws$value, c(0.025, 0.975)), 3)
+```
+
+The interval runs from **−0.342 to −0.140**. Under the fitted model and bootstrap screening rule, it supports a more negative association between fish. These commands recalculate the endpoints from saved draws.
+
+## Finish the example
+
+**Report the paper’s result.** “Fish that tended to swim farther also tended to leave shelter sooner. The association was negative at both levels and more negative between fish than within fish (between minus within −0.233, 95% bootstrap interval −0.342 to −0.140).” This pair was chosen after inspecting the traits, so read it as an illustration of the two levels.
+
+**Report your fresh fit.** “My `glmmTMB` fit passed the numerical screen. The distance–exit time correlation was [your estimate] between fish and [your estimate] within fish.” Quote any interval from the paper separately and name its source.
+
+You’ve finished the main lesson when you can explain what one trial row represents, what the fit check showed, and what the contrast interval tells you. [Next: Dogs](dogs-main-ten.html)
+
+To [try the same steps with your own data](use-your-data.html#make-a-checked-long-data-frame), identify the animal ID, the occasion ID and the trait column in your table.
+
+## Go further
+
+- [Diagnose a fit](diagnostics.html#checks-for-the-current-examples) and [inspect the bootstrap records](uncertainty.html#compare-the-bootstrap-records).
+- [Compare packages or redraw a figure](report-reproduce.html#run-the-main-examples-from-the-download). The [Figure 2 source](downloads.html#fig-gallery-2) uses saved estimates and ordination coordinates.
 
 <details>
 <summary>How were the charr bootstrap refits selected?</summary>
@@ -168,6 +202,35 @@ The plotted estimates and percentile limits come from the selected `glmmTMB` fit
 Both packages had to pass the recorded convergence, gradient, likelihood and covariance checks, no competitive unqualified fit could remain, and every target quantity had to be extracted. Positive-definite Hessians were recorded separately but were not required for retention. The intervals describe the draws that passed this screen. If failed refits tended to give different estimates, retaining only passing refits could shift the endpoints. The coverage of these screened intervals has not been established. Of the 1,066 retained pairs, 950 had positive-definite Hessians in both packages. Percentile limits were calculated from the selected `glmmTMB` covariance matrices in each retained refit. The repository provides anonymised, derived target draws so readers can recalculate the displayed percentiles. It does not include the original replicate IDs, fitted objects, individual simulated responses, or campaign runner needed to rerun or audit the full bootstrap campaign.
 
 </details>
+
+<details>
+<summary>Compare packages and check the number of shared axes</summary>
+
+The `gllvmTMB` continuation gave similar point estimates in the recorded comparison. Its maximum absolute gradient was 0.0568, above the 0.01 threshold for a checked fresh fit. Use that output to compare the numerical behaviour of the two packages.
+
+The worked example uses two shared axes at each level so each ordination fits in one panel. In the archived glmmTMB comparison on the same nine traits and observations, the two-between, two-within fit had lower AIC than the two-between, one-within fit (41,284.69 versus 43,616.49). Both passed the numerical fit checks. This comparison covers those two specifications. See [Choosing latent rank](complexity.html) for how to compare qualified fits on the same observations.
+
+</details>
+
+<details>
+<summary>Complete R source for the paired charr model fits</summary>
+
+Dependencies: `readxl`, `digest`, `glmmTMB`, and `gllvmTMB`.
+
+```{r}
+#| eval: false
+{{< include downloads/charr/fit-charr.R >}}
+```
+</details>
+
+## Use the full trait results
+
+<details>
+<summary>Read the ordinations, communality and repeatability in Figure 2C–F</summary>
+
+An ordination summarises the shared pattern with a few axes. Each arrow is a loading: it shows how strongly, and in which direction, a behaviour contributes to an axis. We use varimax, an orthogonal rotation, to turn the axes for easier interpretation. It changes the display, not the covariance represented by the model. We rotate the between-fish and within-fish axes separately, so axis 1 at one level need not represent the same combination of behaviours as axis 1 at the other.
+
+The ordinations give a joint view of how the nine behaviours contribute to shared patterns. Distance and exit time point in opposite directions along the first displayed axis at both levels, consistent with their negative correlations. The arrows summarise the shared structure, while the matrices report the correlations themselves. Both axes contribute to the covariance, and the total trait variances also enter the correlation calculation.
 
 In panel E, circles and triangles mark point estimates, and capped horizontal lines show 95% parametric-bootstrap percentile limits. The scale leaves a small margin beyond 1 so limits at the upper bound do not end on the plot frame. The [communality table](downloads/figure-gallery/data/charr-communalities.csv) gives the exact limits. Use it when a short line is partly hidden beneath a marker.
 
@@ -199,39 +262,10 @@ Repeatability uses a different denominator. It is between-fish variance divided 
 
 The figure places communality before repeatability because this paper focuses on correlations and shared structure. Repeatability provides a familiar reference for interpreting how the variance is divided between fish and trials.
 
-## Fit the same question in both packages
-
-We fit trait-specific means and two shared axes for between-fish variation and two for within-fish variation. The [Framework lesson](framework.html) introduces shared axes with a small calculation. We leave treatment, morph and tank effects out of this teaching model so the two kinds of association are easy to see. Differences associated with those factors can therefore contribute to between-fish variation, while within-fish variation includes changes between trials. With no trial effect, a directional change shared across fish can contribute to the fitted within-fish correlation.
-
-The worked example uses two shared axes at each level so each ordination fits in one panel. In the archived glmmTMB comparison on the same nine traits and observations, the two-between, two-within fit had lower AIC than the two-between, one-within fit (41,284.69 versus 43,616.49). Both passed the numerical fit checks. This comparison covers those two specifications. See [Choosing latent rank](complexity.html) for how to compare qualified fits on the same observations.
-
-The packages express the shared-plus-unique covariance differently. The complete script below fits the two-axis model with `glmmTMB` or `gllvmTMB`, checks numerical diagnostics and saves the fit locally. Follow the [charr fit commands](report-reproduce.html#run-the-main-examples-from-the-download) after preparing the data.
-
-You can also [download the charr fitting script](downloads/charr/fit-charr.R). It prints the distance–exit correlation, both traits' communalities and repeatabilities for the fresh fit, then saves these point estimates in `analysis/cache/tutorial-data/charr-{engine}-point-results.csv`. The scripts use a BFGS continuation from each package's initial fit. They refit the point model but do not rerun the parametric bootstrap used for the intervals shown here. The archived interval tables are included in the repository. The [Figure 2 section of the gallery](downloads.html#fig-gallery-2) gives the complete R code that draws the six-panel summary from those tables and the extracted ordination coordinates, and you can [download the plotting script](downloads/figure-gallery/make-figure-2.R) directly.
-
-Each fit script prints a short diagnostics row and saves the fitted object and diagnostics under `analysis/cache/tutorial-data/`. Check `numerical_checks_pass` before interpreting the fresh point estimates; the point-results CSV repeats that flag on each row. The six-panel figure above uses the archived analysis fit, so its intervals remain matched to that fit; a fresh point fit does not automatically replace the figure's estimates or bootstrap intervals.
-
-Use a checked `glmmTMB` fit to interpret the fresh charr estimates. An iteration-limit warning can come from the starting fit. The BFGS continuation is checked separately and passed in the run shown here. The `gllvmTMB` fit gave nearly identical correlations and variance summaries, but its maximum absolute gradient was 0.0568, above the 0.01 screen. Treat those `gllvmTMB` estimates as a comparison from this run, not as a fit that passed the screen. This distinction is why the script prints the diagnostics beside the point estimates.
-
-<details>
-<summary>Complete R source for the paired charr model fits</summary>
-
-Dependencies: `readxl`, `digest`, `glmmTMB`, and `gllvmTMB`.
-
-```{r}
-#| eval: false
-{{< include downloads/charr/fit-charr.R >}}
-```
 </details>
-
-## Use the full trait results
 
 The [correlation table](downloads/figure-gallery/data/charr-correlations.csv), [communality table](downloads/figure-gallery/data/charr-communalities.csv), [repeatability table](downloads/figure-gallery/data/charr-repeatability.csv), and [numbered trait key](downloads/figure-gallery/data/charr-trait-key.csv) include all nine behaviours. The [Figure Gallery](downloads.html#figure-gallery) contains each complete plotting script in the page and offers the same script as a download. It also records the source files, hashes, packages and limits of the saved results.
 
-The separate between- and within-fish axes are rotated by varimax for display. The rotations make loading patterns easier to read while preserving the fitted shared covariance; the axes are rotated separately and do not have to represent the same biological dimensions. See [Ordination](ordination.html) for the rotation code and interpretation, and [Uncertainty](uncertainty.html#compare-the-bootstrap-records) for the paired parametric-bootstrap workflow.
-
-The charr example is descriptive. It illustrates why the between- and within-fish correlations need separate interpretation, while the movement-linked missingness and omitted treatment, morph and tank effects remain part of the context for reading the estimates.
-
 ::: {.nav-footer}
-Next: [Dogs: compare behaviours between dogs and across years within dogs.](dogs-main-ten.html)
+[Home](index.html) · [Next: Dogs](dogs-main-ten.html)
 :::
