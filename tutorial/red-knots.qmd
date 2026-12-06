@@ -72,7 +72,7 @@ There are no diet or year terms in this example. Therefore the estimated between
 
 Each response has its own intercept. At each level, the model represents covariance as shared axes plus trait-specific variance. In the code, `d = 2` means two shared axes. The formulae below show the matched structures; the linked runner records the seed, optimizer settings and other fitting controls used for the checked results.
 
-<details>
+<details id="compare-the-package-formulas">
 <summary>Compare the two package formulas</summary>
 
 ::: {.panel-tabset}
@@ -99,6 +99,19 @@ Here `unique = TRUE` asks the model to include trait-specific variance alongside
 :::
 
 </details>
+
+```{=html}
+<script>
+(() => {
+  const formulas = document.getElementById("compare-the-package-formulas");
+  const openFormulas = () => {
+    if (location.hash === "#compare-the-package-formulas") formulas.open = true;
+  };
+  openFormulas();
+  window.addEventListener("hashchange", openFormulas);
+})();
+</script>
+```
 
 ## Check the saved fit
 
@@ -163,7 +176,7 @@ knitr::kable(
 
 ### Why uncertainty matters here {#red-knot-uncertainty}
 
-In the 2/2 fit, the body mass–gizzard mass correlation is **0.80 between birds** (95% interval 0.44 to 0.99) and **0.17 within periods** (0.08 to 0.27). On average in this model, birds with larger gizzards also had greater body mass, and a bird with a larger gizzard than usual in one period tended to be heavier than usual in that period. To assess the difference, subtract the within-period correlation from the between-bird correlation in each retained refit and take percentiles of those paired differences. The resulting **0.62 (95% interval 0.26 to 0.84)** supports a stronger association between birds under this model. See [Uncertainty](uncertainty.html#start-with-the-quantity-you-want-to-estimate) for the distinction between intervals for one correlation and for the paired difference.
+In the 2/2 fit, the body mass–gizzard mass correlation is **0.80 between birds** (95% interval 0.44 to 0.99) and **0.17 within periods** (0.08 to 0.27). On average in this model, birds with larger gizzards also had greater body mass, and a bird with a larger gizzard than usual in one period tended to be heavier than usual in that period. To assess the difference, subtract the within-period correlation from the between-bird correlation in each retained refit and take percentiles of those paired differences. The resulting **0.62 (95% interval 0.26 to 0.84)** indicates a more positive correlation between birds under this model. See [Uncertainty](uncertainty.html#start-with-the-quantity-you-want-to-estimate) for the distinction between intervals for one correlation and for the paired difference.
 
 ```{r}
 #| echo: false
@@ -208,16 +221,26 @@ The ordination panels retain `BMR_W`, the source variable name for basal metabol
 
 ## Recalculate one contrast
 
-The target file contains the between-minus-within contrasts calculated in the retained refits. Select body mass and gizzard mass, then check how many draws you have.
+The target file contains the between-minus-within contrasts calculated in the retained refits. Check the receipt for the 2/2 model before using the draws. Then select body mass and gizzard mass and check the number of draws.
 
 ```{r}
 knot_draw_path <- "tutorial/downloads/extensions/red-knots-intercept-bootstrap-target-draws.csv.gz"
 if (!file.exists(knot_draw_path)) {
   knot_draw_path <- "downloads/extensions/red-knots-intercept-bootstrap-target-draws.csv.gz"
 }
+receipt_path <- file.path(dirname(knot_draw_path),
+                          "red-knots-intercept-bootstrap-receipt.csv")
+receipt <- read.csv(receipt_path)
+stopifnot("Use the qualified 2/2 gllvmTMB receipt for these draws" =
+  nrow(receipt) == 1L && receipt$engine == "gllvmTMB" &&
+    isTRUE(receipt$qualified) && receipt$rank_B == 2L && receipt$rank_W == 2L)
+
 knot_draws <- read.csv(gzfile(knot_draw_path))
 mass_gizzard <- subset(knot_draws, quantity == "correlation_contrast" &
   level == "B_minus_W" & trait_1 == "mass" & trait_2 == "gizzard")
+stopifnot("The draws must match the retained count in the receipt" =
+  nrow(mass_gizzard) == receipt$retained_refits &&
+    !anyNA(mass_gizzard$replicate) && !anyDuplicated(mass_gizzard$replicate))
 nrow(mass_gizzard)
 ```
 
@@ -229,7 +252,9 @@ round(quantile(mass_gizzard$value, c(0.025, 0.975)), 2)
 
 ## Finish the example
 
-**Report the saved result.** Body mass and gizzard mass were more strongly associated among birds than across periods within birds in this model (between minus within 0.62, 95% bootstrap interval 0.26 to 0.84). For activity and feeding, the between-bird interval spans substantial negative and positive values. The strong point estimate leaves the direction uncertain.
+**Report the saved result.** Body mass and gizzard mass were positively associated at both levels. The correlation between birds was more positive than the correlation within periods (between minus within 0.62, 95% bootstrap interval 0.26 to 0.84). For activity and feeding, the between-bird interval spans substantial negative and positive values. The strong point estimate leaves the direction uncertain.
+
+**What would I do with this result?** Gizzard mass and feeding were observed together only in year 1, so these records cannot tell us whether their association changed across years. The 2/2 between-bird interval also spans large negative and positive values. Report that uncertainty and the sampled period. For activity and feeding, the estimated between-minus-within contrast changes sign [across the tested ranks](#compare-the-tested-ranks). Report that rank sensitivity instead of choosing one sign as a general conclusion. If the question requires a comparison across years, collect joint measurements in both years or revise the question to match the available data.
 
 You’ve finished when you can explain the three sample counts, why the gizzard–feeding comparison has data from only one year, and which interval answers whether the mass–gizzard association differs between the two levels. [Next: Random slopes](random-slopes.html)
 
@@ -266,6 +291,8 @@ knitr::kable(
 )
 ```
 
+The 1/1 candidate has the lowest AIC among the tested red-knot ranks, about **4.29** lower than 2/2. We display 2/2 so each level has a two-axis ordination. The reported figure estimates and intervals describe that same 2/2 fit. A lower AIC is useful evidence in choosing among these candidates, while a display choice alone does not establish which rank gives the best biological inference. Before interpreting a result, examine its sensitivity to other plausible ranks and any boundary estimates. [Choosing latent rank](complexity.html#a-practical-selection-rule) gives the same steps for a new dataset.
+
 The 2/2 fits reconstruct closely matched covariance matrices across packages (maximum absolute entry difference about $1\times10^{-5}$). The `glmmTMB` 2/2 fit uses a recorded BFGS refit because its default `nlminb` fit reached a worse likelihood. One qualified 2/1 fit pair produced a larger cross-package difference and remains unresolved; the complete [rank table](downloads/extensions/red-knots-intercept-rank-grid.csv) records the optimizer for each candidate and keeps that comparison visible.
 
 <details>
@@ -299,6 +326,10 @@ rank_comparison
 The contrast changes from about **+0.42 at 1/1** to **−0.60 at 2/2**. The direction of the estimated difference depends on the rank in this example. The 2/2 interval for the paired contrast is wide (−0.76 to +1.28). To assess the uncertainty of the 1/1 contrast, would you need the same draws or new refits? The two ranks define different models, so the 1/1 contrast needs its own bootstrap.
 
 </details>
+
+The mass–gizzard between-minus-within estimate remains positive across all four tested `gllvmTMB` ranks, from about **0.62 to 0.72**. Its 2/2 interval is **0.26 to 0.84**. Activity–feeding changes sign across ranks, and its 2/2 interval spans zero. The first comparison is more stable in these point estimates, while the second does not support a single direction across the tested ranks. Each interval describes its own model. If other ranks remain plausible, obtain their own intervals before comparing uncertainty across ranks.
+
+A boundary can also make an estimate look extreme. In the 1/1 model, the between-bird mass–feeding correlation rounds to **−1.00**, and both between-bird communalities round to **1.00**. With one shared axis, the correlation approaches +1 or −1 when each trait has almost all its between-bird variance on that axis. The direction depends on whether the loadings have the same or opposite signs. This describes the fitted covariance structure; it is not by itself evidence of almost perfect biological integration. The 2/2 fit also has near-zero unique variances for some traits.
 
 The rank comparisons also show why a high communality needs its denominator beside it. Several between-bird unique variances are close to zero under these fits. Near-one communality is then a boundary-sensitive allocation, not a stable biological conclusion.
 

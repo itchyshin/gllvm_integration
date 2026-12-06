@@ -135,3 +135,57 @@ screen_fit <- function(fit, engine, label, matrices) {
     row.names = NULL
   )
 }
+
+dog_fresh_pair_rows <- function(matrices, engine, traits, key, run_id) {
+  stopifnot(length(traits) == 10L, !anyDuplicated(key$trait),
+            !anyDuplicated(key$trait_label), setequal(key$trait, traits))
+  pairs <- t(utils::combn(traits, 2))
+  between_matrix <- stats::cov2cor(normal_matrix(matrices$B_total, traits))
+  within_matrix <- stats::cov2cor(normal_matrix(matrices$W_total, traits))
+  between <- between_matrix[pairs]
+  within <- within_matrix[pairs]
+  stopifnot(all(is.finite(c(between, within))), all(abs(c(between, within)) <= 1 + 1e-8))
+  labels <- setNames(key$trait_label, key$trait)
+  data.frame(run_id = run_id, engine = engine,
+             model_trait1 = pairs[, 1], model_trait2 = pairs[, 2],
+             trait1 = unname(labels[pairs[, 1]]), trait2 = unname(labels[pairs[, 2]]),
+             between = between, within = within, between_minus_within = between - within)
+}
+
+read_dog_fresh_pair <- function(trait_pair, engine = c("glmmTMB", "gllvmTMB"),
+                                directory = "analysis/cache/tutorial-data") {
+  engine <- match.arg(engine)
+  restart <- "Run the Dogs fit script to completion and check its diagnostics."
+  files <- file.path(directory, c("dogs-main-ten-fresh-pairs.csv",
+                                  "dogs-main-ten-fit-checks.csv"))
+  if (!all(file.exists(files))) stop(restart, call. = FALSE)
+  pairs <- utils::read.csv(files[1], stringsAsFactors = FALSE)
+  checks <- utils::read.csv(files[2], stringsAsFactors = FALSE)
+  if (!all(c("run_id", "engine", "trait1", "trait2", "between", "within",
+             "between_minus_within") %in% names(pairs)) ||
+      !all(c("engine", "fit", "passes_teaching_screen", "fresh_pair_run") %in% names(checks))) {
+    stop(restart, call. = FALSE)
+  }
+  fit <- if (engine == "glmmTMB") "gllvmTMB-mapped start" else "independent start"
+  check <- checks[which(checks$engine == engine & checks$fit == fit), , drop = FALSE]
+  if (nrow(check) != 1L || !isTRUE(check$passes_teaching_screen)) {
+    stop("The selected Dogs fit did not pass its numerical screen. ", restart, call. = FALSE)
+  }
+  results <- pairs[which(pairs$engine == engine), , drop = FALSE]
+  if (nrow(results) != 45L || !identical(unique(results$run_id), check$fresh_pair_run) ||
+      anyNA(results[c("trait1", "trait2", "between", "within", "between_minus_within")]) ||
+      any(results$trait1 == results$trait2) ||
+      anyDuplicated(paste(pmin(results$trait1, results$trait2),
+                          pmax(results$trait1, results$trait2)))) {
+    stop("The fresh pairs and fit checks do not identify the same completed fit. ",
+         restart, call. = FALSE)
+  }
+  labels <- unique(c(results$trait1, results$trait2))
+  if (length(trait_pair) != 2L || anyDuplicated(trait_pair) ||
+      !all(trait_pair %in% labels)) {
+    stop("Supply two distinct trait labels from the Dogs trait key.", call. = FALSE)
+  }
+  hit <- results$trait1 %in% trait_pair & results$trait2 %in% trait_pair
+  stopifnot(sum(hit) == 1L)
+  results[hit, c("engine", "trait1", "trait2", "between", "within", "between_minus_within")]
+}

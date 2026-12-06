@@ -12,7 +12,7 @@ Reproducibility begins with an auditable statement of what was analysed. A rende
 
 We used ten standardised behaviour scores from 100 dogs with nine annual records each. The Gaussian model had a separate intercept and linear study-year trend for each score, with three shared axes and trait-specific variance at each level.
 
-Dog-directed fear and touch sensitivity were positively associated both between dogs (0.501, 95% interval 0.327 to 0.642) and within dogs across years (0.174, 0.114 to 0.239). The direct between-minus-within contrast was 0.327 (0.139 to 0.491). For that interval, we subtracted the two correlations within each selected `glmmTMB` refit and took percentiles across 1,095 eligible pairs of 1,200 attempted. See the [dog contrast table](downloads/dogs-main-ten/dogs-correlation-contrasts.csv) and [bootstrap record](uncertainty.html#compare-the-bootstrap-records).
+Dog-directed fear and touch sensitivity were positively associated both between dogs (0.501, 95% interval 0.327 to 0.642) and within dogs across years (0.174, 0.114 to 0.239). The between-dog correlation was more positive. The direct between-minus-within contrast was 0.327 (0.139 to 0.491). For that interval, we subtracted the two correlations within each selected `glmmTMB` refit and took percentiles across 1,095 eligible pairs of 1,200 attempted. See the [dog contrast table](downloads/dogs-main-ten/dogs-correlation-contrasts.csv) and [bootstrap record](uncertainty.html#compare-the-bootstrap-records).
 
 ## Minimum reporting table
 
@@ -138,6 +138,7 @@ Rscript --vanilla analysis/extensions/random-slopes.R
 | [Charr contrast](downloads/charr/distance-exit-contrast.csv) and [dog contrasts](downloads/dogs-main-ten/dogs-correlation-contrasts.csv) | Saved between-minus-within estimates and bootstrap limits. |
 | [Figure Gallery source tables](downloads.html#figure-gallery) | Saved correlations, communalities, repeatabilities and coordinates for redrawing Figures 2 to 4. |
 | Fresh diagnostics and point tables in `analysis/cache/tutorial-data/` | What the scripts fitted in the reader's R environment, with the status of each fit. |
+| `dogs-main-ten-fresh-pairs.csv` | The 45 correlations and signed differences per checked engine. Use the [Dogs lookup](dogs-main-ten.html#look-up-another-pair-in-your-fresh-fit) to verify the file against the latest fit check. |
 
 ## Provenance and access
 

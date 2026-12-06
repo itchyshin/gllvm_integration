@@ -22,6 +22,8 @@ The model has two covariance matrices, $\boldsymbol{\Sigma}_B$ and $\boldsymbol{
 | A trait is consistent | repeatability $R$ |
 | A trait participates in the selected shared axes | communality $c_B^2$ or $c_W^2$ |
 
+The signed difference $r_B-r_W$ asks which correlation is more positive. If your question concerns absolute association strength, calculate $|r_B|-|r_W|$ within each paired refit instead. These are different targets, especially when correlations have opposite signs. The [dog example](dogs-main-ten.html#compare-overlapping-intervals) shows both.
+
 The contrast row matters. Do not infer a between-minus-within difference because two marginal intervals overlap or do not overlap. Calculate $r_B-r_W$ in each generated-and-refitted data set, then take its percentiles.
 
 ## What a parametric bootstrap does
@@ -111,6 +113,8 @@ cor_wald[, c("tier", "trait_i", "trait_j", "correlation",
              "lower", "upper", "method", "interval_status")]
 ```
 
+For a named occasion column, see the [tested package build and paired-draw check](use-your-data.html#obtain-an-interval-for-your-declared-target).
+
 For a supported model, ask for package-native bootstrap correlations. The returned `interval_status` belongs in the report: it states that the interval is target-specific and does not certify general frequentist coverage.
 
 ```{r, eval=FALSE}
@@ -139,7 +143,10 @@ sigma_boot <- gllvmTMB::bootstrap_Sigma(
   keep_draws = TRUE
 )
 
-sigma_boot$n_failed
+print(c(attempted = sigma_boot$n_boot, failed_refits = sigma_boot$n_failed))
+if (sigma_boot$n_failed == sigma_boot$n_boot) {
+  stop("Every refit failed. Inspect the warnings before interpreting intervals.")
+}
 sigma_boot$ci_lower
 sigma_boot$ci_upper
 ```

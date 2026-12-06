@@ -69,7 +69,9 @@ If you use one combined predictor rather than separate within- and between-indiv
 
 ## A practical selection rule
 
-First exclude candidates that do not meet the pre-specified health checks. Among healthy candidates, inspect the score difference, favouring a lower rank when scores are practically indistinguishable and the smaller representation answers the question. Then inspect whether the selected covariance is stable enough to interpret, rather than stopping at one scalar score.
+First exclude candidates that do not meet the pre-specified health checks. Among healthy candidates, inspect the score difference, favouring a lower rank when scores are practically indistinguishable and the smaller representation answers the question. Then inspect whether the selected covariance is stable enough to interpret across plausible ranks. Report a direction that persists across candidates with the uncertainty for its named fit. If its direction changes, report that dependence and avoid a single strong conclusion. An interval from one rank cannot be attached to another rank without refitting and recalculating it.
+
+A rank used for a two-axis plot is a choice for that display. The fitted covariance and its interval still belong to the rank that produced them. In [Red knots](red-knots.html#compare-the-tested-ranks), 2/2 is displayed while 1/1 has lower AIC among the tested candidates. In [Dogs](dogs-main-ten.html#how-many-shared-axes), the worked 3/3 fit and intervals accompany the figure while the tested 4/3 fit has lower AIC. Inspect diagnostics, boundary values and rank sensitivity before choosing a fit for inference.
 
 ::: {.callout-note}
 ## ML and REML

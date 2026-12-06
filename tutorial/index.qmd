@@ -46,14 +46,15 @@ For the first charr fit, install `glmmTMB`:
 install.packages("glmmTMB")
 ```
 
-The dog fit, the own-data interval and optional package comparisons also need `gllvmTMB`, an experimental package:
+The Dogs fit and the own-data bootstrap use the experimental package `gllvmTMB`. In a fresh R session, install the tested 0.9.1 build:
 
 ```r
 install.packages("pak")
-pak::pak("itchyshin/gllvmTMB")
+pak::pak("itchyshin/gllvmTMB@79f276a56ed3c2c48fadc38c96e6e0feb514a668")
+packageVersion("gllvmTMB")
 ```
 
-Check the version of each package you install with `packageVersion()`. The development build can differ from the version in the [software record](downloads/software_versions.txt) and may need R compilation tools. The random-slopes scripts list their dependencies in the [lesson](random-slopes.html#reproduce-without-fitting-during-site-render).
+This source build may need R compilation tools. The [software record](downloads/software_versions.txt) gives the earlier versions used for the archived worked fits. For a new interval, read the [own-data bootstrap checks](use-your-data.html#obtain-an-interval-for-your-declared-target) before fitting. The random-slopes scripts list their dependencies in the [lesson](random-slopes.html#reproduce-without-fitting-during-site-render).
 
 [Report and reproduce](report-reproduce.html#run-the-main-examples-from-the-download) gives the commands to run from the extracted folder.
 

@@ -12,6 +12,8 @@ title: "Use your own data: from a CSV to a checked first fit"
 
 ## Before you run code
 
+To fit and bootstrap the main model, first [install the checked gllvmTMB build](index.html#install-the-software). Start a fresh R session before preparing your data.
+
 The data audit is suitable when you have identifiable individuals, at least two recorded occasions for some individuals, and at least two traits measured within an occasion that has a defensible biological meaning. The rank-one shared-plus-unique model taught below is a useful first reduced-rank description only with at least four traits: with two or three traits it does not reduce the covariance parameter count, and the shared--unique decomposition is weakly constrained. For two or three traits, start with a simpler bivariate or full multivariate mixed model, or state a separate structural reason for the restriction. An occasion can be a field visit, assay period, experimental replicate, or year; it should not be a convenient row number. If your responses are censored, bounded with substantial boundary values, counts with many zeros, or recorded on different time scales, select a likelihood that represents the observation process and use [Diagnostics](diagnostics.html) before fitting a Gaussian model.
 
 Write these five decisions in your analysis record before fitting:
@@ -24,7 +26,7 @@ Write these five decisions in your analysis record before fitting:
 
 ## Make a checked long data frame
 
-Download [the own-data starter](downloads/own_data_starter.R) and [its short guide](downloads/README-own-data.md). The starter defines `prepare_own_data()`. Give it your CSV path, column names and ordered trait list. It returns a checked model frame (`prepared$data`) and audit tables for observations, repeat occasions and scaling. Start with one row per individual, occasion, and trait measurement, as in this layout example.
+Download [the own-data starter](downloads/own_data_starter.R) and [its short guide](downloads/README-own-data.md). The starter defines `prepare_own_data()`. Give it your CSV path, column names and ordered trait list. It returns the prepared model frame and audit tables for observations, trait pairs, repeat occasions and scaling. Start with one row per individual, occasion, and trait measurement, as in this layout example.
 
 | animal_id | visit | trait | value | temperature |
 |---|---|---:|---:|---:|
@@ -45,33 +47,80 @@ prepared <- prepare_own_data(
   value_col = "value",            # column containing the measured response
   traits = c("boldness", "activity", "exploration", "aggression"), # sets matrix order
   predictor_cols = "temperature", # use character() when there are no predictors
-  missing = "stop",               # make complete-case removal an explicit decision
-  standardise = TRUE               # use trait-specific standard deviation units
+  missing = "stop",               # review incomplete visits before choosing a rule
+  standardise = TRUE,             # use trait-specific standard deviation units
+  design_col = NULL               # e.g. "year", to check joint coverage by year
 )
 
 my_long <- prepared$data
+head(my_long)
+prepared$audit
 prepared$trait_audit
 prepared$repeats
 prepared$scaling
 ```
 
-The function prints a summary of the input and retained rows. The three tables
-above answer different questions: `trait_audit` counts observed and missing
-values for each trait, `repeats` counts retained occasions for each animal,
-and `scaling` records the number of values, mean and standard deviation used
-for each trait. Keep these tables beside the fitted model so another reader
-can see what data the model used and how each response was standardised.
-Use `head(my_long)` to check the names and layout before copying the model call.
+The row summary records how many visits and measured values entered the model frame.
+`trait_audit` counts measured values, missing values and absent rows by trait.
+`repeats` counts retained visits for each animal. `scaling` records the number of
+values, mean and standard deviation used for each trait. Check that each trait
+has a finite mean and a positive standard deviation. Keep these tables beside
+the fit so you can describe its data and response scale.
 
-The starter stops on duplicate individual--occasion--trait rows, missing identifiers, non-numeric or infinite responses, constant traits, inconsistent occasion-level predictors, and data without repeat structure. It reports missing trait measurements separately from absent trait rows. It constructs a globally unique occasion key, so a label such as `first` can recur across individuals without silently combining observations.
+A visit label such as `first` can recur across animals. The starter uses the
+animal ID and visit label together to identify the visit. Each visit needs
+one value for every predictor used in the model, consistent across trait rows.
+The starter flags duplicate trait measurements within a visit so you can make an
+explicit decision about technical repeats.
 
-Read the printed audit before fitting. For each trait, check `observed_values`
-and `missing_values`. In `repeats`, check that animals have multiple retained
-occasions. In `scaling`, check that each trait has a finite mean and a positive
-standard deviation. Those values show the transformation used when
-`standardise = TRUE`.
+### Check where both traits were measured
 
-If you deliberately choose `missing = "complete_occasions"`, an entire occasion is removed when any selected trait or predictor is missing. Look at where those losses occurred. If the retained visits leave too few animals with repeated, jointly observed traits, or if all the usable pairs come from a period your intended comparison cannot represent, stop and revisit the trait suite or question. The [red-knot example](red-knots.html#keep-each-observed-response) shows how to check coverage by year and how an available-response likelihood can use the other traits when one is missing.
+Pick a pair you want to interpret. In the example below, `animals_with_both`
+counts animals measured for both traits at some point, even if on different
+visits. `joint_visits` requires both traits at the same visit. The final column
+counts animals with at least two such visits. A large count of animals measured
+for both traits can coexist with very few repeat visits where both were measured
+together.
+
+```r
+subset(prepared$pair_audit, trait_1 == "boldness" & trait_2 == "activity")
+
+# If you set design_col above, see those counts within each year or treatment.
+if (nrow(prepared$design_pair_audit) > 0L) {
+  print(subset(prepared$design_pair_audit,
+               trait_1 == "boldness" & trait_2 == "activity"))
+}
+```
+
+Use the order in your `traits` argument when naming the pair. The starter prints
+the input coverage even when the default `missing = "stop"` detects incomplete
+visits. After you choose a rule and rerun the preparation block, the tables add
+a `retained` row for each pair and design group. A design group still appears
+when no visits from it remain. Choose an occasion-level `design_col` such as
+study year or treatment to see where the pair was measured. Include that column
+among `predictor_cols` only if it belongs in your mean model.
+
+### Choose how to handle incomplete visits
+
+- Choose `missing = "complete_occasions"` if it answers your question to use
+  visits where all selected traits and predictors were measured. Inspect the
+  number of visits and observed measurements lost. Reconsider your question if
+  this choice removes a year or treatment you hoped to compare.
+- Choose `missing = "observed_responses"` if you want each observed trait
+  measurement to contribute to the Gaussian model below. This keeps partially
+  measured visits and drops visits with no observed selected trait. Use the
+  checked `gllvmTMB` fit below for this route. Supply valid predictor values
+  for all visits with observed responses. The script stops and
+  names an example visit when a predictor is missing, blank or inconsistent.
+
+In [Red Knots](red-knots.html#keep-each-observed-response), the six-trait audit
+finds 464 visits and 2,101 measurements with observed responses, and 161 visits
+and 966 measurements with complete occasions. Both rules leave **0** joint
+gizzard–feeding visits in year 0 and **161** in year 1. Keeping partial visits
+uses more measurements for other traits. It still leaves the direct
+gizzard–feeding comparison supported by year 1 only. Consider why a trait was
+missing before interpreting a fitted association. If you lack joint visits in
+the period or treatment you want to compare, narrow the question or stop.
 
 ## Separate predictor effects before fitting
 
@@ -103,24 +152,12 @@ knitr::kable(
 
 Here `ave()` puts each animal's mean on both of its rows. Subtracting that mean
 leaves a negative value for a cooler-than-usual visit and a positive value for
-a warmer-than-usual visit. The `add_within_between()` helper defined below takes your prepared data and a numeric predictor name. It returns the same data with two new columns. The calculation gives each visit equal weight because the starter retains a full set of selected trait rows per occasion. Copy this block after you have prepared `my_long`.
+a warmer-than-usual visit. The starter's `add_within_between()` helper works the same way on your data.
+It takes one temperature per retained visit, calculates the individual mean,
+then attaches that mean and the visit's deviation to each trait row. A visit
+with one recorded trait gets the same weight as a visit with four.
 
 ```{r, eval=FALSE}
-add_within_between <- function(data, predictor, individual = "individual") {
-  value <- data[[predictor]]
-  if (!is.numeric(value) || any(!is.finite(value))) {
-    stop("Use a numeric predictor with finite values on all retained occasions.")
-  }
-  between <- ave(value, data[[individual]], FUN = mean)
-  within <- value - between
-  if (length(unique(between)) < 2L || all(within == 0)) {
-    stop("Separate effects need variation in individual means and across visits within individuals.")
-  }
-  data[[paste0(predictor, "_between")]] <- between
-  data[[paste0(predictor, "_within")]] <- within
-  data
-}
-
 my_long <- add_within_between(my_long, "temperature") # use your predictor name
 head(my_long[c("individual", "occasion", "temperature_between", "temperature_within")])
 ```
@@ -131,11 +168,26 @@ head(my_long[c("individual", "occasion", "temperature_between", "temperature_wit
 
 The next code blocks are for you to copy and run in your own R session. The tutorial build does not execute them because they need your data, so the fitted objects and output will be specific to your analysis.
 
-Start with the experimental `gllvmTMB` package if you plan to follow the interval example below. See [Install the software](index.html#install-the-software) before running the fit. `d = 1` chooses one shared axis. `unique = TRUE` gives each trait its own variance alongside that shared axis at both levels. The between- and within-individual temperature terms come from the preceding example. Remove the two terms if you have no predictor. Use `trait:temperature` in their place only if you intend to estimate a combined association.
+### Install the checked gllvmTMB build {#install-the-checked-gllvmtmb-build}
+
+Follow [Install the software](index.html#install-the-software) for the pinned
+0.9.1 build. If you reinstalled or restarted after preparing your data, run the preparation and predictor steps again in that fresh session. If you installed into a separate library, place it first in `.libPaths()` before you load the package.
+
+```r
+library(gllvmTMB)
+own_fit_version <- packageVersion("gllvmTMB")
+print(own_fit_version)
+stopifnot("Use the checked own-data build" = own_fit_version == "0.9.1")
+```
+
+### Fit the Gaussian model
+
+`d = 1` chooses one shared axis. `unique = TRUE` adds a separate variance
+for each trait at both levels. Remove the two temperature terms if you have
+no predictor. Use `trait:temperature` in their place only if you intend to
+estimate a combined association.
 
 ```{r, eval=FALSE}
-library(gllvmTMB)
-
 fit_gllvm <- gllvmTMB(
   # Omit both temperature terms if you skipped the predictor step.
   value ~ 0 + trait + trait:temperature_between + trait:temperature_within +
@@ -144,10 +196,17 @@ fit_gllvm <- gllvmTMB(
   data = my_long, trait = "trait", unit = "individual", unit_obs = "occasion",
   family = gaussian(), REML = FALSE
 )
+
+c(prepared_responses = nrow(my_long), fitted_responses = nobs(fit_gllvm))
+stopifnot(nobs(fit_gllvm) == nrow(my_long))
 ```
 
 <details>
 <summary>Fit and check the corresponding model with glmmTMB</summary>
+
+Use the following `glmmTMB` recipe with complete visits. For a separately
+checked partially observed `glmmTMB` example, see the
+[Red Knots formulas](red-knots.html#compare-the-package-formulas) and open the formula comparison.
 
 In `glmmTMB`, `rr()` gives the shared axis and `diag()` gives the trait-specific unique variance. Here the separate row-level Gaussian dispersion is set to zero because the occasion-level terms already supply that variance.
 
@@ -162,6 +221,9 @@ fit_glmm <- glmmTMB(
   family = gaussian(), data = my_long, dispformula = ~ 0,
   control = glmmTMBControl(optCtrl = list(iter.max = 1500, eval.max = 2000))
 )
+
+c(prepared_responses = nrow(my_long), fitted_responses = nobs(fit_glmm))
+stopifnot(nobs(fit_glmm) == nrow(my_long))
 ```
 
 ### Check your glmmTMB fit
@@ -196,13 +258,24 @@ If your fit reports a boundary estimate, failed Hessian, large gradient, suspici
 
 ## Obtain an interval for your declared target
 
-For a first bootstrap on your own data, use the checked `gllvmTMB` object and save the failure count and draws. The example requests covariance matrices, adjusted repeatability and communality. In `bootstrap_Sigma()`, `ICC` requests repeatability and `R` requests a correlation matrix. Calculate a B-minus-W contrast within each draw so that its interval uses the paired differences.
+Use `fit_gllvm` from the [checked 0.9.1 build](#install-the-checked-gllvmtmb-build).
+If you fitted with an older version, restart R with the checked build and
+recreate the point fit before bootstrapping. In a ten-refit Gaussian test with
+a named occasion, the checked build supplied all ten paired contrasts. Version
+0.7.1 failed all ten refits even though its original fit passed the checks.
+This small run checks whether refits can supply the two covariance matrices.
+
+The example requests covariance matrices, adjusted repeatability (`ICC`) and
+communality. For the correlation contrast, calculate the between-minus-within
+difference inside each draw so its interval uses paired differences.
 
 ```{r, eval=FALSE}
-set.seed(20260908)
+stopifnot("Refit in the checked own-data build" =
+            own_fit_version == "0.9.1" && packageVersion("gllvmTMB") == own_fit_version)
+n_attempted <- 999L
 own_boot <- gllvmTMB::bootstrap_Sigma(
   fit_gllvm,
-  n_boot = 999,
+  n_boot = n_attempted,
   level = c("unit", "unit_obs"),
   what = c("Sigma", "ICC", "communality"),
   conf = 0.95,
@@ -211,8 +284,13 @@ own_boot <- gllvmTMB::bootstrap_Sigma(
   keep_draws = TRUE
 )
 
-c(attempted = own_boot$n_boot, failed_refits = own_boot$n_failed)
+print(c(attempted = own_boot$n_boot, failed_refits = own_boot$n_failed))
+attr(own_boot, "gllvmTMB_version") <- as.character(own_fit_version)
 saveRDS(own_boot, "own-data-bootstrap.rds")
+stopifnot(own_boot$n_boot == n_attempted, length(own_boot$draws) == n_attempted)
+if (own_boot$n_failed == n_attempted) {
+  stop("Every refit failed. Inspect the warnings and original fit before calculating an interval.")
+}
 ```
 
 Replace the two trait names below with a pair from your declared suite. First, print the correlations and their difference from your fitted model. Then calculate the same difference in each usable bootstrap draw to obtain its interval.
@@ -220,12 +298,14 @@ Replace the two trait names below with a pair from your declared suite. First, p
 ```{r, eval=FALSE}
 trait_1 <- "boldness"
 trait_2 <- "activity"
+stopifnot(trait_1 != trait_2, all(c(trait_1, trait_2) %in% levels(my_long$trait)))
 
 correlation_from_draw <- function(draw, component, trait_1, trait_2) {
-  x <- draw[[component]]
-  if (is.null(x)) return(NA_real_)
+  covariance <- draw[[component]]
   pair <- c(trait_1, trait_2)
-  pair_covariance <- x[pair, pair, drop = FALSE]
+  if (!is.matrix(covariance) || !all(pair %in% rownames(covariance)) ||
+      !all(pair %in% colnames(covariance))) return(NA_real_)
+  pair_covariance <- covariance[pair, pair, drop = FALSE]
   if (any(!is.finite(pair_covariance)) || any(diag(pair_covariance) <= 0)) {
     return(NA_real_) # this draw cannot supply the requested correlation
   }
@@ -245,8 +325,8 @@ r_W <- vapply(draws, correlation_from_draw, numeric(1), component = "Sigma_W",
 contrast <- r_B - r_W
 usable <- is.finite(contrast)
 print(c(attempted = own_boot$n_boot, usable_contrasts = sum(usable)))
-if (!length(contrast) || sum(usable) < 0.8 * own_boot$n_boot) {
-  stop("Too few usable bootstrap contrasts: inspect failures before reporting an interval.")
+if (sum(usable) < ceiling(0.8 * n_attempted)) {
+  stop("Too few paired contrasts. Inspect refit failures and missing covariance estimates before reporting an interval.")
 }
 stats::quantile(contrast[usable], c(0.025, 0.975))
 ```

@@ -126,6 +126,18 @@ stopifnot(nrow(fresh_dog) == 2L, all(fresh_dog$fit_passes_teaching_screen))
 fresh_dog[, c("level", "fear_touch_correlation")]
 ```
 
+### Look up another pair in your fresh fit
+
+Wait for the fitting script to finish and check its diagnostics above. The [trait key](downloads/figure-gallery/data/dogs-figure4-trait-key.csv) maps each model code to the label used in the figure. To retrieve another pair from the separate fresh-results file, use either label order:
+
+```{r}
+#| eval: false
+source("tutorial/downloads/dogs-main-ten/fit-helpers.R")
+read_dog_fresh_pair(c("Stranger-directed aggression", "Touch sensitivity"))
+```
+
+These are point estimates from your checked fresh fit. For the paper's interval for this pair, follow the saved-draw exercise below. For an interval based on a new fitted model, see [Use your data](use-your-data.html#obtain-an-interval-for-your-declared-target). It uses a single-engine `gllvmTMB` bootstrap rather than the paper's paired-engine procedure.
+
 ## What are the two correlations asking?
 
 The **between-dog correlation** asks whether dogs rated as more fearful than other dogs tend also to have higher touch-sensitivity scores. The **within-dog correlation** asks whether a dog's touch-sensitivity score is higher in years when its fear score is higher than expected after accounting for the dog's usual level and the average study-year trend. We allow each score to change linearly with study year before estimating these associations. This term describes the average trend across dogs. Nonlinear changes or trajectories that differ among dogs can still contribute to the fitted within-dog association.
@@ -218,11 +230,11 @@ The values come from the included aggregate results used to draw Figure 3; this 
 
 The [Figure 3 redraw instructions](report-reproduce.html#redraw-the-manuscript-figures) use the same saved tables.
 
-For dog-directed fear and touch sensitivity, the estimated correlation was **0.501** between dogs (95% interval 0.327 to 0.642) and **0.174** within dogs (0.114 to 0.239). Dogs usually rated as more fearful also tended to receive higher touch-sensitivity scores. Across years, deviations in the two scores were positively associated, but the estimated association was weaker.
+For dog-directed fear and touch sensitivity, the estimated correlation was **0.501** between dogs (95% interval 0.327 to 0.642) and **0.174** within dogs (0.114 to 0.239). Dogs usually rated as more fearful also tended to receive higher touch-sensitivity scores. Across years, deviations in the two scores were positively associated. The within-dog estimate was closer to zero.
 
 In Figure 3, find the row and column labelled *Dog-directed fear* and *Touch sensitivity*. The upper triangle shows each point estimate; the lower triangle shows its lower and upper interval limits. Read the same trait pair in both matrices to compare the levels.
 
-We compare the levels by calculating the difference in each *paired* bootstrap refit. Both packages refitted each simulated dataset and helped determine which datasets qualified. For each retained dataset, subtract the within-dog correlation from the between-dog correlation from its selected glmmTMB refit. Then take percentiles of those differences. For fear and touch sensitivity, the observed between-minus-within difference was **0.327**, with a 95% interval from **0.139 to 0.491**. Because this interval is above zero, the fitted association was stronger between dogs than within dogs in this example. The [downloadable contrast table](downloads/dogs-main-ten/dogs-correlation-contrasts.csv) lists all 45 pairwise differences and their percentile limits. The table gives the saved result.
+We compare the levels by calculating the difference in each *paired* bootstrap refit. Both packages refitted each simulated dataset and helped determine which datasets qualified. For each retained dataset, subtract the within-dog correlation from the between-dog correlation from its selected glmmTMB refit. Then take percentiles of those differences. For fear and touch sensitivity, the observed between-minus-within difference was **0.327**, with a 95% interval from **0.139 to 0.491**. Because this interval is above zero, the fitted correlation was more positive between dogs than within dogs in this example. The [downloadable contrast table](downloads/dogs-main-ten/dogs-correlation-contrasts.csv) lists all 45 pairwise differences and their percentile limits. The table gives the saved result.
 
 ```{r}
 #| code-fold: true
@@ -284,6 +296,14 @@ You should see 1,095 draws. Now take the lower and upper percentiles.
 round(quantile(fear_touch_draws$value, c(0.025, 0.975)), 3)
 ```
 
+### Compare overlapping intervals
+
+Consider stranger-directed aggression and touch sensitivity. The between-dog interval is **0.108 to 0.464** and the within-dog interval is **0.035 to 0.141**. They overlap. Would you conclude that the two correlations are the same?
+
+Change `trait_pair` above to `c("Stranger-directed aggression", "Touch sensitivity")` and repeat both blocks. The direct between-minus-within interval is **0.017 to 0.389**. Comparing overlap alone would miss this estimated difference. This pair was chosen after inspecting the results, so treat it as an exploratory illustration. Each interval is pointwise for its stated pair.
+
+The signed contrast $r_B-r_W$ asks which correlation is more positive. If the biological question concerns association *magnitude*, use $|r_B|-|r_W|$ instead and calculate that quantity in each paired refit. For dog-directed aggression and trainability, the signed contrast is **0.337 (0.094 to 0.573)**, while the magnitude contrast is **0.100 (−0.104 to 0.332)**. These post hoc intervals answer different questions.
+
 The [bootstrap draw guide](downloads/bootstrap/main-examples/README.md) describes these files and their limits. The included [base-R script](downloads/bootstrap/main-examples/summarise-draws.R) calculates intervals for every listed target.
 
 The intervals are pointwise percentiles from a parametric bootstrap. Of 1,200 simulated datasets, 1,095 met the recorded paired eligibility rules. For each retained dataset, both level estimates came from the same selected `glmmTMB` refit. The intervals are conditional on the fitted model and those rules. We have not tested how often this procedure captures the true values in repeated studies, so the intervals should not be read as a verified 95% success rate. The repository provides anonymised, derived target draws so readers can recalculate the displayed percentiles. It does not include original replicate IDs, fitted objects, individual simulated responses, or the campaign runner needed to rerun or audit the full bootstrap campaign.
@@ -297,7 +317,7 @@ For each package, an initial fit with positive between-dog unique variances had 
 
 ## Finish the example
 
-**Report the paper’s result.** After accounting for study year, dogs usually rated as more fearful of other dogs also tended to be more touch-sensitive. The fitted association was stronger among dogs than across years within the same dog (between minus within 0.327, 95% bootstrap interval 0.139 to 0.491).
+**Report the paper’s result.** After accounting for study year, dogs usually rated as more fearful of other dogs also tended to be more touch-sensitive. The fitted correlation was more positive among dogs than across years within the same dog (between minus within 0.327, 95% bootstrap interval 0.139 to 0.491).
 
 **Report your fresh fit.** Give the two correlations printed by your checked fit. The interval above comes from the paper’s saved fit and its 1,095 retained paired refits.
 
@@ -517,7 +537,7 @@ This is a normal-based Wald interval. It differs from the parametric-bootstrap i
 
 ## How many shared axes?
 
-We use three between-dog and three within-dog axes in the main figure so all three two-axis projections can be shown. Among the ranks tested in the archived comparison, the qualified four-between/three-within fit had the lowest AIC in both packages, about 7.87 lower than the three/three fit. Communality depends on how many shared axes the model fits. The displayed values describe the three-axis model at each level. The rank comparison does not report energy communality for the four-between/three-within fit. A four/four attempt had a competitive raw AIC but did not meet the recorded qualification rules. These results describe the tested candidates for these ten scores and the chosen mean model; they do not establish a unique biological number of axes.
+We use three between-dog and three within-dog axes in the main figure so all three two-axis projections can be shown. Among the ranks tested in the archived comparison, the qualified four-between/three-within fit had the lowest AIC in both packages, about 7.87 lower than the three/three fit. Communality depends on how many shared axes the model fits. The displayed values describe the three-axis model at each level. The rank comparison does not report energy communality for the four-between/three-within fit. A four/four attempt had a competitive raw AIC but did not meet the recorded qualification rules. These results describe the tested candidates for these ten scores and the chosen mean model. The three/three fit supplies both the displayed estimates and their intervals. Its choice makes the three two-axis projections available; it does not by itself establish that three/three is the preferred rank for biological inference. For your own analysis, compare qualified candidates and inspect sensitivity before choosing a rank.
 
 | Axes between / within | `glmmTMB` qualified AIC | `gllvmTMB` qualified AIC |
 |---|---:|---:|

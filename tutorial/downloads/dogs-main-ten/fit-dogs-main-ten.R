@@ -5,6 +5,11 @@
 
 prepared_path <- file.path("analysis", "cache", "tutorial-data",
                            "dogs-ten-year-adjusted.rds")
+dir.create(dirname(prepared_path), recursive = TRUE, showWarnings = FALSE)
+pair_path <- file.path(dirname(prepared_path), "dogs-main-ten-fresh-pairs.csv")
+run_id <- basename(tempfile("dogs-fit-"))
+# Invalidate the previous fresh-pair output before this run can fail.
+utils::write.csv(data.frame(status = "pending"), pair_path, row.names = FALSE)
 if (!file.exists(prepared_path)) {
   stop("Run Rscript --vanilla tutorial/data/prepare-dogs.R first.",
        call. = FALSE)
@@ -12,14 +17,13 @@ if (!file.exists(prepared_path)) {
 prepared <- readRDS(prepared_path)
 d <- prepared$long
 traits <- prepared$traits
- suppressPackageStartupMessages({
+suppressPackageStartupMessages({
   library(glmmTMB)
   library(gllvmTMB)
 })
 stopifnot(nrow(d) == 9000L, length(traits) == 10L,
           nlevels(d$individual) == 100L, nlevels(d$occasion) == 900L)
 
-dir.create(dirname(prepared_path), recursive = TRUE, showWarnings = FALSE)
 set.seed(20261130)
 
 fit_gllvm <- gllvmTMB::gllvmTMB(
@@ -122,12 +126,21 @@ for (engine in names(matrices)) {
     (diag(B)[energy] + diag(W)[energy])
 }
 
+fit_checks$fresh_pair_run <- run_id
 utils::write.csv(fit_checks,
   file.path(dirname(prepared_path), "dogs-main-ten-fit-checks.csv"),
   row.names = FALSE)
 utils::write.csv(point_results,
   file.path(dirname(prepared_path), "dogs-main-ten-point-results.csv"),
   row.names = FALSE)
+qualified <- names(main_fit_passes)[!is.na(main_fit_passes) & main_fit_passes]
+if (length(qualified)) {
+  key <- utils::read.csv("tutorial/downloads/figure-gallery/data/dogs-figure4-trait-key.csv")
+  pairs <- lapply(qualified, function(engine) {
+    dog_fresh_pair_rows(matrices[[engine]], engine, traits, key, run_id)
+  })
+  utils::write.csv(do.call(rbind, pairs), pair_path, row.names = FALSE)
+}
 print(fit_checks, row.names = FALSE)
 print(point_results, row.names = FALSE)
 if (!all(main_fit_passes)) {

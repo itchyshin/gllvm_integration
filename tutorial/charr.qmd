@@ -66,6 +66,19 @@ Exit time and distance are right-skewed in the analysis data, and 50 distance me
 
 The nine behaviours are fitted jointly so their between-fish and within-fish associations can be estimated together, as shown in Figure 2A and B below. Separate models for distance and exit time could estimate each trait’s variance, but would not estimate their cross-trait covariance or correlation. The Gaussian model fits a mean for each trait and two shared axes at each level. It estimates separate covariance matrices for differences among fish and deviations within fish. We omit treatment, morph and tank effects in this illustrative model. With no trial effect, a change shared across fish can contribute to the fitted within-fish association.
 
+For a question about just distance and exit time, a bivariate mixed model with an unstructured covariance at each level is another possible analysis. Here we also want the covariance, ordination and communality of the nine-trait suite. The reduced-rank model represents that suite with fewer covariance parameters than an unstructured nine-trait matrix. Its cross-trait covariances pass through the shared axes, while the remaining trait-specific variance is diagonal. A pair's estimate can therefore change when we change the trait set or number of axes. The model can use observed responses from a trial even when another trait is missing, subject to the model and missingness assumptions.
+
+The script fits the following formula. The fish terms describe variation between individuals; the trial term describes variation within fish. Trait-specific residual dispersion supplies the remaining within-trial variances. See [Framework](framework.html#one-covariance-target-two-ways-to-write-it) for the matching `gllvmTMB` terms.
+
+```r
+value ~ 0 + trait +
+  rr(0 + trait | individual, d = 2) +
+  diag(0 + trait | individual) +
+  rr(0 + trait | occasion, d = 2)
+# The fit also uses family = gaussian(), dispformula = ~ 0 + trait,
+# and REML = FALSE.
+```
+
 Run the existing `glmmTMB` fit in the terminal. Use one computation thread to match the checked run. On macOS or Linux, run both lines below. In Windows PowerShell, use `$env:OPENBLAS_NUM_THREADS = "1"; $env:OMP_NUM_THREADS = "1"` for the first line. Wait for the fit command to finish successfully before reading its output files.
 
 ```sh
@@ -188,7 +201,9 @@ The interval runs from **−0.342 to −0.140**. Under the fitted model and boot
 
 **Report the paper’s result.** “Fish that tended to swim farther also tended to leave shelter sooner. The association was negative at both levels and more negative between fish than within fish (between minus within −0.233, 95% bootstrap interval −0.342 to −0.140).” This pair was chosen after inspecting the traits, so read it as an illustration of the two levels.
 
-**Report your fresh fit.** “My `glmmTMB` fit passed the numerical screen. The distance–exit time correlation was [your estimate] between fish and [your estimate] within fish.” Quote any interval from the paper separately and name its source.
+Of 2,000 simulated datasets, **1,066 (53.3%)** passed the paired screening rules. The interval describes those retained refits, and its coverage after screening has not been established. If many refits fail in your own analysis, inspect their diagnostics and failed starts, then check whether interval endpoints change as more usable refits are added before reporting.
+
+**Report your fresh fit.** “My `glmmTMB` fit passed the numerical screen. The distance–exit time correlation was [your estimate] between fish and [your estimate] within fish.” The fresh fit gives your point estimates; the paper interval above comes from its archived paired-engine campaign. To calculate an interval from your own fitted model, see [Use your data](use-your-data.html#obtain-an-interval-for-your-declared-target). That route requires a corresponding checked `gllvmTMB` fit and uses the single-engine bootstrap explained there.
 
 You’ve finished the main lesson when you can explain what one trial row represents, what the fit check showed, and what the contrast interval tells you. [Next: Dogs](dogs-main-ten.html)
 

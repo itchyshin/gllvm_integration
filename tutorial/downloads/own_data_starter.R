@@ -11,19 +11,26 @@ settings <- list(
   value_col = "value",
   traits = c("boldness", "activity", "exploration", "aggression"),
   predictor_cols = character(), # e.g. c("sex", "temperature")
-  missing = "stop",            # or explicitly choose "complete_occasions"
-  standardise = TRUE
+  missing = "stop",            # or "complete_occasions" or "observed_responses"
+  standardise = TRUE,
+  design_col = NULL            # e.g. "year" or "treatment", to audit coverage
 )
 
 prepare_own_data <- function(csv_path, individual_col, occasion_col,
                              trait_col, value_col, traits,
                              predictor_cols = character(),
-                             missing = c("stop", "complete_occasions"),
-                             standardise = TRUE) {
+                             missing = c("stop", "complete_occasions", "observed_responses"),
+                             standardise = TRUE, design_col = NULL) {
   missing <- match.arg(missing)
   fail <- function(...) stop(..., call. = FALSE)
   required <- c(individual_col, occasion_col, trait_col, value_col, predictor_cols)
   if (anyDuplicated(required)) fail("Choose distinct identifier, response and predictor columns.")
+  if (!is.null(design_col) &&
+      (!is.character(design_col) || length(design_col) != 1L || is.na(design_col) ||
+       !nzchar(trimws(design_col)) || design_col %in% c(individual_col, occasion_col, trait_col, value_col))) {
+    fail("Choose one occasion-level column such as year or treatment for design_col.")
+  }
+  required <- unique(c(required, design_col))
   reserved <- c("individual", "occasion", "trait", "value", "source_individual",
                 "source_occasion", "source_row")
   if (any(predictor_cols %in% reserved)) {
@@ -59,19 +66,45 @@ prepare_own_data <- function(csv_path, individual_col, occasion_col,
   if (anyDuplicated(data.frame(id, visit, trait))) {
     fail("More than one row per individual-occasion-trait. Resolve technical replicates or refine the occasion definition; do not average automatically.")
   }
-  for (column in predictor_cols) {
-    inconsistent <- vapply(split(x[[column]], occasion), function(z) length(unique(z)) > 1L, logical(1))
-    if (any(inconsistent)) fail("Predictor ", column, " differs across traits within an occasion. This starter expects occasion-level predictors; review its definition.")
-    if (is.numeric(x[[column]]) && any(!is.finite(x[[column]]) & !is.na(x[[column]]))) {
-      fail("Predictor ", column, " contains an infinite value.")
-    }
+  visit_index <- match(occasion, levels(occasion))
+  first_row <- match(levels(occasion), occasion)
+  visit_id <- id[first_row]
+  visit_label <- paste(visit_id, visit[first_row], sep = " / ")
+  value_present <- function(z) {
+    if (is.character(z)) !is.na(z) & nzchar(trimws(z)) else !is.na(z)
   }
   observed <- !is.na(x[[value_col]])
-  measured <- table(occasion[observed], factor(trait[observed], levels = traits))
+  measured <- table(occasion[observed], trait[observed])
+  any_response <- rowSums(measured) > 0L
   complete <- rowSums(measured) == length(traits)
-  if (length(predictor_cols)) {
-    predictor_ok <- stats::complete.cases(x[predictor_cols])
-    complete <- complete & vapply(split(predictor_ok, occasion), all, logical(1))
+  for (column in unique(c(predictor_cols, design_col))) {
+    z <- x[[column]]
+    inconsistent <- vapply(split(z, occasion), function(y) length(unique(y)) > 1L, logical(1))
+    if (any(inconsistent)) {
+      label <- if (column %in% predictor_cols) "Predictor " else "Design column "
+      fail(label, column, " differs across traits within an occasion (e.g. ",
+           visit_label[which(inconsistent)[1L]], "). Use an occasion-level value.")
+    }
+    if (is.numeric(z) && any(is.infinite(z))) {
+      fail("Column ", column, " contains an infinite value (e.g. ",
+           visit_label[visit_index[which(is.infinite(z))[1L]]], ").")
+    }
+    if (column %in% design_col && any(!value_present(z[first_row]))) {
+      fail("Design column ", column, " has a missing or blank occasion value (e.g. ",
+           visit_label[which(!value_present(z[first_row]))[1L]], ").")
+    }
+    if (column %in% predictor_cols) {
+      predictor_ok <- !is.na(z[first_row])
+      if (missing == "observed_responses") {
+        bad <- any_response & !value_present(z[first_row])
+        if (any(bad)) {
+          fail("Predictor ", column, " has a missing or blank value at an occasion with an observed response (e.g. ",
+               visit_label[which(bad)[1L]], "). Supply a valid occasion value or revise the mean model explicitly.")
+        }
+        predictor_ok <- value_present(z[first_row])
+      }
+      complete <- complete & predictor_ok
+    }
   }
   audit_traits <- data.frame(
     trait = traits,
@@ -84,11 +117,50 @@ prepare_own_data <- function(csv_path, individual_col, occasion_col,
       " | individuals:", length(unique(id)), " | occasions:", nlevels(occasion), "\n")
   print(audit_traits, row.names = FALSE)
   cat("Complete occasions:", sum(complete), "of", length(complete), "\n")
-  if (!all(complete) && missing == "stop") {
-    fail("Incomplete occasions or missing predictors found. Review the audit. To deliberately retain only complete occasions, rerun with missing = 'complete_occasions'. This changes the analysis sample and does not resolve informative missingness.")
+
+  retained_visits <- if (missing == "observed_responses") any_response else complete
+  keep <- observed & retained_visits[visit_index]
+  pairs <- utils::combn(traits, 2L)
+  pair_counts <- function(visits, stage) {
+    pair_rows <- lapply(seq_len(ncol(pairs)), function(i) {
+      pair <- pairs[, i]
+      first <- measured[visits, pair[1L]] > 0L
+      second <- measured[visits, pair[2L]] > 0L
+      ids <- visit_id[visits]
+      joint <- first & second
+      data.frame(stage = stage, trait_1 = pair[1L], trait_2 = pair[2L],
+                 occasions = sum(visits), animals_with_both = length(intersect(ids[first], ids[second])),
+                 joint_visits = sum(joint), animals_with_repeated_joint_visits = sum(table(ids[joint]) >= 2L))
+    })
+    do.call(rbind, pair_rows)
   }
-  keep <- as.character(occasion) %in% names(complete)[complete]
-  if (!any(keep)) fail("No complete occasions remain for this trait set and predictors.")
+  compare_pair_counts <- function(in_group) {
+    rbind(pair_counts(in_group, "input"), pair_counts(in_group & retained_visits, "retained"))
+  }
+  pair_audit <- compare_pair_counts(rep(TRUE, nlevels(occasion)))
+  design_pair_audit <- cbind(design_column = character(), design_level = character(), pair_audit[FALSE, ])
+  if (!is.null(design_col)) {
+    design <- as.character(x[[design_col]][first_row])
+    design_pair_audit <- do.call(rbind, lapply(unique(design), function(group) {
+      cbind(design_column = design_col, design_level = group, compare_pair_counts(design == group))
+    }))
+  }
+  cat("Trait-pair coverage before filtering:\n")
+  print(pair_audit[pair_audit$stage == "input", ], row.names = FALSE)
+  if (!is.null(design_col)) {
+    cat("Trait-pair coverage by design group before filtering:\n")
+    print(design_pair_audit[design_pair_audit$stage == "input", ], row.names = FALSE)
+  }
+  if (!all(complete) && missing == "stop") {
+    fail("Incomplete occasions or missing predictors found. Review the audit before explicitly choosing 'complete_occasions' or 'observed_responses'. Consider why the measurements are missing.")
+  }
+  cat("Trait-pair coverage after filtering:\n")
+  print(pair_audit[pair_audit$stage == "retained", ], row.names = FALSE)
+  if (!is.null(design_col)) {
+    cat("Trait-pair coverage by design group after filtering:\n")
+    print(design_pair_audit[design_pair_audit$stage == "retained", ], row.names = FALSE)
+  }
+  if (!any(keep)) fail("No eligible observations remain for this trait set and predictors.")
   prepared <- data.frame(
     source_row = source_rows[keep], source_individual = id[keep],
     source_occasion = visit[keep], individual = factor(id[keep]),
@@ -117,15 +189,46 @@ prepare_own_data <- function(csv_path, individual_col, occasion_col,
   if (any(repeats$occasions < 2L)) warning("Some individuals have only one retained occasion. Kept and listed in the repeat audit; they cannot alone separate B from W.", call. = FALSE)
   summary <- data.frame(source_rows = nrow(raw), selected_rows = nrow(x),
     retained_rows = nrow(prepared), retained_individuals = nrow(repeats),
-    retained_occasions = nrow(occasions), omitted_occasions = sum(!complete),
-    standardised = standardise, missing_rule = missing)
+    retained_occasions = nrow(occasions), omitted_occasions = nlevels(occasion) - nrow(occasions),
+    standardised = standardise, missing_rule = missing,
+    input_occasions = nlevels(occasion), complete_occasions = sum(complete),
+    retained_complete_occasions = sum(retained_visits & complete),
+    retained_partial_occasions = sum(retained_visits & !complete),
+    omitted_observed_rows = sum(observed & !keep))
   print(summary, row.names = FALSE)
   cat("Retained occasions per individual:\n")
   print(table(repeats$occasions))
   cat("PREPARATION COMPLETE. These checks establish data structure, not Gaussian adequacy, sufficient sample size, or an identifiable chosen rank.\n")
   list(data = prepared, audit = summary, trait_audit = audit_traits,
        repeats = repeats, scaling = scale_record, settings = list(traits = traits,
-         predictors = predictor_cols, missing = missing, standardise = standardise))
+         predictors = predictor_cols, missing = missing, standardise = standardise,
+         design_col = design_col),
+       pair_audit = pair_audit, design_pair_audit = design_pair_audit)
+}
+
+add_within_between <- function(data, predictor) {
+  value <- data[[predictor]]
+  if (!is.numeric(value) || any(!is.finite(value))) {
+    stop("Use a numeric predictor with finite values on all retained occasions.", call. = FALSE)
+  }
+  predictor_names <- paste0(predictor, c("_between", "_within"))
+  if (any(predictor_names %in% names(data))) {
+    stop("Rename existing predictor columns before adding the separate effects.", call. = FALSE)
+  }
+  # The starter's occasion key is globally unique. Give each retained visit one vote.
+  first_row <- !duplicated(data$occasion)
+  visits <- data[first_row, c("individual", "occasion", predictor)]
+  visit_value <- visits[[predictor]]
+  between <- ave(visit_value, visits$individual, FUN = mean)
+  within <- visit_value - between
+  if (length(unique(between)) < 2L || all(within == 0)) {
+    stop("Separate effects need variation in individual means and across visits within individuals.",
+         call. = FALSE)
+  }
+  row_visit <- match(data$occasion, visits$occasion)
+  data[[predictor_names[1L]]] <- between[row_visit]
+  data[[predictor_names[2L]]] <- within[row_visit]
+  data
 }
 
 # Sourcing this file defines the function without reading data or running a fit.
@@ -138,7 +241,7 @@ if (sys.nframe() == 0L) {
     output <- "own-data-prepared"
     if (dir.exists(output)) stop("Output directory already exists. Move it aside or call prepare_own_data() interactively to preserve previous results.", call. = FALSE)
     dir.create(output)
-    for (name in c("data", "audit", "trait_audit", "repeats", "scaling")) {
+    for (name in c("data", "audit", "trait_audit", "repeats", "scaling", "pair_audit", "design_pair_audit")) {
       utils::write.csv(result[[name]], file.path(output, paste0(name, ".csv")), row.names = FALSE)
     }
     saveRDS(result, file.path(output, "prepared.rds"))

@@ -31,10 +31,12 @@ prepared <- prepare_own_data(
   trait_col = "trait", value_col = "value",
   traits = c("boldness", "activity", "exploration", "aggression"),
   predictor_cols = "temperature", # character() when there are no predictors
-  missing = "stop", standardise = TRUE
+  missing = "stop", standardise = TRUE,
+  design_col = NULL                 # e.g. "year", to audit coverage by year
 )
 my_long <- prepared$data
 head(my_long)
+prepared$audit
 prepared$trait_audit
 prepared$repeats
 prepared$scaling
@@ -54,13 +56,36 @@ within an occasion. It reports missing values and absent trait rows separately.
 It retains single-occasion individuals with a warning when other individuals do
 have repeats, and reports the full retained repeat distribution.
 
-Incomplete occasions stop the default run. After deciding whether a complete-case
-analysis addresses your question, you can explicitly choose
-`missing = "complete_occasions"`. This removes an entire occasion if any selected
-trait or predictor is missing. It is a deliberately simple starting route; it does
-not model missingness or support claims that the retained sample is representative.
-Do not replace a missing value with zero. For partially observed response models,
-choose and document an appropriate likelihood workflow separately.
+Incomplete occasions stop the default run after printing trait-pair coverage.
+Compare the count of animals with both traits somewhere in their records, visits
+with both traits measured together, and animals with at least two such visits.
+Setting `design_col` to an existing occasion-level variable such as `year` or
+`treatment` gives you the same counts by group. Add it to `predictor_cols` only
+if you want it available for the mean model.
+
+- Choose `missing = "complete_occasions"` if your question is addressed by visits
+  for which all selected traits and predictors were measured. The audit counts
+  the observed measurements lost when you remove incomplete visits.
+- Choose `missing = "observed_responses"` for the tutorial's checked Gaussian
+  `gllvmTMB` route when you want to retain each observed measurement, including
+  from partially measured visits. Visits with zero observed selected traits
+  are omitted. Supply complete, consistent predictor values for every visit that
+  contributes a response. Repair missing or inconsistent predictors or revise
+  your mean model explicitly before proceeding.
+
+After rerunning, compare input and retained rows in `pair_audit`. If you set
+`design_col`, also compare them in `design_pair_audit`. For the six Red Knots
+traits, observed responses retain 464 visits and 2,101 measurements versus
+161 visits and 966 measurements with the complete-occasion rule. Both rules
+leave 0 joint gizzard–feeding visits in year 0 and 161 in year 1. Consider why
+values are missing and revisit the comparison if either choice leaves little
+joint coverage where you need it.
+
+If temperature varies both between animals and across their visits, run
+`my_long <- add_within_between(my_long, "temperature")` to create columns for
+the animal mean and the visit's departure from that mean. Use your own numeric
+predictor name and change both terms in the model formula. The helper uses one
+temperature value per retained visit to calculate each animal's mean.
 
 Standardisation is performed separately for each trait on the retained rows. The
 means and standard deviations are saved so you can explain the response scale.
@@ -69,7 +94,9 @@ scientifically justified transformations before this step and retain their code.
 
 The output has `value`, `trait`, `individual`, and `occasion` columns, ready to
 replace the corresponding long data frame in the tutorial's model formulas.
-Keep the model's mean predictors aligned with the columns you prepared. A
+Keep the model's mean predictors aligned with the columns you prepared. If you
+want to bootstrap a fit with the tutorial's named occasion, follow the setup
+on the Use your own data page for the checked 0.9.1 build of `gllvmTMB`. A
 rank-one-plus-unique structure is not automatically identifiable for every trait
 count; read the rank lesson before choosing a rank for your own response set. The audit does
 not establish sufficient sample size or model adequacy. Continue with fitting,
@@ -82,6 +109,7 @@ Rscript own_data_starter.R my_traits.csv
 ```
 
 This writes `own-data-prepared/` in your current directory, including a
-`prepared.rds` file that preserves factor levels and five readable audit/data
-CSVs. It refuses to overwrite an existing output folder. Keep these local outputs
+`prepared.rds` file that preserves factor levels. It also writes the prepared
+data, row summary, trait counts, repeat counts, scaling, overall pair audit
+and design-group pair audit as CSV files. It refuses to overwrite an existing output folder. Keep these local outputs
 under your own data-sharing permissions; the script does not upload anything.
