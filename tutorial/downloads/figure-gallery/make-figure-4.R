@@ -7,7 +7,8 @@
 # the parametric bootstrap.
 #
 # Dependencies: ggplot2, patchwork.
-# From the repository root:
+# After extracting the reproduction ZIP, open a terminal in the folder
+# containing tutorial/ and analysis/. Use the same folder in a checkout.
 #   Rscript --vanilla tutorial/downloads/figure-gallery/make-figure-4.R
 # Outputs: tutorial/figures/figure-gallery/figure-4.png and .pdf
 

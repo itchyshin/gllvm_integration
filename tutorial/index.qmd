@@ -19,7 +19,7 @@ Try [Red knots](red-knots.html) to see how physiology and behaviour vary togethe
 
 ## Data and models
 
-The examples use the original charr workbook and dog records with randomized IDs. The [data notes](data/README.md) give sources, acknowledgments and checksums. The lessons use `glmmTMB` [@brooks2017glmmtmb; @mcgillycuddy2025parsimoniously] and `gllvmTMB` [@gllvmtmb2026] with the same observations and mean model.
+The examples use the original charr workbook and dog records with randomized IDs. The [data notes](data/README.md) give sources, acknowledgments and checksums. The lessons use `glmmTMB` [@brooks2017glmmtmb; @mcgillycuddy2025parsimoniously] and the experimental package `gllvmTMB` [@gllvmtmb2026] with the same observations and mean model. The shortest charr fitting route uses `glmmTMB` alone; the dog fitting script uses both packages.
 
 ## Before you start
 
@@ -40,23 +40,42 @@ To redraw Figures 2–4 from the saved results, install the plotting packages:
 install.packages(c("ggplot2", "patchwork", "ggrepel"))
 ```
 
-For fresh fits, install `glmmTMB` and the development build of `gllvmTMB`:
+For the first charr fit, install `glmmTMB`:
 
 ```r
-install.packages(c("glmmTMB", "pak"))
+install.packages("glmmTMB")
+```
+
+The dog fit, the own-data interval and optional package comparisons also need `gllvmTMB`, an experimental package:
+
+```r
+install.packages("pak")
 pak::pak("itchyshin/gllvmTMB")
 ```
 
-Check the installed versions with `packageVersion("glmmTMB")` and `packageVersion("gllvmTMB")`. The development build can differ from the version in the [software record](downloads/software_versions.txt) and may need R compilation tools. If you also want to build the website, install Quarto, `knitr` and `rmarkdown`. The random-slopes scripts list their dependencies in the [lesson](random-slopes.html#reproduce-without-fitting-during-site-render).
+Check the version of each package you install with `packageVersion()`. The development build can differ from the version in the [software record](downloads/software_versions.txt) and may need R compilation tools. The random-slopes scripts list their dependencies in the [lesson](random-slopes.html#reproduce-without-fitting-during-site-render).
 
 [Report and reproduce](report-reproduce.html#run-the-main-examples-from-the-download) gives the commands to run from the extracted folder.
 
 </details>
 
+```{=html}
+<script>
+(() => {
+  const install = document.getElementById("install-the-software");
+  const openInstall = () => {
+    if (location.hash === "#install-the-software") install.open = true;
+  };
+  openInstall();
+  window.addEventListener("hashchange", openInstall);
+})();
+</script>
+```
+
 ::: {.callout-important}
 ## Evidence boundary
 
-Empirical numerical results and figures come from saved analysis outputs. To render the saved-result site without running its code chunks, use `quarto render tutorial --no-execute`. A plain `quarto render tutorial` runs enabled chunks, including diagnostic summaries. It does not rerun the empirical model fits; those require the analysis scripts listed in [Report and reproduce](report-reproduce.html). Examples marked **Guidance only, not run in this render** show a workflow without claiming that this site produced its result.
+The empirical results and figures shown here come from saved analysis outputs. Follow [Report and reproduce](report-reproduce.html) to prepare the data, fit the models or build the site.
 :::
 
 ::: {.nav-footer}

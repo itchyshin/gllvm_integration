@@ -13,7 +13,7 @@ The model estimates a mean for each trait and keeps all observed responses. Year
 
 The measurements come from captive red knots studied across non-breeding seasons [@kok2019within; @mathot2020redknots]. The included file combines the data used in those studies; both are cited in the [data notes](data/README.md) and References. All input data and scripts are included here so the analysis can be run from a repository checkout.
 
-**Choose a route.** Start with the [three sample counts](#keep-each-observed-response). To work in R, prepare the data, read the saved fit checks and recalculate the mass–gizzard contrast. To read along, follow the figure and the two contrasting examples of uncertainty. Both routes end at [Finish the example](#finish-the-example). Fresh fits are under [Go further](#recalculate-the-intervals-or-refit-the-model).
+**Choose a route.** Start with the [three sample counts](#keep-each-observed-response). In R, check which years contribute to a trait pair, read the saved fit checks and recalculate the mass–gizzard interval. To read along, follow the coverage table and six-panel figure. Both routes end at [Finish the example](#finish-the-example). Fresh fits are under [Go further](#recalculate-the-intervals-or-refit-the-model).
 
 [Home](index.html) · [Dogs](dogs-main-ten.html)
 
@@ -21,7 +21,7 @@ The measurements come from captive red knots studied across non-breeding seasons
 
 The dataset contains **58 birds, 464 periods and 2,101 observed measurements** across six traits. Each period is one bird-by-year-by-replicate record and can contribute several measurements. The 58 birds provide the individuals for estimating between-bird associations. Their repeated periods provide the comparisons within birds. The 2,101 measurements are the observed trait values across those periods.
 
-Look at the counts for whatever traits you want to compare. Body mass and gizzard mass were recorded in all 464 periods. Activity and feeding each have 161 observations from 54 birds, all in year 1. A dataset with hundreds of periods can still give wide intervals for particular associations. The [worked intervals below](#red-knot-uncertainty) show what that looks like.
+Look at the counts for the traits you want to compare. A gizzard helps process food, so we might ask whether gizzard mass and feeding behaviour vary together. Body mass and gizzard mass were recorded in all 464 periods. Activity and feeding each have 161 observations from 54 birds. Check how many periods contain both gizzard mass and feeding in each year.
 
 | Trait | Observed values | Missing values |
 |---|---:|---:|
@@ -32,13 +32,31 @@ Look at the counts for whatever traits you want to compare. Body mass and gizzar
 | Activity | 161 | 303 |
 | Feeding | 161 | 303 |
 
-Missing responses are left missing, never changed to zero. A missing cell contributes no direct response value, while other observed traits from that bird-period still contribute. This is one practical advantage of the multivariate likelihood, but it does not make every missingness pattern harmless. Activity and feeding each have 161 observations from 54 birds, all from year 1. These records cannot tell us how their associations change across years.
+In R, extract the [reproduction download](downloads/reproduction.zip) and start in the folder containing `tutorial/` and `analysis/`. The coverage check uses the [bundled input](data/red-knots-original.csv) and base R.
+
+```{r}
+knot_data_path <- "tutorial/data/red-knots-original.csv"
+if (!file.exists(knot_data_path)) knot_data_path <- "data/red-knots-original.csv"
+knot_periods <- read.csv(knot_data_path, fileEncoding = "UTF-8-BOM")
+
+model_traits <- c("mass", "gizzard", "BMR_W", "exploration", "activity", "feeding")
+coverage <- data.frame(
+  year = knot_periods$year,
+  periods = 1L,
+  gizzard_feeding_pairs = complete.cases(knot_periods[c("gizzard", "feeding")]),
+  all_six_traits = complete.cases(knot_periods[model_traits])
+)
+aggregate(cbind(periods, gizzard_feeding_pairs, all_six_traits) ~ year,
+          data = coverage, FUN = sum)
+```
+
+Each year has 232 periods, but all 161 gizzard–feeding pairs come from year 1. Requiring all six traits in every retained period would drop year 0 altogether. The likelihood uses the observed traits in each bird-period and leaves missing values as missing. The direct gizzard–feeding observations still come from one year.
 
 ## Prepare the traits
 
 The three proportions, activity, feeding and exploration, are clipped at 0.001 and 0.999 before the logit transformation. Each trait is then standardised using its observed values. Body mass, gizzard mass and basal metabolic rate are standardised without a logit transformation. The same transformed values and missing-response mask are used in both packages.
 
-Extract the [reproduction download](downloads/reproduction.zip) and work from the folder containing `tutorial/` and `analysis/`. Install `digest` in R, then run the command below in a terminal. Check for 58 birds, 464 periods and 2,101 observed values.
+To rebuild the model input from that folder, install `digest` in R and run the command below in a terminal. Check for 58 birds, 464 periods and 2,101 observed values.
 
 ```sh
 Rscript --vanilla tutorial/data/prepare-red-knots.R
@@ -100,16 +118,15 @@ The saved row has convergence code 0, a positive-definite Hessian and a maximum 
 
 ## Read the results from correlations to variance shares
 
-The six-panel figure begins with pairwise correlations, then shows the joint ordination patterns, and ends with two different variance summaries. Communality comes first because it describes how much of a trait's variance at one level belongs to the shared axes. Repeatability then gives the familiar comparison of how a trait's total fitted variance divides between birds and periods. The rank labels give the number of shared axes between birds and within periods, respectively: 1/1 means one axis at each level, and 2/2 means two at each level. We show 2/2 so readers can see two-dimensional projections. Among the four tested rank combinations, 1/1 has the lowest AIC in both packages. The displayed 2/2 model is not the AIC-preferred result; some between-bird unique variances are also near zero, so communalities near one are boundary-sensitive. The figure uses the same six-trait fit for the estimates and their bootstrap intervals.
+The six-panel figure begins with pairwise correlations, then shows the joint ordination patterns, and ends with two variance summaries. Communality gives the share of a trait's variance at one level on the shared axes. Repeatability gives the between-bird share of that trait's total fitted variance. The two rank numbers count shared axes between birds and within periods. Among the four tested rank combinations, **1/1 has the lowest AIC** in both packages. We show **2/2** to draw a two-dimensional projection at each level. The plotted estimates and bootstrapped intervals both use the 2/2 `gllvmTMB` fit. Several between-bird trait-specific variances are near zero in this fit, which makes communalities near one sensitive to that boundary.
 
-If the figure is too wide for your screen, tab to its labelled region and use the left and right arrow keys. The tables below and the [downloadable intervals](downloads/extensions/red-knots-intercept-bootstrap-intervals.csv) give the numerical results.
+If the figure is too wide for your screen, swipe across it, or Tab to its labelled region and use the left and right arrow keys. The tables below and the [downloadable intervals](downloads/extensions/red-knots-intercept-bootstrap-intervals.csv) give the numerical results.
+
+[Open the full-size figure](figures/red-knots-intercept-six-panel.png) · [Download the PDF](figures/red-knots-intercept-six-panel.pdf)
 
 ::: {.main-figure-scroll role="region" aria-label="Scrollable six-panel red-knot figure" tabindex="0"}
 ![Six panels for the six-trait intercept-only red-knot model.](figures/red-knots-intercept-six-panel.png){#fig-red-knots-intercept fig-cap="Six traits with their own intercepts and two shared axes at each level. A and B show between-bird and within-period correlations. Estimates appear above the diagonal, and the lower and upper 95% limits appear below it. Asterisks indicate that the unrounded pointwise interval excludes zero. C and D show separate varimax ordinations. E shows communality at each level, and F shows repeatability. In E and F, points are estimates and capped lines are pointwise 95% bootstrap intervals." fig-alt="The first two panels contain correlation matrices with estimates and bounds in separate triangles. The next two panels show bird and period scores with labelled arrows for the traits. The last two panels show point estimates and 95% intervals for communality and repeatability. The text tables and downloadable CSV give the values without needing the figure."}
 :::
-
-[Open the full-size figure](figures/red-knots-intercept-six-panel.png) · [Download the PDF](figures/red-knots-intercept-six-panel.pdf)
-
 
 The estimates below come from the checked `gllvmTMB` fit. The matched `glmmTMB` results are in the downloadable table and differ only slightly for this 2/2 fit.
 
@@ -146,7 +163,7 @@ knitr::kable(
 
 ### Why uncertainty matters here {#red-knot-uncertainty}
 
-The point estimates suggest a stronger association between body mass and gizzard mass among birds than across periods within birds. To assess that difference, subtract the within-period correlation from the between-bird correlation in each retained refit and take percentiles of the differences. The direct difference was **0.62 (95% interval 0.26 to 0.84)**, so the model supports a stronger association between birds.
+In the 2/2 fit, the body mass–gizzard mass correlation is **0.80 between birds** (95% interval 0.44 to 0.99) and **0.17 within periods** (0.08 to 0.27). On average in this model, birds with larger gizzards also had greater body mass, and a bird with a larger gizzard than usual in one period tended to be heavier than usual in that period. To assess the difference, subtract the within-period correlation from the between-bird correlation in each retained refit and take percentiles of those paired differences. The resulting **0.62 (95% interval 0.26 to 0.84)** supports a stronger association between birds under this model. See [Uncertainty](uncertainty.html#start-with-the-quantity-you-want-to-estimate) for the distinction between intervals for one correlation and for the paired difference.
 
 ```{r}
 #| echo: false
@@ -157,6 +174,8 @@ select_ci <- function(quantity, first, second = first) {
 examples <- rbind(
   select_ci("correlation", "mass", "gizzard"),
   select_ci("correlation_contrast", "mass", "gizzard"),
+  select_ci("correlation", "gizzard", "feeding"),
+  select_ci("correlation_contrast", "gizzard", "feeding"),
   select_ci("correlation", "activity", "feeding"),
   select_ci("correlation_contrast", "activity", "feeding"),
   select_ci("communality", "gizzard"),
@@ -175,7 +194,9 @@ knitr::kable(data.frame(
 ), caption = "Selected results and pointwise 95% bootstrap intervals for the displayed fit.")
 ```
 
-Activity and feeding tell a different story. The estimated between-bird correlation was **−0.90**, yet its interval stretched from **−1.00 to +0.97**. We cannot tell whether more active birds tend to feed more or less. Within periods, the correlation was **−0.29 (−0.45 to −0.15)**. The interval for the direct contrast spans zero, so the data do not clearly distinguish the two levels for this pair. Across the 15 pairs, only two between-bird intervals exclude zero, compared with six within-period intervals.
+When a bird had a larger gizzard than usual, it also tended to spend more time feeding in that period. The within-period correlation was **0.66 (95% interval 0.57 to 0.75)**. Across birds the estimate was **−0.83 (−0.99 to 0.96)**, so the direction is uncertain. The direct between-minus-within contrast was **−1.49 (−1.67 to 0.31)**. Its interval spans zero, leaving the difference between the levels uncertain. The observed pairs all come from year 1.
+
+Activity and feeding also illustrate why the intervals matter. The estimated between-bird correlation was **−0.90**, yet its interval stretched from **−1.00 to +0.97**. We cannot tell whether more active birds tend to feed more or less. Within periods, the correlation was **−0.29 (−0.45 to −0.15)**. The interval for the direct contrast spans zero, so the data do not clearly distinguish the two levels for this pair. Across the 15 pairs, only two between-bird intervals exclude zero, compared with six within-period intervals.
 
 Feeding also illustrates why we need both panels E and F. Between-bird communality is the share of **between-bird feeding variance** on the shared axes. Repeatability asks how much of **all fitted feeding variance** is between birds. Its between-bird communality was near one, with a wide interval from **0.05 to 1.00**. Its repeatability was **0.0025 (0.0006 to 0.1085)**. Thus, the data support a small between-bird share of total feeding variance, while leaving its split into shared and trait-specific variance unresolved. Only 54 birds contributed feeding observations, all from one year.
 
@@ -210,7 +231,7 @@ round(quantile(mass_gizzard$value, c(0.025, 0.975)), 2)
 
 **Report the saved result.** Body mass and gizzard mass were more strongly associated among birds than across periods within birds in this model (between minus within 0.62, 95% bootstrap interval 0.26 to 0.84). For activity and feeding, the between-bird interval spans substantial negative and positive values. The strong point estimate leaves the direction uncertain.
 
-You’ve finished when you can explain what the three sample counts represent and why one trait pair gives a clearer answer than another. [Next: Random slopes](random-slopes.html)
+You’ve finished when you can explain the three sample counts, why the gizzard–feeding comparison has data from only one year, and which interval answers whether the mass–gizzard association differs between the two levels. [Next: Random slopes](random-slopes.html)
 
 ## Go further
 
@@ -247,11 +268,43 @@ knitr::kable(
 
 The 2/2 fits reconstruct closely matched covariance matrices across packages (maximum absolute entry difference about $1\times10^{-5}$). The `glmmTMB` 2/2 fit uses a recorded BFGS refit because its default `nlminb` fit reached a worse likelihood. One qualified 2/1 fit pair produced a larger cross-package difference and remains unresolved; the complete [rank table](downloads/extensions/red-knots-intercept-rank-grid.csv) records the optimizer for each candidate and keeps that comparison visible.
 
+<details>
+<summary>Check how rank changes the activity–feeding contrast</summary>
+
+Use the saved total covariance matrices to compare 1/1 and 2/2 within `gllvmTMB`. Convert each covariance matrix to correlations before taking the between-minus-within contrast.
+
+```{r}
+rank_matrix_path <- "tutorial/downloads/extensions/red-knots-intercept-rank-matrices.csv"
+if (!file.exists(rank_matrix_path)) {
+  rank_matrix_path <- "downloads/extensions/red-knots-intercept-rank-matrices.csv"
+}
+rank_covariances <- read.csv(rank_matrix_path)
+
+activity_feeding_cor <- function(axes, covariance_part) {
+  entries <- subset(rank_covariances, engine == "gllvmTMB" &
+    d_B == axes & d_W == axes & part == covariance_part)
+  covariance <- xtabs(estimate ~ trait_row + trait_col, data = entries)
+  cov2cor(covariance)["activity", "feeding"]
+}
+
+rank_comparison <- data.frame(
+  rank = c("1/1", "2/2"),
+  between = vapply(1:2, activity_feeding_cor, numeric(1), covariance_part = "B_total"),
+  within = vapply(1:2, activity_feeding_cor, numeric(1), covariance_part = "W_total")
+)
+rank_comparison$between_minus_within <- with(rank_comparison, between - within)
+rank_comparison
+```
+
+The contrast changes from about **+0.42 at 1/1** to **−0.60 at 2/2**. The direction of the estimated difference depends on the rank in this example. The 2/2 interval for the paired contrast is wide (−0.76 to +1.28). To assess the uncertainty of the 1/1 contrast, would you need the same draws or new refits? The two ranks define different models, so the 1/1 contrast needs its own bootstrap.
+
+</details>
+
 The rank comparisons also show why a high communality needs its denominator beside it. Several between-bird unique variances are close to zero under these fits. Near-one communality is then a boundary-sensitive allocation, not a stable biological conclusion.
 
 ## Recalculate the intervals or refit the model
 
-From the repository root, use the saved target draws to recalculate the intervals. This takes seconds and writes the result to `analysis/cache/tutorial-data/`.
+From the folder containing `tutorial/` and `analysis/`, use the saved target draws to recalculate the intervals. This takes seconds and writes the result to `analysis/cache/tutorial-data/`.
 
 ```sh
 Rscript --vanilla tutorial/downloads/bootstrap/main-examples/summarise-draws.R red-knots

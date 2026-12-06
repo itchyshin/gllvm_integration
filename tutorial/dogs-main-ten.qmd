@@ -15,7 +15,9 @@ subtitle: "Following ten owner-reported behaviours across nine annual records"
 
 The Morris Animal Foundation supplied a teaching extract containing nine annual records for each of 100 dogs. Each row in the [modified data](data/dogs-modified.csv) represents one dog in one study year. Dog IDs have been replaced with randomized labels that preserve the link between a dog's records. The [data notes](data/README.md) identify the data source, required acknowledgement and sharing conditions.
 
-First, I locate the `tutorial/` folder so the following steps can find the included data from either the repository root or inside `tutorial/`.
+To run the main route, extract the [reproduction download](downloads/reproduction.zip) and open R in the extracted folder containing both `tutorial/` and `analysis/`. The first data blocks use base R. Before fitting, install `digest`, `glmmTMB` and the experimental development package `gllvmTMB` as described in [Install the software](index.html#install-the-software). The fit uses both packages; the later optional table-formatting blocks also need `knitr`.
+
+First, I locate the `tutorial/` folder so the displayed data blocks also work when this page is rendered inside `tutorial/`.
 
 ```{r}
 # Use the repository's tutorial/ folder when running from the root.
@@ -48,11 +50,7 @@ three_years <- one_dog[1:3, c(
   "study_year", "score_dog_directed_fear", "score_touch_sensitivity"
 )]
 names(three_years) <- c("Study year", "Dog-directed fear", "Touch sensitivity")
-knitr::kable(
-  three_years,
-  row.names = FALSE,
-  caption = "Three annual records from one dog. Its randomized ID is used to select the records but is not shown."
-)
+three_years
 ```
 
 The scores vary across years for this dog. Three rows cannot establish a within-dog correlation. That estimate uses the repeated records from all dogs. Comparing dogs with one another answers a separate question.
@@ -79,14 +77,10 @@ zero_fraction_table <- data.frame(
   Fraction_zero = round(zero_fraction, 3),
   row.names = NULL
 )
-knitr::kable(
-  zero_fraction_table,
-  row.names = FALSE,
-  caption = "Fraction of records scored zero for each behaviour. The selection rule uses the unrounded fractions."
-)
+zero_fraction_table
 ```
 
-The selection rule retains scores with a zero fraction below 0.5.
+The selection rule uses the unrounded fractions and retains scores with a zero fraction below 0.5.
 
 ```{r}
 retained_scores <- names(zero_fraction)[zero_fraction < 0.5]
@@ -103,7 +97,7 @@ The preparation script selects and standardises ten scores and centres study yea
 Rscript --vanilla tutorial/data/prepare-dogs.R
 ```
 
-The checked fitting script uses the same year adjustment and three axes at each level in both packages. It uses the `gllvmTMB` estimates to start the retained `glmmTMB` continuation, so this command needs both packages. On macOS or Linux, run both lines. In PowerShell, use `$env:OPENBLAS_NUM_THREADS = "1"; $env:OMP_NUM_THREADS = "1"` for the first line. Wait for the command to finish before opening its outputs. In the preview check, it took about two minutes.
+The checked fitting script uses the same year adjustment and three axes at each level in both packages. The [rank comparison](#how-many-shared-axes) below shows that a qualified four-between/three-within fit had lower AIC among the tested candidates; the three/three model is the choice used for the main figure and its reported intervals. It uses the `gllvmTMB` estimates to start the retained `glmmTMB` continuation, so this command needs both packages. On macOS or Linux, run both lines. In PowerShell, use `$env:OPENBLAS_NUM_THREADS = "1"; $env:OMP_NUM_THREADS = "1"` for the first line. Wait for the command to finish before opening its outputs. In the preview check, it took about two minutes.
 
 ```sh
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
@@ -154,14 +148,14 @@ The rounded values give a difference of 0.33. The exact archived estimates later
 
 In each matrix, the upper triangle gives a correlation estimate. The lower triangle gives the lower and upper limits of its 95% bootstrap interval. A star marks an interval that excludes zero. Read the same pair in both matrices to compare between-dog and within-dog associations.
 
-At narrow widths, Tab to the correlation matrices and use the arrow keys to scroll. The exact-value table below gives the estimates and limits.
-
-::: {.main-figure-scroll tabindex="0" role="region" aria-label="Scrollable dog correlation matrices"}
-![Two stacked matrices for ten dog behaviours. The upper matrix shows between-dog correlations, and the lower shows within-dog correlations. Each upper triangle contains point estimates; the lower triangle gives lower and upper 95% bootstrap limits.](figures/figure-gallery/figure-3-dog-correlations.png){fig-alt="Two ten-trait matrices compare correlations between dogs (top) and within dogs across years (bottom). The upper triangle gives estimates and asterisks where the unrounded pointwise interval excludes zero. The lower triangle gives lower and upper 95% limits. Behaviour names are below the lower matrix."}
-:::
+On a narrow screen, swipe across the matrices, or Tab to them and use the arrow keys. The exact-value table below gives the estimates and limits.
 
 ::: {.figure-tools}
 [Open full-size Figure 3](figures/figure-gallery/figure-3-dog-correlations.png){target="_blank"} · [Download vector PDF](figures/figure-gallery/figure-3-dog-correlations.pdf) · [View the full R source](downloads.html#fig-gallery-3)
+:::
+
+::: {.main-figure-scroll tabindex="0" role="region" aria-label="Scrollable dog correlation matrices"}
+![Two stacked matrices for ten dog behaviours. The upper matrix shows between-dog correlations, and the lower shows within-dog correlations. Each upper triangle contains point estimates; the lower triangle gives lower and upper 95% bootstrap limits.](figures/figure-gallery/figure-3-dog-correlations.png){fig-alt="Two ten-trait matrices compare correlations between dogs (top) and within dogs across years (bottom). The upper triangle gives estimates and asterisks where the unrounded pointwise interval excludes zero. The lower triangle gives lower and upper 95% limits. Behaviour names are below the lower matrix."}
 :::
 
 The full plotting code is shown beside this figure in the [Figure Gallery](downloads.html#fig-gallery-3), where you can copy it or [download the R script](downloads/figure-gallery/make-figure-3.R). It draws the matrix from the archived aggregate estimates and interval limits; it does not refit the models or rerun the bootstrap. The [Figure Gallery README](downloads/figure-gallery/README.md) lists its R package requirements and where it saves the plot.
@@ -171,8 +165,9 @@ The matrix is a compact view of 45 behaviour pairs at two levels. The table belo
 ```{r}
 #| code-fold: true
 #| code-summary: "Show how the table is made from the included results"
+table_dir <- if (dir.exists("tutorial/downloads")) "tutorial" else "."
 dog_correlation_path <- file.path(
-  tutorial_dir, "downloads", "figure-gallery", "data", "dogs-correlations.csv"
+  table_dir, "downloads", "figure-gallery", "data", "dogs-correlations.csv"
 )
 dog_correlations <- read.csv(dog_correlation_path)
 
@@ -265,7 +260,7 @@ knitr::kable(
 
 Separate intervals for the two correlations do not directly answer this comparison. The model describes the scores and does not establish why they are associated; owner reporting may contribute to their covariance.
 
-The repository also includes the derived target values from the 1,095 retained paired refits. Draw numbers are shuffled and reassigned, and the file contains no individual dog records or fitted objects. I first keep the saved draws for fear and touch sensitivity and check how many paired refits they contain. Then I calculate the 95% interval from those values:
+The repository also includes the derived target values from the 1,095 retained paired refits. Draw numbers are shuffled and reassigned, and the file contains no individual dog records or fitted objects. To try another comparison, replace both names in `trait_pair` using the labels in the [all-pair contrast table](downloads/dogs-main-ten/dogs-correlation-contrasts.csv). Either order works. First check how many draws the filter returns.
 
 ```{r}
 dog_draw_path <- "tutorial/downloads/bootstrap/main-examples/dogs-target-draws.csv.gz"
@@ -273,12 +268,12 @@ if (!file.exists(dog_draw_path)) {
   dog_draw_path <- "downloads/bootstrap/main-examples/dogs-target-draws.csv.gz"
 }
 dog_target_draws <- read.csv(gzfile(dog_draw_path))
-# Keep draws for between-dog minus within-dog correlation in these behaviours.
+trait_pair <- c("Dog-directed fear", "Touch sensitivity")
 fear_touch_draws <- subset(
   dog_target_draws,
   quantity == "correlation_contrast" &
     level == "between_minus_within" &
-    trait_1 == "Dog-directed fear" & trait_2 == "Touch sensitivity"
+    trait_1 %in% trait_pair & trait_2 %in% trait_pair
 )
 nrow(fear_touch_draws)
 ```
@@ -318,14 +313,14 @@ The correlation matrices answer pairwise questions. The ordination gives a view 
 
 The numbers beside the loading arrows refer to the [dog trait key](downloads/figure-gallery/data/dogs-figure4-trait-key.csv). Use it to match each numbered arrow to its behaviour. The plotted points are estimated dog or dog-year scores, not individual behaviours.
 
-If the panels look small on a narrow screen or at 200% zoom, press Tab until the figure has a visible outline, then use the arrow keys to scroll horizontally. The tables below give the exact values.
-
-::: {.main-figure-scroll tabindex="0" role="region" aria-label="Dog ordinations, communality and repeatability"}
-![Dog ordinations in all three two-axis views at each level, with communality and repeatability below. Each conditional score is a fitted position for a dog (A) or dog-year (B) on the shared axes, estimated from the observed records.](figures/figure-gallery/figure-4.png){fig-alt="Panel A shows three projections of estimated between-dog scores and panel B shows the corresponding within-dog scores. Points are estimated dog or dog-year positions; numbered arrows show trait loadings enlarged fivefold for display and are identified in the key below the figure. In the between-dog axes 1 and 3 view, the heavier solid arrow marks dog-directed fear (3) and the heavier dashed arrow marks touch sensitivity (7). Panel C shows between- and within-dog communalities. Blue circles are between-dog estimates and orange triangles are within-dog estimates; capped horizontal lines are 95% parametric-bootstrap percentile limits for all ten traits at both levels. Panel D shows repeatability estimates with pointwise 95% parametric-bootstrap percentile limits. A key names all ten behaviours."}
-:::
+If the panels look small on a narrow screen or at 200% zoom, swipe across the figure, or press Tab until the figure has a visible outline and use the arrow keys. The tables below give the exact values.
 
 ::: {.figure-tools}
 [Open full-size Figure 4](figures/figure-gallery/figure-4.png){target="_blank"} · [Download vector PDF](figures/figure-gallery/figure-4.pdf) · [View the full R source](downloads.html#fig-gallery-4)
+:::
+
+::: {.main-figure-scroll tabindex="0" role="region" aria-label="Figure 4: scrollable dog ordinations, communality and repeatability"}
+![Figure 4. Dog ordinations in all three two-axis views at each level, with communality and repeatability below. Each conditional score is a fitted position for a dog (A) or dog-year (B) on the shared axes, estimated from the observed records.](figures/figure-gallery/figure-4.png){fig-alt="Panel A shows three projections of estimated between-dog scores and panel B shows the corresponding within-dog scores. Points are estimated dog or dog-year positions; numbered arrows show trait loadings enlarged fivefold for display and are identified in the key below the figure. In the between-dog axes 1 and 3 view, the heavier solid arrow marks dog-directed fear (3) and the heavier dashed arrow marks touch sensitivity (7). Panel C shows between- and within-dog communalities. Blue circles are between-dog estimates and orange triangles are within-dog estimates; capped horizontal lines are 95% parametric-bootstrap percentile limits for all ten traits at both levels. Panel D shows repeatability estimates with pointwise 95% parametric-bootstrap percentile limits. A key names all ten behaviours."}
 :::
 
 The full code for the six ordination projections, communality and repeatability is shown beside Figure 4 in the [Figure Gallery](downloads.html#fig-gallery-4), and is available as a [downloadable R script](downloads/figure-gallery/make-figure-4.R). It uses the bundled, ID-free score coordinates, loadings and summary tables. The script redraws the figure but does not refit the model or rerun the bootstrap. The [Figure Gallery README](downloads/figure-gallery/README.md) lists its R package requirements and output paths.
@@ -334,7 +329,7 @@ The [communality table](downloads/figure-gallery/data/dogs-figure4-communalities
 
 In panel C, circles and triangles are point estimates, and capped horizontal lines show 95% parametric-bootstrap percentile limits. The scale leaves a small margin beyond 1 so limits at the upper bound do not end on the plot frame. Use the communality table to read exact endpoints when a short line is partly covered by its marker.
 
-To redraw this figure from those bundled inputs, run this command from the repository root:
+To redraw this figure, first extract the [reproduction download](downloads/reproduction.zip), install `ggplot2` and `patchwork`, then run this command from the extracted folder containing `tutorial/` and `analysis/`:
 
 ```sh
 Rscript --vanilla tutorial/downloads/figure-gallery/make-figure-4.R

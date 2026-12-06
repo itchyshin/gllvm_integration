@@ -13,6 +13,8 @@ subtitle: "The same behaviours can be associated differently among fish and acro
 
 ## Look at two trials from one fish
 
+To run the optional table code, first extract the [reproduction download](downloads/reproduction.zip), open R in the extracted folder containing `tutorial/` and `analysis/`, and install `readxl` and `knitr`. The complete fitting route below also needs `digest` and `glmmTMB`. You can read the displayed table without running its code.
+
 A row in the workbook represents **one fish on one trial**. Here are two trials from the same fish. Distance is how far it travelled, and exit time is how long it took to first leave shelter.
 
 ```{r}
@@ -62,7 +64,7 @@ Exit time and distance are right-skewed in the analysis data, and 50 distance me
 
 ## Fit and check the charr model {#fit-the-same-question-in-both-packages}
 
-The Gaussian model fits a mean for each trait and two shared axes at each level. It estimates separate covariance matrices for differences among fish and deviations within fish. We omit treatment, morph and tank effects in this illustrative model. With no trial effect, a change shared across fish can contribute to the fitted within-fish association.
+The nine behaviours are fitted jointly so their between-fish and within-fish associations can be estimated together, as shown in Figure 2A and B below. Separate models for distance and exit time could estimate each trait’s variance, but would not estimate their cross-trait covariance or correlation. The Gaussian model fits a mean for each trait and two shared axes at each level. It estimates separate covariance matrices for differences among fish and deviations within fish. We omit treatment, morph and tank effects in this illustrative model. With no trial effect, a change shared across fish can contribute to the fitted within-fish association.
 
 Run the existing `glmmTMB` fit in the terminal. Use one computation thread to match the checked run. On macOS or Linux, run both lines below. In Windows PowerShell, use `$env:OPENBLAS_NUM_THREADS = "1"; $env:OMP_NUM_THREADS = "1"` for the first line. Wait for the fit command to finish successfully before reading its output files.
 
@@ -108,13 +110,14 @@ Negative. The between-fish estimate is the smaller number, so between minus with
 
 </details>
 
-The table shows the paper’s selected `glmmTMB` fit and its saved bootstrap intervals. A fresh fit can give slightly different estimates.
+The table shows the paper’s selected `glmmTMB` fit and its saved bootstrap intervals. These archived intervals let you inspect the reported uncertainty without rerunning thousands of refits. Your fresh fit above produces point estimates and diagnostics, not new bootstrap intervals; its estimates can differ slightly. Keep its estimates and the paper’s intervals labelled by source.
 
 ```{r}
 #| code-fold: true
 #| code-summary: "Show how the interval table is made"
+table_dir <- if (dir.exists("tutorial/downloads")) "tutorial" else "."
 contrast_file <- file.path(
-  tutorial_dir, "downloads", "charr", "distance-exit-contrast.csv"
+  table_dir, "downloads", "charr", "distance-exit-contrast.csv"
 )
 contrast <- read.csv(contrast_file)
 contrast_display <- data.frame(
@@ -142,17 +145,17 @@ In Figure 2, find traits **1 (distance)** and **2 (exit time)**. Panel A compare
 
 This is Figure 2 in the manuscript and the Figure Gallery.
 
-If the panels look small on a narrow screen or at 200% zoom, press Tab until the figure has a visible outline, then use the arrow keys to scroll horizontally. The table above gives the exact values for distance and exit time.
+If the panels look small on a narrow screen or at 200% zoom, swipe across the figure, or press Tab until the figure has a visible outline and use the arrow keys. The table above gives the exact values for distance and exit time.
+
+::: {.figure-tools}
+[Open full-size Figure 2](figures/figure-gallery/figure-2-charr.png){target="_blank"} · [Download vector PDF](figures/figure-gallery/figure-2-charr.pdf) · [View the full R source](downloads.html#fig-gallery-2)
+:::
 
 ::: {.main-figure-scroll tabindex="0" role="region" aria-label="Scrollable six-panel Arctic charr figure. Use horizontal scrolling to inspect the panels."}
 ![Six-panel summary of nine Arctic charr behaviours. Panels A and B compare correlations among fish and across trials within fish. C and D show separate two-axis ordinations. E compares communalities at both levels, and F shows repeatability.](figures/figure-gallery/figure-2-charr.png){fig-alt="Six-panel figure. A and B show between-fish and within-fish correlations, with estimates above the diagonal and lower and upper 95% limits below it. C and D show separate ordinations with grey estimated scores and numbered loading arrows. In E, blue circles and orange triangles are between- and within-fish communality estimates; capped horizontal lines are their 95% parametric-bootstrap percentile limits. F shows repeatability estimates for all nine traits, with horizontal lines marking their 95% parametric-bootstrap percentile limits. The numbered key follows the figure."}
 :::
 
 **Trait key.** 1 Distance, 2 Exit time, 3 Border duration, 4 Centre visits, 5 Centre duration, 6 Shelter visits, 7 Entry visits, 8 Entry duration, 9 Angular velocity.
-
-::: {.figure-tools}
-[Open full-size Figure 2](figures/figure-gallery/figure-2-charr.png){target="_blank"} · [Download vector PDF](figures/figure-gallery/figure-2-charr.pdf) · [View the full R source](downloads.html#fig-gallery-2)
-:::
 
 ## Recalculate the paper’s contrast interval
 
@@ -199,7 +202,7 @@ To [try the same steps with your own data](use-your-data.html#make-a-checked-lon
 <details>
 <summary>How were the charr bootstrap refits selected?</summary>
 
-Both packages had to pass the recorded convergence, gradient, likelihood and covariance checks, no competitive unqualified fit could remain, and every target quantity had to be extracted. Positive-definite Hessians were recorded separately but were not required for retention. The intervals describe the draws that passed this screen. If failed refits tended to give different estimates, retaining only passing refits could shift the endpoints. The coverage of these screened intervals has not been established. Of the 1,066 retained pairs, 950 had positive-definite Hessians in both packages. Percentile limits were calculated from the selected `glmmTMB` covariance matrices in each retained refit. The repository provides anonymised, derived target draws so readers can recalculate the displayed percentiles. It does not include the original replicate IDs, fitted objects, individual simulated responses, or campaign runner needed to rerun or audit the full bootstrap campaign.
+The `glmmTMB` eligibility checks alone passed for 1,870 of the 2,000 attempts. Both packages had to pass the recorded convergence, gradient, likelihood and covariance checks, no competitive unqualified fit could remain, and every target quantity had to be extracted. Positive-definite Hessians were recorded separately but were not required for retention. The intervals describe the draws that passed this screen. If failed refits tended to give different estimates, retaining only passing refits could shift the endpoints. The coverage of these screened intervals has not been established. Of the 1,066 retained pairs, 950 had positive-definite Hessians in both packages. Percentile limits were calculated from the selected `glmmTMB` covariance matrices in each retained refit. The repository provides anonymised, derived target draws so readers can recalculate the displayed percentiles. It does not include the original replicate IDs, fitted objects, individual simulated responses, or campaign runner needed to rerun or audit the full bootstrap campaign.
 
 </details>
 

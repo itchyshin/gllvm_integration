@@ -26,7 +26,7 @@ All three example datasets are bundled with the repository. Read the [data notes
 
 This gallery gives the R source used to draw the analysis figures in the manuscript. Open a panel at full size, copy the code from its section, or download the same script. Figures 2–4 use bundled aggregate estimates and extracted ordination coordinates. Figure 1 is a conceptual diagram explained in the [Framework lesson](framework.html), not an output of the data analysis, so it is not included in this analysis-figure gallery. **These plotting scripts do not refit the empirical models or rerun the parametric bootstrap.** The charr and dog lessons show how to prepare the observations and fit the models in `glmmTMB` and `gllvmTMB`.
 
-The [figure-gallery README](downloads/figure-gallery/README.md) gives the commands, required R packages, and a file-by-file input manifest. The code blocks below are included directly from the downloadable scripts, so the displayed code and the files run by the commands stay in sync.
+To redraw a figure, extract the [reproduction ZIP](downloads/reproduction.zip) and open a terminal in the folder containing `tutorial/` and `analysis/`. Follow the [redraw commands](report-reproduce.html#redraw-the-manuscript-figures). The [figure-gallery README](downloads/figure-gallery/README.md) also lists the inputs. The code below comes from the same R scripts you can download.
 
 The interval endpoints and asterisks are read from the saved, unrounded summaries. They are model-conditional percentile limits among the retained paired refits. Their nominal coverage has not been established. The ordination coordinates are fit-derived and have had individual identifiers removed. Dog coordinates remain pseudonymous study data; the prepublication data review requirement still applies.
 
@@ -34,7 +34,9 @@ The interval endpoints and asterisks are read from the saved, unrounded summarie
 
 The trait numbers in panels A–F refer to the [charr key](downloads/figure-gallery/data/charr-trait-key.csv). Correlation panels show point estimates above the diagonal and the lower then upper 95% limits below it. Panels C and D show two separate ordinations. The stored between- and within-fish scores and loadings have already been rotated separately by varimax; the plotting script reads those rotated coordinates. Panel E gives communality and panel F gives repeatability. Point symbols mark estimates, and capped horizontal lines show 95% parametric-bootstrap percentile limits for every communality estimate. A short line means the limits are close, not that an interval is missing; the linked tables give the exact endpoints.
 
-![Manuscript Figure 2. Arctic charr correlations, ordinations, communality and repeatability.](figures/figure-gallery/figure-2-charr.png){#fig-gallery-2 fig-alt="Six panels summarise nine Arctic charr behaviours. A and B are between-fish and within-fish correlation matrices; upper cells show estimates and an asterisk when the pointwise interval excludes zero, and lower cells give the lower and upper interval limits. C and D show separate two-axis ordinations with grey estimated scores and numbered blue loading arrows. E shows the shared fraction of trait variance at each level, with blue circles for between fish and orange triangles for within fish, each with a capped pointwise interval. Short intervals are still present. F shows repeatability as the between-fish fraction of total between- plus within-fish variance, with horizontal pointwise bootstrap intervals. The trait numbers map to the downloadable key."}
+[]{#fig-gallery-2}
+
+![Figure 2. Arctic charr correlations, ordinations, communality and repeatability.](figures/figure-gallery/figure-2-charr.png){fig-alt="Six panels summarise nine Arctic charr behaviours. A and B are between-fish and within-fish correlation matrices; upper cells show estimates and an asterisk when the pointwise interval excludes zero, and lower cells give the lower and upper interval limits. C and D show separate two-axis ordinations with grey estimated scores and numbered blue loading arrows. E shows the shared fraction of trait variance at each level, with blue circles for between fish and orange triangles for within fish, each with a capped pointwise interval. Short intervals are still present. F shows repeatability as the between-fish fraction of total between- plus within-fish variance, with horizontal pointwise bootstrap intervals. The trait numbers map to the downloadable key."}
 
 ::: {.figure-tools}
 [Open full-size Figure 2](figures/figure-gallery/figure-2-charr.png){target="_blank"} · [Download vector PDF](figures/figure-gallery/figure-2-charr.pdf) · [Download R script](downloads/figure-gallery/make-figure-2.R)
@@ -56,7 +58,9 @@ Dependencies: `ggplot2`, `patchwork`, and `ggrepel`.
 
 The matrices show the same ten scores in the same order. Panel A gives correlations between dogs; panel B gives correlations among repeated scores within dogs. Point estimates appear above the diagonal and the lower then upper percentile limits below it. The 45-degree labels are listed in the [dog trait key](downloads/figure-gallery/data/dogs-trait-key.csv).
 
-![Manuscript Figure 3. Between- and within-dog correlations.](figures/figure-gallery/figure-3-dog-correlations.png){#fig-gallery-3 fig-alt="Two ten-by-ten matrices compare correlations for ten dog behaviours. The upper panel shows between-dog correlations and the lower panel shows within-dog correlations. Blue cells are positive and red cells negative. The estimate is in the upper triangle; the lower triangle lists the lower limit above the upper limit. Asterisks mark pointwise intervals that exclude zero, using unrounded limits. The ten trait names are printed at 45 degrees beneath the lower panel."}
+[]{#fig-gallery-3}
+
+![Figure 3. Between- and within-dog correlations.](figures/figure-gallery/figure-3-dog-correlations.png){fig-alt="Two ten-by-ten matrices compare correlations for ten dog behaviours. The upper panel shows between-dog correlations and the lower panel shows within-dog correlations. Blue cells are positive and red cells negative. The estimate is in the upper triangle; the lower triangle lists the lower limit above the upper limit. Asterisks mark pointwise intervals that exclude zero, using unrounded limits. The ten trait names are printed at 45 degrees beneath the lower panel."}
 
 ::: {.figure-tools}
 [Open full-size Figure 3](figures/figure-gallery/figure-3-dog-correlations.png){target="_blank"} · [Download vector PDF](figures/figure-gallery/figure-3-dog-correlations.pdf) · [Download R script](downloads/figure-gallery/make-figure-3.R)
@@ -76,9 +80,11 @@ Dependencies: `ggplot2` and `patchwork`.
 
 ### Figure 4: dog ordinations, communality and repeatability
 
-The ordination uses all three two-axis projections for each level. Between-dog and within-dog axes are rotated separately, so the two rows are not a shared coordinate system. Arrows are multiplied by five for display. Panel C shows communality before panel D shows repeatability. Its capped interval lines are present for all ten traits at both levels. The key below the figure gives the full names for all ten traits.
+The ordination uses all three two-axis projections for each level. Between-dog and within-dog axes are rotated separately, so the two rows have different coordinate systems. Arrows are multiplied by five for display. Panel C shows communality with capped interval lines for all ten traits at both levels. Panel D shows repeatability with its own intervals. The key below the figure gives the full names for all ten traits.
 
-![Manuscript Figure 4. Dog ordinations, communality and repeatability.](figures/figure-gallery/figure-4.png){#fig-gallery-4 fig-alt="Dog results are arranged in four labelled groups. Panel A shows between-dog ordination in three pairwise projections: axes 1–2, 1–3 and 2–3. Panel B shows the same three projections for within-dog scores. Conditional scores are fitted positions for dogs (A) and dog-years (B), estimated from their observed records. The numbered arrows show trait loadings multiplied by five. In the between-dog axes 1 and 3 view, a heavier solid arrow marks dog-directed fear (3) and a heavier dashed arrow marks touch sensitivity (7). Panel C compares between-dog communality in blue circles with within-dog communality in orange triangles, each with 95% parametric-bootstrap percentile limits. Panel D shows repeatability and its 95% parametric-bootstrap percentile limits for all ten traits."}
+[]{#fig-gallery-4}
+
+![Figure 4. Dog ordinations, communality and repeatability.](figures/figure-gallery/figure-4.png){fig-alt="Dog results are arranged in four labelled groups. Panel A shows between-dog ordination in three pairwise projections: axes 1–2, 1–3 and 2–3. Panel B shows the same three projections for within-dog scores. Conditional scores are fitted positions for dogs (A) and dog-years (B), estimated from their observed records. The numbered arrows show trait loadings multiplied by five. In the between-dog axes 1 and 3 view, a heavier solid arrow marks dog-directed fear (3) and a heavier dashed arrow marks touch sensitivity (7). Panel C compares between-dog communality in blue circles with within-dog communality in orange triangles, each with 95% parametric-bootstrap percentile limits. Panel D shows repeatability and its 95% parametric-bootstrap percentile limits for all ten traits."}
 
 ::: {.figure-tools}
 [Open full-size Figure 4](figures/figure-gallery/figure-4.png){target="_blank"} · [Download vector PDF](figures/figure-gallery/figure-4.pdf) · [Download R script](downloads/figure-gallery/make-figure-4.R)
@@ -90,6 +96,9 @@ Inputs: [ID-free rotated scores](downloads/figure-gallery/data/dogs-figure4-scor
 <summary>Complete R code for Figure 4</summary>
 
 Dependencies: `ggplot2` and `patchwork`.
+
+From the folder containing `tutorial/` and `analysis/`, run
+`Rscript --vanilla tutorial/downloads/figure-gallery/make-figure-4.R`.
 
 ```r
 {{< include downloads/figure-gallery/make-figure-4.R >}}

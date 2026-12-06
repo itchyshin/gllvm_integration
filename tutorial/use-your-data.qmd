@@ -6,7 +6,9 @@ title: "Use your own data: from a CSV to a checked first fit"
 **Question.** I have repeated measurements of several traits. How do I tell whether this workflow fits my data, prepare a model frame without losing the meaning of my sampling design, and obtain a first checked fit?
 :::
 
-This is the practical entry route for your own data. It is deliberately small: it helps you prepare one Gaussian, repeated-trait analysis, fit a rank-one shared-plus-unique model, and obtain a package-supported conditional bootstrap. It does not establish that Gaussian responses, rank one, complete-case retention, or temporal independence are right for your study.
+**Shortest route.** Start with a long-format CSV of repeated traits. [Prepare and audit it](#make-a-checked-long-data-frame), [fit one `gllvmTMB` model](#fit-a-small-first-model), and [check that fit](#check-your-gllvmtmb-fit). For a chosen trait pair, [calculate a paired interval](#obtain-an-interval-for-your-declared-target). If you have no predictor, skip the temperature step and follow the comments in the preparation and model calls. Finish with one sentence that names the two levels, the pair you chose, and what its interval says.
+
+[Home](index.html) · [Previous: Random slopes](random-slopes.html) · [Next: Diagnostics](diagnostics.html)
 
 ## Before you run code
 
@@ -22,7 +24,7 @@ Write these five decisions in your analysis record before fitting:
 
 ## Make a checked long data frame
 
-Download [the own-data starter](downloads/own_data_starter.R) and [its short guide](downloads/README-own-data.md). It expects a CSV with one row per individual, occasion, and trait measurement. The example below is only a layout; it is not enough data to fit a model.
+Download [the own-data starter](downloads/own_data_starter.R) and [its short guide](downloads/README-own-data.md). The starter defines `prepare_own_data()`. Give it your CSV path, column names and ordered trait list. It returns a checked model frame (`prepared$data`) and audit tables for observations, repeat occasions and scaling. Start with one row per individual, occasion, and trait measurement, as in this layout example.
 
 | animal_id | visit | trait | value | temperature |
 |---|---|---:|---:|---:|
@@ -36,15 +38,15 @@ Download [the own-data starter](downloads/own_data_starter.R) and [its short gui
 source("own_data_starter.R")
 
 prepared <- prepare_own_data(
-  csv_path = "my_traits.csv",
-  individual_col = "animal_id",
-  occasion_col = "visit",
-  trait_col = "trait",
-  value_col = "value",
-  traits = c("boldness", "activity", "exploration", "aggression"),
+  csv_path = "my_traits.csv",     # use your CSV filename
+  individual_col = "animal_id",   # a unique identifier for each animal
+  occasion_col = "visit",         # the visit or period that links joint measurements
+  trait_col = "trait",            # column that names the trait measured in each row
+  value_col = "value",            # column containing the measured response
+  traits = c("boldness", "activity", "exploration", "aggression"), # sets matrix order
   predictor_cols = "temperature", # use character() when there are no predictors
   missing = "stop",               # make complete-case removal an explicit decision
-  standardise = TRUE
+  standardise = TRUE               # use trait-specific standard deviation units
 )
 
 my_long <- prepared$data
@@ -59,6 +61,7 @@ values for each trait, `repeats` counts retained occasions for each animal,
 and `scaling` records the number of values, mean and standard deviation used
 for each trait. Keep these tables beside the fitted model so another reader
 can see what data the model used and how each response was standardised.
+Use `head(my_long)` to check the names and layout before copying the model call.
 
 The starter stops on duplicate individual--occasion--trait rows, missing identifiers, non-numeric or infinite responses, constant traits, inconsistent occasion-level predictors, and data without repeat structure. It reports missing trait measurements separately from absent trait rows. It constructs a globally unique occasion key, so a label such as `first` can recur across individuals without silently combining observations.
 
@@ -68,11 +71,11 @@ occasions. In `scaling`, check that each trait has a finite mean and a positive
 standard deviation. Those values show the transformation used when
 `standardise = TRUE`.
 
-If you deliberately choose `missing = "complete_occasions"`, an entire occasion is removed when any selected trait or predictor is missing. That is a transparent complete-case analysis, not a missing-data model. The saved audit and scaling record belong beside your fitted result. If you choose an available-response likelihood instead, state that choice before fitting and follow the [red-knot example](red-knots.html#keep-each-observed-response), which shows how observed traits can remain when one response is missing.
+If you deliberately choose `missing = "complete_occasions"`, an entire occasion is removed when any selected trait or predictor is missing. Look at where those losses occurred. If the retained visits leave too few animals with repeated, jointly observed traits, or if all the usable pairs come from a period your intended comparison cannot represent, stop and revisit the trait suite or question. The [red-knot example](red-knots.html#keep-each-observed-response) shows how to check coverage by year and how an available-response likelihood can use the other traits when one is missing.
 
 ## Separate predictor effects before fitting
 
-A predictor such as temperature, food availability or body condition can vary both among animals and across an animal's visits. A single `trait:temperature` term combines those two sources of association. Use it only when that combined effect is your stated target. If the biology distinguishes animals that usually experience warmer conditions from a particular warmer-than-usual visit, separate the animal's average temperature from each visit's departure from that average. The starter has already checked that an occasion-level predictor has the same value on every trait row from that occasion.
+A predictor such as temperature, food availability or body condition can vary both among animals and across an animal's visits. A single `trait:temperature` term combines those two sources of association. Use it only when that combined effect is your stated target. If the biology distinguishes animals that usually experience warmer conditions from a particular warmer-than-usual visit, separate the animal's average temperature from each visit's departure from that average. The starter checks that an occasion-level predictor has the same value on every trait row from that occasion. Skip this section if your model has no predictor.
 
 For example, animal A has temperatures of 15 and 17, so its average is 16.
 Animal B has temperatures of 18 and 20, so its average is 19. The within-animal
@@ -100,47 +103,41 @@ knitr::kable(
 
 Here `ave()` puts each animal's mean on both of its rows. Subtracting that mean
 leaves a negative value for a cooler-than-usual visit and a positive value for
-a warmer-than-usual visit. The reusable function below applies the same
-calculation to your prepared data. Copy and run this block in your R session; the code is shown but not run when the tutorial is built.
+a warmer-than-usual visit. The `add_within_between()` helper defined below takes your prepared data and a numeric predictor name. It returns the same data with two new columns. The calculation gives each visit equal weight because the starter retains a full set of selected trait rows per occasion. Copy this block after you have prepared `my_long`.
 
 ```{r, eval=FALSE}
 add_within_between <- function(data, predictor, individual = "individual") {
-  stopifnot(is.numeric(data[[predictor]]), !anyNA(data[[predictor]]))
-  between <- ave(data[[predictor]], data[[individual]], FUN = mean)
+  value <- data[[predictor]]
+  if (!is.numeric(value) || any(!is.finite(value))) {
+    stop("Use a numeric predictor with finite values on all retained occasions.")
+  }
+  between <- ave(value, data[[individual]], FUN = mean)
+  within <- value - between
+  if (length(unique(between)) < 2L || all(within == 0)) {
+    stop("Separate effects need variation in individual means and across visits within individuals.")
+  }
   data[[paste0(predictor, "_between")]] <- between
-  data[[paste0(predictor, "_within")]] <- data[[predictor]] - between
+  data[[paste0(predictor, "_within")]] <- within
   data
 }
 
-my_long <- add_within_between(my_long, "temperature")
+my_long <- add_within_between(my_long, "temperature") # use your predictor name
+head(my_long[c("individual", "occasion", "temperature_between", "temperature_within")])
 ```
 
-`temperature_between` compares individuals with different average temperatures. `temperature_within` compares each visit with that individual's own average. This changes the mean model, and therefore the covariance described after adjustment. Do not split a predictor merely by default; state which scientific question needs the separation.
+`temperature_between` compares individuals with different average temperatures. `temperature_within` compares each visit with that individual's own average. The helper stops when either source of variation is absent. Use the [temperature range check](random-slopes.html#a-complete-univariate-fit-in-glmmtmb) on one row per visit to see where your within-animal data support comparisons. If that support is too sparse for the question, narrow the comparison or stop before fitting and interpreting it. Separating predictor effects changes the mean model and the covariance described after adjustment.
 
 ## Fit a small first model
 
 The next code blocks are for you to copy and run in your own R session. The tutorial build does not execute them because they need your data, so the fitted objects and output will be specific to your analysis.
 
-The first `glmmTMB` fit below has one shared axis and a trait-specific unique variance at both levels. It uses separate between- and within-individual temperature effects because the preceding example created them. If your question deliberately uses one combined occasion-level effect, replace both terms by `trait:temperature`; with no predictors, remove them all. Do not add random slopes because they look sophisticated: they answer a different question.
-
-```{r, eval=FALSE}
-library(glmmTMB)
-
-fit_glmm <- glmmTMB(
-  value ~ 0 + trait + trait:temperature_between + trait:temperature_within +
-    rr(0 + trait | individual, d = 1) + diag(0 + trait | individual) +
-    rr(0 + trait | occasion, d = 1) + diag(0 + trait | occasion),
-  family = gaussian(), data = my_long, dispformula = ~ 0,
-  control = glmmTMBControl(optCtrl = list(iter.max = 1500, eval.max = 2000))
-)
-```
-
-The corresponding `gllvmTMB` specification uses `unique = TRUE`, which represents the same shared-plus-diagonal target as the `rr()` plus `diag()` terms above. This is the route used below for an executable package-supported bootstrap.
+Start with the experimental `gllvmTMB` package if you plan to follow the interval example below. See [Install the software](index.html#install-the-software) before running the fit. `d = 1` chooses one shared axis. `unique = TRUE` gives each trait its own variance alongside that shared axis at both levels. The between- and within-individual temperature terms come from the preceding example. Remove the two terms if you have no predictor. Use `trait:temperature` in their place only if you intend to estimate a combined association.
 
 ```{r, eval=FALSE}
 library(gllvmTMB)
 
 fit_gllvm <- gllvmTMB(
+  # Omit both temperature terms if you skipped the predictor step.
   value ~ 0 + trait + trait:temperature_between + trait:temperature_within +
     latent(0 + trait | individual, d = 1, unique = TRUE) +
     latent(0 + trait | occasion, d = 1, unique = TRUE),
@@ -149,9 +146,23 @@ fit_gllvm <- gllvmTMB(
 )
 ```
 
-## Check the object you fitted
+<details>
+<summary>Fit and check the corresponding model with glmmTMB</summary>
 
-Check the model you fitted before reading its correlations. Run the block for your package. The interval example that follows uses `gllvmTMB`. If you are using `glmmTMB`, report the checked point estimate and use the [interval guide](uncertainty.html#start-with-the-quantity-you-want-to-estimate) to plan uncertainty for your fit.
+In `glmmTMB`, `rr()` gives the shared axis and `diag()` gives the trait-specific unique variance. Here the separate row-level Gaussian dispersion is set to zero because the occasion-level terms already supply that variance.
+
+```{r, eval=FALSE}
+library(glmmTMB)
+
+fit_glmm <- glmmTMB(
+  # Omit both temperature terms if you skipped the predictor step.
+  value ~ 0 + trait + trait:temperature_between + trait:temperature_within +
+    rr(0 + trait | individual, d = 1) + diag(0 + trait | individual) +
+    rr(0 + trait | occasion, d = 1) + diag(0 + trait | occasion),
+  family = gaussian(), data = my_long, dispformula = ~ 0,
+  control = glmmTMBControl(optCtrl = list(iter.max = 1500, eval.max = 2000))
+)
+```
 
 ### Check your glmmTMB fit
 
@@ -164,20 +175,28 @@ stopifnot(isTRUE(fit_glmm$fit$convergence == 0L), isTRUE(fit_glmm$sdr$pdHess),
           is.finite(glmm_gradient), glmm_gradient <= 0.01)
 ```
 
-### Check your gllvmTMB fit
+Use the [interval guide](uncertainty.html#start-with-the-quantity-you-want-to-estimate) to plan uncertainty for your `glmmTMB` fit.
+
+</details>
+
+## Check the object you fitted
+
+### Check your gllvmTMB fit {#check-your-gllvmtmb-fit}
 
 ```{r, eval=FALSE}
 gllvmTMB::check_gllvmTMB(fit_gllvm)
 health <- fit_gllvm$fit_health
-stopifnot(isTRUE(health$convergence == 0L), isTRUE(health$pd_hessian),
-          isTRUE(is.finite(health$max_gradient) && health$max_gradient <= 0.01))
+if (!isTRUE(health$convergence == 0L) || !isTRUE(health$pd_hessian) ||
+    !isTRUE(health$max_gradient >= 0 && health$max_gradient <= 0.01)) {
+  stop("The fit did not pass. Resolve the diagnostics before interpreting or bootstrapping.")
+}
 ```
 
 If your fit reports a boundary estimate, failed Hessian, large gradient, suspicious residual shape, or a response-scale problem, stop and diagnose it. Do not move straight to an interval. [Diagnostics](diagnostics.html) explains what each warning means and the next decision it should trigger.
 
 ## Obtain an interval for your declared target
 
-For an executable first bootstrap on your own data, use the fitted `gllvmTMB` object and retain the failure count and draws. The example requests covariance matrices, adjusted repeatability, and communality. In `bootstrap_Sigma()`, repeatability is named `ICC`; `R` instead denotes a correlation matrix. Calculate a B-minus-W contrast within each draw when that is your question; do not compare two marginal intervals.
+For a first bootstrap on your own data, use the checked `gllvmTMB` object and save the failure count and draws. The example requests covariance matrices, adjusted repeatability and communality. In `bootstrap_Sigma()`, `ICC` requests repeatability and `R` requests a correlation matrix. Calculate a B-minus-W contrast within each draw so that its interval uses the paired differences.
 
 ```{r, eval=FALSE}
 set.seed(20260908)
@@ -192,34 +211,47 @@ own_boot <- gllvmTMB::bootstrap_Sigma(
   keep_draws = TRUE
 )
 
-own_boot$n_failed
-own_boot$ci_lower
-own_boot$ci_upper
+c(attempted = own_boot$n_boot, failed_refits = own_boot$n_failed)
 saveRDS(own_boot, "own-data-bootstrap.rds")
 ```
 
-For a direct B-minus-W contrast, extract the same trait pair from both matrices in every successful draw, then take percentiles of their difference. Replace the two trait names below with a pair from your declared suite.
+Replace the two trait names below with a pair from your declared suite. First, print the correlations and their difference from your fitted model. Then calculate the same difference in each usable bootstrap draw to obtain its interval.
 
 ```{r, eval=FALSE}
+trait_1 <- "boldness"
+trait_2 <- "activity"
+
 correlation_from_draw <- function(draw, component, trait_1, trait_2) {
   x <- draw[[component]]
   if (is.null(x)) return(NA_real_)
-  unname(stats::cov2cor(x)[trait_1, trait_2])
+  pair <- c(trait_1, trait_2)
+  pair_covariance <- x[pair, pair, drop = FALSE]
+  if (any(!is.finite(pair_covariance)) || any(diag(pair_covariance) <= 0)) {
+    return(NA_real_) # this draw cannot supply the requested correlation
+  }
+  unname(stats::cov2cor(pair_covariance)[1, 2])
 }
+
+point_B <- correlation_from_draw(own_boot$point_est, "Sigma_B", trait_1, trait_2)
+point_W <- correlation_from_draw(own_boot$point_est, "Sigma_W", trait_1, trait_2)
+stopifnot("Fitted correlations must be finite" = all(is.finite(c(point_B, point_W))))
+c(between = point_B, within = point_W, between_minus_within = point_B - point_W)
 
 draws <- own_boot$draws
 r_B <- vapply(draws, correlation_from_draw, numeric(1), component = "Sigma_B",
-              trait_1 = "boldness", trait_2 = "activity")
+              trait_1 = trait_1, trait_2 = trait_2)
 r_W <- vapply(draws, correlation_from_draw, numeric(1), component = "Sigma_W",
-              trait_1 = "boldness", trait_2 = "activity")
+              trait_1 = trait_1, trait_2 = trait_2)
 contrast <- r_B - r_W
-if (sum(is.finite(contrast)) < 0.8 * length(contrast)) {
+usable <- is.finite(contrast)
+print(c(attempted = own_boot$n_boot, usable_contrasts = sum(usable)))
+if (!length(contrast) || sum(usable) < 0.8 * own_boot$n_boot) {
   stop("Too few usable bootstrap contrasts: inspect failures before reporting an interval.")
 }
-stats::quantile(contrast, c(0.025, 0.50, 0.975), na.rm = TRUE)
+stats::quantile(contrast[usable], c(0.025, 0.975))
 ```
 
-This is a **model-conditional** interval. It remains conditional on your retained rows, transformations, response family, mean model, rank, covariance convention, and refit outcomes. The empirical paper uses `glmmTMB` as its primary bootstrap, but its complete runner is deliberately campaign-specific because it records a frozen specification and every failure. For your own data, use the package-supported route above first, retain its full output, and see [Uncertainty](uncertainty.html) before comparing engines or making a B-minus-W claim. Treat 999 refits as a first practical run: before presenting a final interval, assess whether its endpoints are stable when you add retained refits and report the attempted, usable, and failed counts.
+This is a **model-conditional** interval. The package starter refits one engine and marks failed fits. The separate check above counts the draws that supply both correlations for your chosen pair. The 80% threshold is a practical reason to stop and inspect attrition. Coverage at the nominal 95% level has not been established by that check. The saved charr and dog campaigns applied their own eligibility rules to fits in both engines before retaining a draw. See the screening rules in [Uncertainty](uncertainty.html#compare-the-bootstrap-records). Before reporting your interval, check whether adding refits changes the endpoints and record how many refits were attempted, failed and supplied a usable contrast.
 
 ::: {.callout-warning}
 ## Do not choose an effective sample size by copying an example

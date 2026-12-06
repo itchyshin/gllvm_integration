@@ -1,6 +1,10 @@
 # Rebuild the manuscript figures
 
-This folder contains the complete R source shown in the tutorial's [Figure Gallery](../../downloads.html#figure-gallery), plus the aggregate values and extracted coordinates used by manuscript Figures 2–4. Manuscript Figure 1 is conceptual. It is explained in the Framework lesson and is not recreated in R. Run the three analysis-figure scripts from the repository root. Each recreates a PNG and PDF in `tutorial/figures/figure-gallery/`.
+This folder contains the complete R source shown in the tutorial's [Figure Gallery](../../downloads.html#figure-gallery), plus the aggregate values and extracted coordinates used by manuscript Figures 2–4. The Framework lesson explains the conceptual diagram in manuscript Figure 1.
+
+After extracting the reproduction ZIP, open a terminal in the folder containing `tutorial/` and `analysis/`. In a checkout, use the folder with those same two subfolders. Each command writes a PNG and PDF to `tutorial/figures/figure-gallery/`.
+
+For Figure 4 alone, install `ggplot2` and `patchwork` in R. To redraw all three figures, install those two packages and `ggrepel`.
 
 ```sh
 Rscript --vanilla tutorial/downloads/figure-gallery/make-figure-2.R
@@ -8,7 +12,7 @@ Rscript --vanilla tutorial/downloads/figure-gallery/make-figure-3.R
 Rscript --vanilla tutorial/downloads/figure-gallery/make-figure-4.R
 ```
 
-Figures 2 and 3 use `ggplot2` and `patchwork`; Figure 2 also uses `ggrepel`. Figure 4 uses `ggplot2` and `patchwork`. The scripts check the expected trait counts, summary rows, interval ordering, and retained-refit counts before plotting.
+The scripts check the expected trait counts, summary rows, interval ordering and retained-refit counts before plotting.
 
 Figures 2–4 redraw **saved estimates**, not fresh analyses. Their CSV inputs contain aggregate point estimates and percentile limits, or extracted ordination scores and loadings. The scripts do not fit either model package or rerun the parametric bootstrap. The charr and dog lessons show the model-fitting and extraction workflows separately. In particular, the ordination inputs have already been rotated and the plotting scripts do not perform varimax rotation.
 

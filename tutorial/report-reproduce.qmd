@@ -93,7 +93,7 @@ Rscript --vanilla tutorial/data/prepare-red-knots.R
 
 ### Fit the main models
 
-Install `glmmTMB` and `gllvmTMB` using [Install the software](index.html#install-the-software). Set `OPENBLAS_NUM_THREADS` and `OMP_NUM_THREADS` to `1` in your terminal before fitting.
+Install `glmmTMB` for the first Charr fit. Install the experimental `gllvmTMB` package if you want to compare the Charr fits or run the two-package Dogs script. Follow [Install the software](index.html#install-the-software). Set `OPENBLAS_NUM_THREADS` and `OMP_NUM_THREADS` to `1` in your terminal before fitting.
 
 Run one charr command for each package you want to try. The dog script runs both packages and compares their starting values.
 
@@ -111,15 +111,17 @@ Rscript --vanilla tutorial/downloads/compare-fresh-points.R
 
 ### Redraw the manuscript figures
 
-In R, install `ggplot2`, `patchwork` and `ggrepel` for the figure redraws. The figure scripts use the saved results, so you can run this step without fitting the models.
+In R, install `ggplot2` and `patchwork` for Figure 4. Install `ggrepel` as well if you want to redraw Figure 2. The figure scripts use the saved results, so you can run this step without fitting the models.
 
-The [Figure Gallery](downloads.html#figure-gallery) names the input files and links each plotting script. These scripts read saved results and write the plots to `tutorial/figures/figure-gallery/`.
+The [Figure Gallery](downloads.html#figure-gallery) names the inputs and links each plotting script. Run the commands in a terminal opened in the folder containing `tutorial/` and `analysis/`. Each script writes a PNG and PDF to `tutorial/figures/figure-gallery/`.
 
 ```sh
 Rscript --vanilla tutorial/downloads/figure-gallery/make-figure-2.R
 Rscript --vanilla tutorial/downloads/figure-gallery/make-figure-3.R
 Rscript --vanilla tutorial/downloads/figure-gallery/make-figure-4.R
 ```
+
+On Windows, if PowerShell cannot find `Rscript`, use the full path to `Rscript.exe` from your R installation. Close the existing PDF before redrawing it if your viewer prevents replacement.
 
 ### Run the extensions
 
@@ -139,12 +141,22 @@ Rscript --vanilla analysis/extensions/random-slopes.R
 
 ## Provenance and access
 
-The repository includes the input files, standalone preparation and fitting scripts, lesson-embedded fitting code, derived tables, figures, and settings used in the examples. Run the commands under [Run the main examples from the download](#run-the-main-examples-from-the-download) from the repository root; no separate data download is needed. The [data notes](data/README.md) identify the sources and acknowledgments. If you replace a bundled source file, record its checksum and provenance, rerun preparation and fitting, and re-check every row and modelling decision before using the saved figures or tables.
+The reproduction ZIP includes the input files, preparation and fitting scripts, derived tables, figures and settings used in the examples. The [data notes](data/README.md) identify the sources and acknowledgments. If you replace a bundled source file, record its checksum and provenance, rerun preparation and fitting, and check the prepared rows and model specification before comparing with the saved figures or tables.
 
 ::: {.callout-important}
 ## Re-run, do not silently refresh
 
-A saved-result website render uses the retained artifacts when run with `--no-execute`; a plain Quarto render runs enabled document chunks, including diagnostic summaries. It does not rerun the empirical model fits. To reproduce those fits, run the staged analysis scripts from the repository root in a declared R environment, then compare generated result files to the files used by the site. A package update that changes a result is a finding to report, not an automatic overwrite.
+Use the analysis scripts above to reproduce the empirical fits. To build the site itself, install Quarto, `knitr` and `rmarkdown`. Run one of the following commands from the folder containing `tutorial/` and `analysis/`:
+
+```sh
+# Use saved empirical results and skip document code.
+quarto render tutorial --no-execute
+
+# Run enabled document code, including diagnostic summaries.
+quarto render tutorial
+```
+
+Record any changes you find before replacing saved results.
 :::
 
 ## A short checklist before sharing

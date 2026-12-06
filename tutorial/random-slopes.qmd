@@ -8,7 +8,7 @@ execute:
 **Question.** If fish respond differently to warming, how does the variation among fish change with temperature?
 :::
 
-**Choose a route.** Start by predicting how two fish will respond to warming. Then fit and check one model with the included simulated data, or read the saved reaction norms and repeatability curve. Both routes end at [Finish the example](#finish-the-example). Multivariate and group-specific models are under Go further.
+**Choose a route.** Start by predicting how two fish will respond to warming. Then check temperature coverage, fit one model with the included simulated data and calculate repeatability. You can also read along with the saved reaction norms and repeatability curve. Both routes end at [Finish the example](#finish-the-example). Multivariate and group-specific models are under Go further.
 
 [Home](index.html) · [Previous: Red knots](red-knots.html)
 
@@ -73,7 +73,19 @@ reaction_data$individual <- factor(reaction_data$individual)
 subset(reaction_data, individual == individual[1])
 ```
 
-`temp_c` is centred at the reference temperature. The model gives each individual its own intercept and temperature slope.
+`temp_c` is centred at the reference temperature. Before fitting a different slope for each animal, check whether individuals actually experienced different temperatures and whether their ranges overlap.
+
+```{r}
+#| echo: true
+coldest <- tapply(reaction_data$temp_c, reaction_data$individual, min)
+warmest <- tapply(reaction_data$temp_c, reaction_data$individual, max)
+c(animals_with_temperature_change = sum(warmest > coldest),
+  common_lower = max(coldest), common_upper = min(warmest))
+```
+
+All 36 animals varied in temperature, and all their ranges cover −1.5 to 1.5 relative to the reference. The common range starts at the highest individual minimum and ends at the lowest individual maximum. When applying this check to your data, also look at the observations inside those ranges. A wide span based on two isolated visits can hide gaps. If individuals occupy narrow or non-overlapping ranges, stop before interpreting a within-individual response across those temperatures.
+
+The model gives each individual its own intercept and temperature slope.
 
 ```{r}
 #| eval: false
@@ -102,7 +114,7 @@ if (!all(is.finite(slope_checks)) || slope_checks["convergence"] != 0 ||
 }
 ```
 
-Use the checked covariance matrix to calculate repeatability at the same two temperatures as the hand calculation.
+Use the checked covariance matrix to calculate repeatability at the same two temperatures as the hand calculation. Each value compares animals at the same specified temperature.
 
 ```{r}
 #| eval: false
@@ -115,7 +127,7 @@ between_variance <- slope_covariance["(Intercept)", "(Intercept)"] +
 residual_variance <- sigma(fit_univariate)^2
 data.frame(
   temperature,
-  repeatability = between_variance / (between_variance + residual_variance)
+  repeatability_at_temperature = between_variance / (between_variance + residual_variance)
 )
 ```
 
@@ -139,9 +151,9 @@ than others.
 
 ## Finish the example
 
-**Report the saved result.** Repeatability was about 0.48 at the reference temperature and 0.47 one unit above it. Individual differences in temperature response can change the fraction of variation that lies among animals. These are point estimates from one simulated dataset.
+**Report the saved result.** Repeatability was about 0.48 when comparing animals at the reference temperature and 0.47 when comparing animals one unit above it. These are point estimates at two specified temperatures from one simulated dataset. Individual differences in temperature response can change the fraction of variation that lies among animals.
 
-You’ve finished the main lesson when you can explain why a random slope makes repeatability depend on temperature. If you refitted the model, report the values from your checked fit. To [use your own data](use-your-data.html#separate-predictor-effects-before-fitting), first check that temperature varies within individuals.
+You’ve finished the main lesson when you can explain why a random slope makes repeatability depend on temperature. If you refitted the model, report the values from your checked fit. The [own-data guide](use-your-data.html#separate-predictor-effects-before-fitting) shows how to prepare a predictor and separate its between- and within-individual effects in the mean model. Use the range check above when adapting the random-slope example.
 
 ## Go further
 
