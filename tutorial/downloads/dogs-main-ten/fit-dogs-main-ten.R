@@ -3,8 +3,13 @@
 # Run from the repository root after tutorial/data/prepare-dogs.R.
 # This refits point estimates only. It does not regenerate bootstrap intervals.
 
-prepared_path <- file.path("analysis", "cache", "tutorial-data",
-                           "dogs-ten-year-adjusted.rds")
+source("tutorial/downloads/charr/read-fresh-fit.R")
+engines <- c("glmmTMB", "gllvmTMB")
+specs <- stats::setNames(lapply(engines, function(engine) {
+  teaching_fit_spec("dogs", engine)
+}), engines)
+run_ids <- vapply(specs, begin_teaching_fit, character(1))
+prepared_path <- specs$glmmTMB$prepared_path
 dir.create(dirname(prepared_path), recursive = TRUE, showWarnings = FALSE)
 pair_path <- file.path(dirname(prepared_path), "dogs-main-ten-fresh-pairs.csv")
 run_id <- basename(tempfile("dogs-fit-"))
@@ -14,7 +19,8 @@ if (!file.exists(prepared_path)) {
   stop("Run Rscript --vanilla tutorial/data/prepare-dogs.R first.",
        call. = FALSE)
 }
-prepared <- readRDS(prepared_path)
+fit_inputs <- lapply(specs, teaching_fit_inputs)
+prepared <- read_teaching_preparation(specs$glmmTMB, fit_inputs$glmmTMB)
 d <- prepared$long
 traits <- prepared$traits
 suppressPackageStartupMessages({
@@ -38,8 +44,6 @@ fit_gllvm <- gllvmTMB::gllvmTMB(
     optArgs = list(control = list(iter.max = 1500L, eval.max = 2000L))
   )
 )
-saveRDS(fit_gllvm, file.path(dirname(prepared_path),
-                             "dogs-main-ten-gllvmTMB-fit.rds"), version = 3)
 
 dog_formula <- value ~ 0 + trait + trait:year_c +
   rr(0 + trait | individual, d = 3) +
@@ -73,9 +77,6 @@ fit_glmm <- glmmTMB::glmmTMB(
     optCtrl = list(maxit = 3000L, reltol = 1e-12)
   )
 )
-saveRDS(list(independent = fit_glmm_initial, mapped = fit_glmm),
-        file.path(dirname(prepared_path), "dogs-main-ten-glmmTMB-fits.rds"),
-        version = 3)
 
 source("tutorial/downloads/dogs-main-ten/fit-helpers.R")
 
@@ -146,6 +147,16 @@ print(point_results, row.names = FALSE)
 if (!all(main_fit_passes)) {
   cat("WARNING: at least one main fit failed the teaching screen; treat its",
       "derived point results as diagnostic only.\n")
+}
+fits <- list(glmmTMB = fit_glmm, gllvmTMB = fit_gllvm)
+for (engine in engines) {
+  payload <- list(
+    fit = fits[[engine]], traits = traits, matrices = matrices[[engine]],
+    diagnostics = fit_checks[fit_checks$engine == engine, , drop = FALSE],
+    point_results = point_results[point_results$engine == engine, , drop = FALSE]
+  )
+  finish_teaching_fit(specs[[engine]], run_ids[[engine]], fit_inputs[[engine]],
+                      payload, main_fit_passes[[engine]])
 }
 cat("Saved fresh fits and result tables under analysis/cache/tutorial-data/.\n")
 cat("Fresh point estimates do not carry the archived bootstrap intervals.\n")

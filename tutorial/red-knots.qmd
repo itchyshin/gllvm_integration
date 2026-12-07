@@ -344,19 +344,34 @@ Rscript --vanilla tutorial/downloads/bootstrap/main-examples/summarise-draws.R r
 To fit both packages and compare ranks, run:
 
 ```bash
-Rscript tutorial/downloads/extensions/fit_red_knots_intercept_only.R
-Rscript tutorial/downloads/extensions/fit_red_knots_rank_grid.R
+Rscript --vanilla tutorial/downloads/extensions/fit_red_knots_intercept_only.R analysis/cache/red-knot-fresh
+Rscript --vanilla tutorial/downloads/extensions/fit_red_knots_rank_grid.R analysis/cache/red-knot-fresh
 ```
 
-The fit script prepares the six traits, fits the matched 2/2 models and checks agreement. Its plotting step checks that the saved interval table belongs to the plotted targets. Use a separate checkout for fresh fits so you can compare them with the published files. The second fits all four rank combinations in both packages and reports AIC separately by engine. Neither script exports individual scores, IDs or fitted model objects. The included dataset and preparation code make the lesson runnable without downloading data from another repository.
+The first command prepares the data, checks the matched 2/2 fits and writes fresh point results to `analysis/cache/red-knot-fresh`. Leave the archived tables in the download folder for comparison. Start with an empty output folder so the fresh figure uses point estimates from this run. The second fits all four rank combinations in both packages and reports AIC separately by engine. Neither script exports individual scores, IDs or fitted model objects. The included dataset and preparation code make the lesson runnable without downloading data from another repository.
 
-For a new simulate-and-refit campaign, use the [bootstrap runner](downloads/extensions/bootstrap-red-knots-intercept.R). It records all attempts and requires the same package and R versions throughout a campaign. The example below is a small run to check that the procedure works. Use the saved campaign results for interpretation.
+### Try a fresh bootstrap pilot
+
+The [pilot script](downloads/extensions/bootstrap-red-knots-pilot.R) fits a **new** reference model with your installed `gllvmTMB`. It checks the fit, covariance matrices and data identity, then prints its log-likelihood and maximum target difference from the archived figure fit. These differences matter: a pilot does not reproduce the published campaign. Use a new, empty output directory; keep its private reference fit and receipts separate from the archived files. Replace the example output path below with your own new directory, consistently in all three commands. To smoke-test first, run the second command with `1 1` in place of `1 10`; the full command resumes and skips the completed replicate. Run from the repository root, first with one replicate as a smoke check, then with ten:
 
 ```sh
-Rscript --vanilla tutorial/downloads/extensions/bootstrap-red-knots-intercept.R init analysis/cache/red-knot-pilot
-Rscript --vanilla tutorial/downloads/extensions/bootstrap-red-knots-intercept.R run analysis/cache/red-knot-pilot 1 10
-Rscript --vanilla tutorial/downloads/extensions/bootstrap-red-knots-intercept.R summarise analysis/cache/red-knot-pilot 1 10
+Rscript --vanilla tutorial/downloads/extensions/bootstrap-red-knots-pilot.R init analysis/cache/red-knot-pilot
+Rscript --vanilla tutorial/downloads/extensions/bootstrap-red-knots-pilot.R run analysis/cache/red-knot-pilot 1 10
+Rscript --vanilla tutorial/downloads/extensions/bootstrap-red-knots-pilot.R summarise analysis/cache/red-knot-pilot 1 10
 ```
+
+The summary counts attempted and usable replicates and gives reasons for exclusions. Ten replicates are a procedure check, not enough for an interval; the pilot intentionally writes no interval table. Keep the same R installation, package builds and input files between commands. This example was checked using R 4.6.0 and `gllvmTMB` 0.9.1; other versions need their own checks.
+
+### Recover the historical campaign recipe
+
+The archived [bootstrap runner](downloads/extensions/bootstrap-red-knots-intercept.R) remains unchanged. The [historical point-fit recipe](downloads/extensions/fit_red_knots_intercept_only-historical.R) matches the hash recorded in the [reference receipt](downloads/extensions/red-knots-intercept-bootstrap-reference.csv). The receipt records R 4.6.1 and `gllvmTMB` 0.7.1; that environment has not been verified here. To attempt a historical rerun, first recover the recorded source and preparation files and verify every SHA-256 in the receipt, including the runner and point-fit recipe, in an isolated copy. The historical runner expects the point recipe under its original filename. Install the recorded versions, then run the [archive provenance check](downloads/extensions/check-red-knots-historical.R) in that isolated copy. It checks the four recorded file hashes and both version numbers and stops on a mismatch. Run the historical `init` in a new directory and require its strict displayed-fit checks to pass before running any replicates. In that isolated copy, after placing the recorded historical recipe at its original path, the checks and initialization are:
+
+```sh
+Rscript --vanilla tutorial/downloads/extensions/check-red-knots-historical.R
+Rscript --vanilla tutorial/downloads/extensions/bootstrap-red-knots-intercept.R init analysis/cache/red-knot-historical
+```
+
+These instructions do not establish that the historical environment can currently be recreated. The saved intervals above remain the source for the published figure.
 
 The 2/2 fits have nearly identical likelihoods and covariance estimates across packages. That agreement checks this matched implementation; it is not independent biological replication. The model remains a simplified Gaussian illustration. The response transformations, intercept-only mean structure, rank and design-linked missingness all matter to its interpretation.
 

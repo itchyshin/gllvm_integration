@@ -103,7 +103,7 @@ Rscript --vanilla tutorial/downloads/charr/fit-charr.R gllvmTMB
 Rscript --vanilla tutorial/downloads/dogs-main-ten/fit-dogs-main-ten.R
 ```
 
-Check the fit diagnostics before interpreting the fresh estimates. Compare the fresh `glmmTMB` point estimates with the saved figure tables using the command below. The archived intervals stay with their archived estimates.
+Check the fit diagnostics before interpreting the fresh estimates. The [Charr](charr.html#fresh-charr-interval) and [Dogs](dogs-main-ten.html#fresh-dogs-interval) lessons show how to reopen a checked fit in a new R session and identify the source of its estimates and intervals. Compare the fresh `glmmTMB` point estimates with the saved figure tables using the command below. The archived intervals stay with their archived estimates.
 
 ```sh
 Rscript --vanilla tutorial/downloads/compare-fresh-points.R
@@ -125,7 +125,7 @@ On Windows, if PowerShell cannot find `Rscript`, use the full path to `Rscript.e
 
 ### Run the extensions
 
-Use the [six-trait red-knot instructions](red-knots.html#recalculate-the-intervals-or-refit-the-model) for that study's fits and uncertainty. The temperature simulation and optional group comparison run together.
+Use the [six-trait Red knots instructions](red-knots.html#recalculate-the-intervals-or-refit-the-model) to recalculate the saved intervals or run the small feasibility pilot. The temperature simulation and optional group comparison run together.
 
 ```sh
 Rscript --vanilla analysis/extensions/random-slopes.R

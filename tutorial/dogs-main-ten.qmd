@@ -120,10 +120,9 @@ Print the fear–touch sensitivity correlations from this fit.
 
 ```{r}
 #| eval: false
-dog_points <- read.csv("analysis/cache/tutorial-data/dogs-main-ten-point-results.csv")
-fresh_dog <- subset(dog_points, engine == "glmmTMB")
-stopifnot(nrow(fresh_dog) == 2L, all(fresh_dog$fit_passes_teaching_screen))
-fresh_dog[, c("level", "fear_touch_correlation")]
+source("tutorial/downloads/charr/read-fresh-fit.R")
+fresh_dog <- read_teaching_fit("dogs", engine = "glmmTMB")
+fresh_dog$point_results[, c("level", "fear_touch_correlation")]
 ```
 
 ### Look up another pair in your fresh fit
@@ -136,7 +135,7 @@ source("tutorial/downloads/dogs-main-ten/fit-helpers.R")
 read_dog_fresh_pair(c("Stranger-directed aggression", "Touch sensitivity"))
 ```
 
-These are point estimates from your checked fresh fit. For the paper's interval for this pair, follow the saved-draw exercise below. For an interval based on a new fitted model, see [Use your data](use-your-data.html#obtain-an-interval-for-your-declared-target). It uses a single-engine `gllvmTMB` bootstrap rather than the paper's paired-engine procedure.
+These are point estimates from your checked fresh fit. For the paper’s interval for this pair, follow the saved-draw exercise below. To take a fresh fit into the single-engine bootstrap, [reopen the checked `gllvmTMB` fit](#fresh-dogs-interval).
 
 ## What are the two correlations asking?
 
@@ -302,7 +301,49 @@ Consider stranger-directed aggression and touch sensitivity. The between-dog int
 
 Change `trait_pair` above to `c("Stranger-directed aggression", "Touch sensitivity")` and repeat both blocks. The direct between-minus-within interval is **0.017 to 0.389**. Comparing overlap alone would miss this estimated difference. This pair was chosen after inspecting the results, so treat it as an exploratory illustration. Each interval is pointwise for its stated pair.
 
-The signed contrast $r_B-r_W$ asks which correlation is more positive. If the biological question concerns association *magnitude*, use $|r_B|-|r_W|$ instead and calculate that quantity in each paired refit. For dog-directed aggression and trainability, the signed contrast is **0.337 (0.094 to 0.573)**, while the magnitude contrast is **0.100 (−0.104 to 0.332)**. These post hoc intervals answer different questions.
+The signed contrast $r_B-r_W$ asks which correlation is more positive. The magnitude contrast $|r_B|-|r_W|$ asks which association is stronger in either direction. Use dog-directed aggression and trainability to calculate both. Join the two levels by draw so each subtraction compares estimates from the same refit.
+
+```{r}
+aggression_pair <- c("Dog-directed aggression", "Trainability")
+aggression_draws <- subset(
+  dog_target_draws,
+  quantity == "correlation" & trait_1 %in% aggression_pair &
+    trait_2 %in% aggression_pair
+)
+paired <- reshape(
+  aggression_draws[, c("draw", "level", "value")],
+  idvar = "draw", timevar = "level", direction = "wide"
+)
+stopifnot(nrow(paired) == 1095L, all(is.finite(paired$value.between)),
+          all(is.finite(paired$value.within)))
+nrow(paired)
+```
+
+Now calculate both contrasts from the paper’s fitted correlations. Repeat the calculations within each draw to get the endpoints.
+
+```{r}
+dog_archive_dir <- if (dir.exists("tutorial/downloads")) "tutorial/downloads" else "downloads"
+fitted_correlations <- read.csv(file.path(
+  dog_archive_dir, "figure-gallery", "data", "dogs-correlations.csv"
+))
+fitted_pair <- subset(fitted_correlations,
+  trait1 %in% aggression_pair & trait2 %in% aggression_pair)
+fitted_between <- fitted_pair$estimate[fitted_pair$level == "Between dogs"]
+fitted_within <- fitted_pair$estimate[fitted_pair$level == "Within dogs"]
+signed <- paired$value.between - paired$value.within
+magnitude <- abs(paired$value.between) - abs(paired$value.within)
+limits <- rbind(
+  signed = quantile(signed, c(0.025, 0.975)),
+  magnitude = quantile(magnitude, c(0.025, 0.975))
+)
+round(cbind(
+  estimate = c(fitted_between - fitted_within,
+               abs(fitted_between) - abs(fitted_within)),
+  limits
+), 3)
+```
+
+The paper’s fitted correlations were 0.219 between dogs and −0.118 within dogs. The signed difference was **0.337 (0.094 to 0.573)** and the magnitude difference was **0.100 (−0.104 to 0.332)**. The signed interval lies above zero. The magnitude interval spans zero, so these draws leave the difference in strength uncertain. Both comparisons are exploratory.
 
 The [bootstrap draw guide](downloads/bootstrap/main-examples/README.md) describes these files and their limits. The included [base-R script](downloads/bootstrap/main-examples/summarise-draws.R) calculates intervals for every listed target.
 
@@ -326,6 +367,30 @@ You’ve finished the main lesson when you can explain what was compared across 
 ## Go further
 
 [Read Figure 4](#ordination-how-do-all-ten-behaviours-vary-together) for shared axes, communality and repeatability. See [study-year estimates](#what-changed-over-study-years), the [rank comparison](#how-many-shared-axes), or the [figure redraw scripts](downloads.html#figure-gallery). The [fit-check guide](diagnostics.html#checks-for-the-current-examples) and [bootstrap records](uncertainty.html#compare-the-bootstrap-records) explain the checks in more detail.
+
+### Take a checked Dogs fit into a new bootstrap {#fresh-dogs-interval}
+
+<details>
+<summary>Open the fit in a new R session and choose the pair</summary>
+
+Complete the [Dogs fitting command](#fit-the-same-model-in-both-packages), then start a clean R session in the same extracted folder. This optional route uses the [checked `gllvmTMB` 0.9.1 build](use-your-data.html#install-the-checked-gllvmtmb-build). The reader checks the prepared data, model and package builds against the completed run before opening its saved fit.
+
+```{r}
+#| eval: false
+source("tutorial/downloads/charr/read-fresh-fit.R")
+saved_dog <- read_teaching_fit("dogs", engine = "gllvmTMB")
+fit_gllvm <- saved_dog$fit
+own_fit_version <- packageVersion("gllvmTMB")
+trait_1 <- "score_dog_directed_fear"
+trait_2 <- "score_touch_sensitivity"
+saved_dog$diagnostics
+```
+
+Go to [Obtain an interval for your declared target](use-your-data.html#obtain-an-interval-for-your-declared-target) with this `fit_gllvm`. Use the two Dogs trait codes above in its point-estimate block. In the checked fit, the between-dog unique variance for dog-directed fear was about 0.000000101, compared with 0.547 total between-dog variance. Check how the contrast changes across [plausible ranks](#how-many-shared-axes), or report the near-zero component and explain why you are retaining the three-axis model before resampling.
+
+Start with the feasibility check. One refit took about a minute on the check machine, so allow longer for multiple refits. The single-engine calculation there uses the within-dog covariance without the separate Gaussian observation residual. The paper includes that variance and uses a paired-engine screen. Use the new point estimates with their own refits and keep them labelled separately from the paper’s saved results.
+
+</details>
 
 ## Ordination: how do all ten behaviours vary together?
 

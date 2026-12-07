@@ -113,45 +113,11 @@ cor_wald[, c("tier", "trait_i", "trait_j", "correlation",
              "lower", "upper", "method", "interval_status")]
 ```
 
-For a named occasion column, see the [tested package build and paired-draw check](use-your-data.html#obtain-an-interval-for-your-declared-target).
+For a Gaussian two-level fit with a named occasion column, follow the [point estimates and paired bootstrap in Use your data](use-your-data.html#obtain-an-interval-for-your-declared-target). It gives the tested package build, the numerical and boundary checks, and the same covariance convention for the point estimates and refits. Check both fitted correlations and their signed difference first. Then count the refits that supply **both** correlations for the focal pair. The numerical screen applies to the generating fit. The package drops failed refits and nonzero optimizer codes before the lesson checks paired correlations.
 
-For a supported model, ask for package-native bootstrap correlations. The returned `interval_status` belongs in the report: it states that the interval is target-specific and does not certify general frequentist coverage.
+A ten-refit feasibility run checks whether the model can be refitted and yields usable pairs. Report counts and warnings from that run. For an interval, use an adequately sized run, check both the usable count and the retained proportion for that pair, and assess whether the endpoints are stable as more refits are added. Keep the seed, fitted model, package version, and attempted and usable counts with the result.
 
-```{r, eval=FALSE}
-cor_boot <- gllvmTMB::extract_correlations(
-  fit_gllvm,
-  tier = c("unit", "unit_obs"),
-  method = "bootstrap",
-  nsim = 999,
-  seed = 20260908
-)
-cor_boot[, c("tier", "trait_i", "trait_j", "correlation",
-             "lower", "upper", "method", "interval_status")]
-```
-
-For covariance matrices, repeatability, and communality, `bootstrap_Sigma()` is more direct. Its argument names repeatability `ICC`; its `R` entry denotes a correlation matrix. It redraws random effects by default for documented tiers and refits the model. Record the seed, `n_failed`, model version, and input version beside any interval.
-
-```{r, eval=FALSE}
-sigma_boot <- gllvmTMB::bootstrap_Sigma(
-  fit_gllvm,
-  n_boot = 999,
-  level = c("unit", "unit_obs"),
-  what = c("Sigma", "ICC", "communality"),
-  conf = 0.95,
-  seed = 20260908,
-  n_cores = 1,
-  keep_draws = TRUE
-)
-
-print(c(attempted = sigma_boot$n_boot, failed_refits = sigma_boot$n_failed))
-if (sigma_boot$n_failed == sigma_boot$n_boot) {
-  stop("Every refit failed. Inspect the warnings before interpreting intervals.")
-}
-sigma_boot$ci_lower
-sigma_boot$ci_upper
-```
-
-If simulation warns that a random-effect tier was not redrawn, its interval can be too narrow. The Julia engine currently returns point-only correlation rows. Inspect `gllvmTMB::check_gllvmTMB(fit_gllvm)` before interval work, and never turn a clean point estimate into an interval claim when refits or the simulator fail.
+`bootstrap_Sigma()` also accepts `ICC` for repeatability and `communality` for the shared fraction. Screen the usable draws for the particular quantity you report. If simulation warns that a random-effect tier was skipped, investigate before interpreting its interval. The Julia engine currently returns point-only correlation rows.
 
 ## Compare implementations as three separate questions
 

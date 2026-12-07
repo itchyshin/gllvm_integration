@@ -3,23 +3,30 @@
 # Run from the repository root after tutorial/data/prepare-charr.R.
 # Usage: Rscript --vanilla tutorial/downloads/charr/fit-charr.R glmmTMB
 #        Rscript --vanilla tutorial/downloads/charr/fit-charr.R gllvmTMB
+#        Rscript --vanilla tutorial/downloads/charr/fit-charr.R gllvmTMB --retry
 
 args <- commandArgs(trailingOnly = TRUE)
-if (length(args) != 1L || !args[[1L]] %in% c("glmmTMB", "gllvmTMB")) {
-  stop("Choose one engine: glmmTMB or gllvmTMB.", call. = FALSE)
+retry <- identical(args, c("gllvmTMB", "--retry"))
+if (!retry && (length(args) != 1L || !args[[1L]] %in% c("glmmTMB", "gllvmTMB"))) {
+  stop("Choose glmmTMB, gllvmTMB, or gllvmTMB --retry.", call. = FALSE)
 }
 engine <- args[[1L]]
-prepared_path <- file.path("analysis", "cache", "tutorial-data", "charr-nine-intercept.rds")
+source("tutorial/downloads/charr/read-fresh-fit.R")
+spec <- teaching_fit_spec("charr", engine)
+run_id <- begin_teaching_fit(spec)
+prepared_path <- spec$prepared_path
 if (!file.exists(prepared_path)) {
   stop("Run tutorial/data/prepare-charr.R from the repository root first.", call. = FALSE)
 }
 
-prepared <- readRDS(prepared_path)
+fit_inputs <- teaching_fit_inputs(spec)
+prepared <- read_teaching_preparation(spec, fit_inputs)
 d <- prepared$long
 traits <- prepared$traits
 stopifnot(nrow(d) == 21278L, length(traits) == 9L,
           nlevels(d$individual) == 1185L, nlevels(d$occasion) == 2370L)
 set.seed(20261109L)
+attempts <- NULL
 
 if (engine == "glmmTMB") {
   suppressPackageStartupMessages(library(glmmTMB))
@@ -45,14 +52,41 @@ if (engine == "glmmTMB") {
   form <- value ~ 0 + trait +
     latent(0 + trait | individual, d = 2, unique = TRUE) +
     latent(0 + trait | occasion, d = 2, unique = TRUE)
-  initial <- gllvmTMB(form, data = d, trait = "trait", unit = "individual",
-    unit_obs = "occasion", family = gaussian(), REML = FALSE)
-  fit <- gllvmTMB(form, data = d, trait = "trait", unit = "individual",
-    unit_obs = "occasion", family = gaussian(), REML = FALSE,
-    control = gllvmTMBcontrol(optimizer = "optim", n_init = 1L,
-      init_jitter = 0, start_from = initial,
-      optArgs = list(method = "BFGS",
-        control = list(maxit = 3000L, reltol = 1e-11))))
+  fit_gllvm <- function(control = gllvmTMBcontrol()) {
+    gllvmTMB(form, data = d, trait = "trait", unit = "individual",
+      unit_obs = "occasion", family = gaussian(), REML = FALSE, control = control)
+  }
+  continue_gllvm <- function(start, optimizer_control) {
+    set.seed(20261109L)
+    fit_gllvm(gllvmTMBcontrol(optimizer = "optim", n_init = 1L,
+      init_jitter = 0, start_from = start,
+      optArgs = list(method = "BFGS", control = optimizer_control)))
+  }
+  if (retry) {
+    if (packageVersion("gllvmTMB") != "0.9.1") {
+      stop("Install the checked gllvmTMB 0.9.1 build for this retry.", call. = FALSE)
+    }
+    # Only the starting estimates and optimizer controls change.
+    initial <- fit_gllvm(gllvmTMBcontrol(optimizer = "nlminb", n_init = 1L,
+      init_jitter = 0, start_method = list(method = "indep"),
+      optArgs = list(control = list(iter.max = 1500L, eval.max = 2000L,
+                                    rel.tol = 1e-12))))
+    refined <- continue_gllvm(initial, list(maxit = 1000L, reltol = 1e-14))
+    fit <- continue_gllvm(refined, list(maxit = 500L, reltol = 1e-15,
+      parscale = rep(0.025, length(refined$opt$par))))
+    fits <- list("Independent-variance start" = initial, BFGS = refined,
+                 "BFGS with parameter scaling" = fit)
+    attempts <- do.call(rbind, lapply(names(fits), function(label) {
+      candidate <- fits[[label]]
+      data.frame(attempt = label, convergence = candidate$fit_health$convergence,
+        positive_hessian = isTRUE(candidate$fit_health$pd_hessian),
+        maximum_absolute_gradient = max(abs(candidate$tmb_obj$gr(candidate$opt$par))),
+        log_likelihood = -candidate$opt$objective)
+    }))
+  } else {
+    initial <- fit_gllvm()
+    fit <- continue_gllvm(initial, list(maxit = 3000L, reltol = 1e-11))
+  }
   convergence <- fit$fit_health$convergence
   positive_hessian <- isTRUE(fit$fit_health$pd_hessian)
   max_gradient <- max(abs(fit$tmb_obj$gr(fit$opt$par)))
@@ -76,7 +110,6 @@ diagnostics <- data.frame(
     is.finite(logLik_value) && is.finite(parameter_count) &&
     all(is.finite(parameter_values))
 )
-print(diagnostics, row.names = FALSE)
 
 normal_matrix <- function(x, traits) {
   x <- as.matrix(x)
@@ -158,11 +191,15 @@ for (tier in c("B", "W")) {
   shared <- matrices[[paste0(tier, "_shared")]]
   unique <- matrices[[paste0(tier, "_unique")]]
   total <- matrices[[paste0(tier, "_total")]]
-  stopifnot(max(abs(total - shared - unique)) < 1e-8,
+  stopifnot(all(is.finite(c(shared, unique, total))),
+            all(diag(total) > 0),
+            max(abs(total - shared - unique)) < 1e-8,
             max(abs(unique - diag(diag(unique)))) < 1e-8,
             min(eigen((total + t(total))/2, symmetric = TRUE,
                       only.values = TRUE)$values) >= -1e-8)
 }
+print(diagnostics, row.names = FALSE)
+if (!is.null(attempts)) print(attempts, row.names = FALSE)
 distance <- match("Dtot", traits)
 exit_time <- match("Exit.time", traits)
 point_results <- do.call(rbind, lapply(c("B", "W"), function(tier) {
@@ -198,6 +235,10 @@ utils::write.csv(diagnostics, file.path(out_dir, paste0("charr-", engine, "-diag
 utils::write.csv(point_results,
                  file.path(out_dir, paste0("charr-", engine, "-point-results.csv")),
                  row.names = FALSE)
-saveRDS(list(initial = initial, fit = fit, diagnostics = diagnostics,
-             matrices = matrices, point_results = point_results),
-        file.path(out_dir, paste0("charr-", engine, "-fit.rds")))
+if (!is.null(attempts)) {
+  utils::write.csv(attempts, file.path(out_dir, "charr-gllvmTMB-retry-attempts.csv"),
+                   row.names = FALSE)
+}
+payload <- list(fit = fit, traits = traits, diagnostics = diagnostics,
+                matrices = matrices, point_results = point_results, attempts = attempts)
+finish_teaching_fit(spec, run_id, fit_inputs, payload, diagnostics$numerical_checks_pass)

@@ -13,7 +13,7 @@ Convergence is an optimizer message. It does not certify that the chosen rows, d
 Work through these questions in order. A pass at one step does not grant a pass at the next.
 
 1. **Pre-fit data audit.** Count retained rows, individuals, and repeated occasions; then classify every absent or bounded response as missing, a structural value, or censoring. Decide the likelihood from that audit, before inspecting a covariance estimate.
-2. **Numerical fit health.** Check optimizer status, a positive-definite Hessian or analogous curvature diagnostic, a finite objective, the raw gradient, and explicit boundary warnings.
+2. **Numerical fit health.** Check optimizer status, a positive-definite Hessian or analogous curvature diagnostic, a finite objective and the raw gradient. Then read any boundary warnings separately.
 3. **Model adequacy.** Inspect residual shape and dependence by fitted value, trait, treatment, morph, time, and censoring boundary. A residual plot is conditional on the assumed response model.
 4. **Covariance plausibility.** Reconstruct each covariance matrix, check that it is positive semidefinite, and inspect repeatability and boundary components before interpreting correlations.
 5. **Sensitivity and uncertainty.** Ask whether an alternative, pre-specified response model or covariance design changes the target. Use an interval method justified for that target and model; say when such evidence is absent.
@@ -34,11 +34,17 @@ The point-fit screen asks for convergence code zero, a positive-definite Hessian
 
 | Current example | Fit attempt | Maximum absolute gradient | What to do |
 |---|---|---:|---|
-| Arctic charr | Fresh `gllvmTMB` continuation | 0.0568 | Keep the comparison in the record. Use the checked `glmmTMB` continuation for fresh point estimates. |
+| Arctic charr | Recorded `gllvmTMB` continuation | 0.0568 | This attempt missed the screen. For a new fit, use the [fresh Charr checks](charr.html#fresh-charr-interval). |
 | Ten-score dogs | Independent `glmmTMB` start | 0.0373 | Compare with the `gllvmTMB` start and the mapped-start continuation. |
 | Ten-score dogs | `glmmTMB` mapped start with BFGS continuation | 0.00317 | This fit passed the point-fit screen. Check the reconstructed matrices before drawing an interpretation. |
 
-These receipts describe particular fits. The archived figure intervals remain with the fits and bootstrap campaigns that generated them.
+These receipts describe particular fits. A fresh run can give different diagnostics. The archived figure intervals remain with the fits and bootstrap campaigns that generated them.
+
+### Decide what a boundary warning means
+
+First check whether the optimiser met the numerical screen. A large gradient or failed Hessian stops this route before the bootstrap. If the numerical screen passes, check which variance component is near zero and at which level. When a unique variance is near zero relative to the total at that level, the fitted shared axes account for almost all that trait's fitted variance. If the **total** variance of either trait is tiny, the correlation itself can be unstable.
+
+Inspect the two total variances and the focal contrast. Compare the contrast under another plausible rank if the warning concerns those traits. If its sign or size changes enough to alter the conclusion, report that sensitivity. If the result is stable, report it with the boundary warning and the named model. [Use your data](use-your-data.html#check-your-gllvmtmb-fit) walks through the decision before resampling.
 
 ## Reconstruct and check the covariance target
 

@@ -1,5 +1,5 @@
 # Run after the charr and ten-score dog point-fit scripts, from the bundle root.
-cache <- "analysis/cache/tutorial-data"
+source("tutorial/downloads/charr/read-fresh-fit.R")
 gallery <- "tutorial/downloads/figure-gallery/data"
 
 read_table <- function(directory, file) {
@@ -8,8 +8,8 @@ read_table <- function(directory, file) {
   read.csv(path)
 }
 
-charr <- read_table(cache, "charr-glmmTMB-point-results.csv")
-dogs <- read_table(cache, "dogs-main-ten-point-results.csv")
+charr <- read_teaching_fit("charr", engine = "glmmTMB")$point_results
+dogs <- read_teaching_fit("dogs", engine = "glmmTMB")$point_results
 charr_saved <- read_table(gallery, "charr-correlations.csv")
 dog_comm <- read_table(gallery, "dogs-figure4-communalities.csv")
 dog_rep <- read_table(gallery, "dogs-figure4-repeatability.csv")

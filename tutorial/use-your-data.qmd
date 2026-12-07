@@ -73,6 +73,42 @@ one value for every predictor used in the model, consistent across trait rows.
 The starter flags duplicate trait measurements within a visit so you can make an
 explicit decision about technical repeats.
 
+### Convert one row per visit to long format
+
+If your file has one row per individual and visit, retain the recorded ID and design columns while stacking the response columns. This example uses the [Red knots CSV](data/red-knots-original.csv); download it into your analysis folder first. Missing measurements remain `NA` for the audit to count. Replace the names with your own recorded columns; do not make a visit identifier from a row number.
+
+```r
+wide <- read.csv("red-knots-original.csv", fileEncoding = "UTF-8-BOM",
+                 colClasses = c(RNR = "character"))
+visit_fields <- c("RNR", "year", "replicate")
+stopifnot("Every visit needs an ID, year and replicate" =
+            all(visit_fields %in% names(wide)) && !anyNA(wide[visit_fields]) &&
+            all(nzchar(trimws(wide$RNR))),
+          "One row per bird, year and replicate" = !anyDuplicated(wide[visit_fields]))
+traits <- c("mass", "gizzard", "BMR_W", "exploration", "activity", "feeding")
+long <- do.call(rbind, lapply(traits, function(trait_name) {
+  data.frame(animal_id = wide$RNR, visit = paste(wide$year, wide$replicate, sep = "/"),
+             year = wide$year, trait = trait_name, value = wide[[trait_name]])
+}))
+stopifnot(nrow(long) == nrow(wide) * length(traits),
+          sum(is.na(long$value)) == sum(is.na(wide[traits])))
+write.csv(long, "red-knots-long.csv", row.names = FALSE, na = "")
+```
+
+For this example, use the converted filename and check gizzard mass and feeding in the next block. The observed-response rule keeps partially measured visits, which we need to see the coverage in both years.
+
+```r
+source("own_data_starter.R")
+prepared <- prepare_own_data(
+  csv_path = "red-knots-long.csv",
+  individual_col = "animal_id", occasion_col = "visit",
+  trait_col = "trait", value_col = "value", traits = traits,
+  predictor_cols = character(), missing = "observed_responses", design_col = "year"
+)
+my_long <- prepared$data
+prepared$audit
+```
+
 ### Check where both traits were measured
 
 Pick a pair you want to interpret. In the example below, `animals_with_both`
@@ -83,12 +119,15 @@ for both traits can coexist with very few repeat visits where both were measured
 together.
 
 ```r
-subset(prepared$pair_audit, trait_1 == "boldness" & trait_2 == "activity")
+pair_to_check <- c("boldness", "activity")
+# For the converted Red knots data, use c("gizzard", "feeding").
+subset(prepared$pair_audit,
+       trait_1 == pair_to_check[1] & trait_2 == pair_to_check[2])
 
 # If you set design_col above, see those counts within each year or treatment.
 if (nrow(prepared$design_pair_audit) > 0L) {
   print(subset(prepared$design_pair_audit,
-               trait_1 == "boldness" & trait_2 == "activity"))
+               trait_1 == pair_to_check[1] & trait_2 == pair_to_check[2]))
 }
 ```
 
@@ -171,13 +210,18 @@ The next code blocks are for you to copy and run in your own R session. The tuto
 ### Install the checked gllvmTMB build {#install-the-checked-gllvmtmb-build}
 
 Follow [Install the software](index.html#install-the-software) for the pinned
-0.9.1 build. If you reinstalled or restarted after preparing your data, run the preparation and predictor steps again in that fresh session. If you installed into a separate library, place it first in `.libPaths()` before you load the package.
+0.9.1 build. The code checks the source revision when the installation records it. If you reinstalled or restarted after preparing your data, run the preparation and predictor steps again in that fresh session. If you installed into a separate library, place it first in `.libPaths()` before you load the package.
 
 ```r
 library(gllvmTMB)
 own_fit_version <- packageVersion("gllvmTMB")
 print(own_fit_version)
-stopifnot("Use the checked own-data build" = own_fit_version == "0.9.1")
+stopifnot("Use gllvmTMB 0.9.1" = own_fit_version == "0.9.1")
+installed_commit <- utils::packageDescription("gllvmTMB", fields = "RemoteSha")
+if (!is.na(installed_commit) &&
+    installed_commit != "79f276a56ed3c2c48fadc38c96e6e0feb514a668") {
+  stop("Use the source revision pinned under Install the software.")
+}
 ```
 
 ### Fit the Gaussian model
@@ -234,7 +278,8 @@ glmmTMB::diagnose(fit_glmm)
 
 glmm_gradient <- max(abs(fit_glmm$sdr$gradient.fixed))
 stopifnot(isTRUE(fit_glmm$fit$convergence == 0L), isTRUE(fit_glmm$sdr$pdHess),
-          is.finite(glmm_gradient), glmm_gradient <= 0.01)
+          is.finite(fit_glmm$fit$objective), is.finite(glmm_gradient),
+          glmm_gradient <= 0.01)
 ```
 
 Use the [interval guide](uncertainty.html#start-with-the-quantity-you-want-to-estimate) to plan uncertainty for your `glmmTMB` fit.
@@ -249,89 +294,96 @@ Use the [interval guide](uncertainty.html#start-with-the-quantity-you-want-to-es
 gllvmTMB::check_gllvmTMB(fit_gllvm)
 health <- fit_gllvm$fit_health
 if (!isTRUE(health$convergence == 0L) || !isTRUE(health$pd_hessian) ||
+    !isTRUE(is.finite(fit_gllvm$opt$objective)) ||
     !isTRUE(health$max_gradient >= 0 && health$max_gradient <= 0.01)) {
   stop("The fit did not pass. Resolve the diagnostics before interpreting or bootstrapping.")
 }
 ```
 
-If your fit reports a boundary estimate, failed Hessian, large gradient, suspicious residual shape, or a response-scale problem, stop and diagnose it. Do not move straight to an interval. [Diagnostics](diagnostics.html) explains what each warning means and the next decision it should trigger.
+A passed numerical screen checks convergence, curvature and gradient; it does not establish that every variance component is well separated from zero. Inspect the model's unique and total within-individual variances for the traits you intend to compare. A near-zero unique component can be a boundary estimate even when total variance is positive. A correlation needs positive **total** variance for each trait. Diagnose a boundary in [Diagnostics](diagnostics.html); decide whether the chosen correlation is interpretable in light of its total variance, uncertainty and biological question. A failed Hessian, large gradient, suspicious residual shape or response-scale problem also needs investigation before interpretation.
 
 ## Obtain an interval for your declared target
 
-Use `fit_gllvm` from the [checked 0.9.1 build](#install-the-checked-gllvmtmb-build).
-If you fitted with an older version, restart R with the checked build and
-recreate the point fit before bootstrapping. In a ten-refit Gaussian test with
-a named occasion, the checked build supplied all ten paired contrasts. Version
-0.7.1 failed all ten refits even though its original fit passed the checks.
-This small run checks whether refits can supply the two covariance matrices.
+First run the [fit checks](#check-your-gllvmtmb-fit), then run the point-estimate block immediately below before any refits. Use the named `fit_gllvm` from the [checked 0.9.1 build](#install-the-checked-gllvmtmb-build). The covariance extraction below uses `link_residual = "none"`, the same explicit scale used for the bootstrap. This excludes a separate link-scale residual; it need not equal a within-individual matrix that includes residual variance. First choose a pair, inspect the fitted variance components, and print its point estimates. Consider the [rank choice](complexity.html#a-practical-selection-rule) before committing to this model; rank describes the shared covariance structure and can affect the estimates.
 
-The example requests covariance matrices, adjusted repeatability (`ICC`) and
-communality. For the correlation contrast, calculate the between-minus-within
-difference inside each draw so its interval uses paired differences.
+```{r, eval=FALSE}
+trait_1 <- "boldness" # practice name: replace with a trait in your fitted model
+trait_2 <- "activity" # replace with your second fitted trait
+pair <- c(trait_1, trait_2)
+stopifnot(trait_1 != trait_2, all(pair %in% levels(fit_gllvm$data[[fit_gllvm$trait_col]])))
+Sigma_B <- gllvmTMB::extract_Sigma(fit_gllvm, level = "unit", part = "total", link_residual = "none")$Sigma
+Sigma_W <- gllvmTMB::extract_Sigma(fit_gllvm, level = "unit_obs", part = "total", link_residual = "none")$Sigma
+unique_B <- gllvmTMB::extract_Sigma(fit_gllvm, level = "unit", part = "unique", link_residual = "none")$s
+unique_W <- gllvmTMB::extract_Sigma(fit_gllvm, level = "unit_obs", part = "unique", link_residual = "none")$s
+print(data.frame(trait = pair, total_between = diag(Sigma_B)[pair],
+                 unique_between = unique_B[pair], total_within = diag(Sigma_W)[pair],
+                 unique_within = unique_W[pair]))
+stopifnot(all(is.finite(diag(Sigma_B)[pair])), all(diag(Sigma_B)[pair] > 0),
+          all(is.finite(diag(Sigma_W)[pair])), all(diag(Sigma_W)[pair] > 0))
+point_B <- unname(stats::cov2cor(Sigma_B[pair, pair])[1, 2])
+point_W <- unname(stats::cov2cor(Sigma_W[pair, pair])[1, 2])
+print(c(between = point_B, within = point_W, between_minus_within = point_B - point_W))
+```
+
+If a between- or within-individual unique variance is close to zero relative to total variance, investigate the boundary and its implications before proceeding; no universal cutoff establishes adequacy. Positive total variance is necessary for the selected correlation, not proof that the model is adequate.
+
+The following refits the model and calculates the between-minus-within difference **within each draw**. Start with `mode <- "smoke"`: ten refits check the pipeline and print counts; do not use the package-generated endpoints from this run. Once the fit and smoke run are satisfactory, choose `mode <- "interval"` for 999 attempts; runtime depends on the data and model. Version 0.7.1 failed all ten refits in a named-occasion test where the checked 0.9.1 build supplied ten contrasts; that small test does not establish coverage.
 
 ```{r, eval=FALSE}
 stopifnot("Refit in the checked own-data build" =
             own_fit_version == "0.9.1" && packageVersion("gllvmTMB") == own_fit_version)
-n_attempted <- 999L
+health <- fit_gllvm$fit_health
+stopifnot(isTRUE(health$convergence == 0L), isTRUE(health$pd_hessian),
+          isTRUE(is.finite(fit_gllvm$opt$objective)),
+          isTRUE(health$max_gradient >= 0 && health$max_gradient <= 0.01),
+          all(is.finite(c(point_B, point_W))))
+mode <- "smoke" # change to "interval" only after the smoke check
+stopifnot(mode %in% c("smoke", "interval"))
+n_attempted <- if (mode == "smoke") 10L else 999L
 own_boot <- gllvmTMB::bootstrap_Sigma(
-  fit_gllvm,
-  n_boot = n_attempted,
-  level = c("unit", "unit_obs"),
-  what = c("Sigma", "ICC", "communality"),
-  conf = 0.95,
-  seed = 20260908,
-  n_cores = 1,
-  keep_draws = TRUE
+  fit_gllvm, n_boot = n_attempted, level = c("unit", "unit_obs"),
+  what = c("Sigma", "ICC", "communality"), conf = 0.95,
+  link_residual = "none", seed = 20260908, n_cores = 1, keep_draws = TRUE
 )
-
 print(c(attempted = own_boot$n_boot, failed_refits = own_boot$n_failed))
-attr(own_boot, "gllvmTMB_version") <- as.character(own_fit_version)
-saveRDS(own_boot, "own-data-bootstrap.rds")
 stopifnot(own_boot$n_boot == n_attempted, length(own_boot$draws) == n_attempted)
 if (own_boot$n_failed == n_attempted) {
   stop("Every refit failed. Inspect the warnings and original fit before calculating an interval.")
 }
 ```
 
-Replace the two trait names below with a pair from your declared suite. First, print the correlations and their difference from your fitted model. Then calculate the same difference in each usable bootstrap draw to obtain its interval.
-
 ```{r, eval=FALSE}
-trait_1 <- "boldness"
-trait_2 <- "activity"
-stopifnot(trait_1 != trait_2, all(c(trait_1, trait_2) %in% levels(my_long$trait)))
-
 correlation_from_draw <- function(draw, component, trait_1, trait_2) {
   covariance <- draw[[component]]
   pair <- c(trait_1, trait_2)
   if (!is.matrix(covariance) || !all(pair %in% rownames(covariance)) ||
       !all(pair %in% colnames(covariance))) return(NA_real_)
   pair_covariance <- covariance[pair, pair, drop = FALSE]
-  if (any(!is.finite(pair_covariance)) || any(diag(pair_covariance) <= 0)) {
-    return(NA_real_) # this draw cannot supply the requested correlation
-  }
+  if (any(!is.finite(pair_covariance)) || any(diag(pair_covariance) <= 0)) return(NA_real_)
   unname(stats::cov2cor(pair_covariance)[1, 2])
 }
-
-point_B <- correlation_from_draw(own_boot$point_est, "Sigma_B", trait_1, trait_2)
-point_W <- correlation_from_draw(own_boot$point_est, "Sigma_W", trait_1, trait_2)
-stopifnot("Fitted correlations must be finite" = all(is.finite(c(point_B, point_W))))
-c(between = point_B, within = point_W, between_minus_within = point_B - point_W)
-
-draws <- own_boot$draws
-r_B <- vapply(draws, correlation_from_draw, numeric(1), component = "Sigma_B",
+r_B <- vapply(own_boot$draws, correlation_from_draw, numeric(1), component = "Sigma_B",
               trait_1 = trait_1, trait_2 = trait_2)
-r_W <- vapply(draws, correlation_from_draw, numeric(1), component = "Sigma_W",
+r_W <- vapply(own_boot$draws, correlation_from_draw, numeric(1), component = "Sigma_W",
               trait_1 = trait_1, trait_2 = trait_2)
 contrast <- r_B - r_W
 usable <- is.finite(contrast)
-print(c(attempted = own_boot$n_boot, usable_contrasts = sum(usable)))
-if (sum(usable) < ceiling(0.8 * n_attempted)) {
-  stop("Too few paired contrasts. Inspect refit failures and missing covariance estimates before reporting an interval.")
+n_usable <- sum(usable)
+print(c(attempted = n_attempted, failed_refits = own_boot$n_failed,
+        usable_pairs = n_usable, unusable_pairs = n_attempted - n_usable))
+if (mode == "smoke") {
+  message("Smoke check only: do not use or report interval endpoints.")
+} else {
+  # A 95% central interval needs at least 39 draws under the
+  # (n - 1) / (n + 1) effective order-statistic ceiling.
+  if (n_usable < 39L || n_usable < ceiling(0.8 * n_attempted)) {
+    stop("Too few usable paired contrasts for the interval; inspect attrition and run more refits.")
+  }
+  print(stats::quantile(contrast[usable], c(0.025, 0.975)))
 }
-stats::quantile(contrast[usable], c(0.025, 0.975))
 ```
 
-This is a **model-conditional** interval. The package starter refits one engine and marks failed fits. The separate check above counts the draws that supply both correlations for your chosen pair. The 80% threshold is a practical reason to stop and inspect attrition. Coverage at the nominal 95% level has not been established by that check. The saved charr and dog campaigns applied their own eligibility rules to fits in both engines before retaining a draw. See the screening rules in [Uncertainty](uncertainty.html#compare-the-bootstrap-records). Before reporting your interval, check whether adding refits changes the endpoints and record how many refits were attempted, failed and supplied a usable contrast.
+The 39 usable-draw mathematical floor and 80% retention rule are minimum screens, not evidence of nominal coverage or stable endpoints. The worked interval run attempts 999 refits; investigate missing pairs and add refits if needed. Record attempted, failed, usable and unusable counts, and check whether more refits change endpoints. This is a **model-conditional** interval. The fitted model passes the numerical screen before resampling. For the refits, this package route drops failed fits and nonzero optimizer codes, then the lesson requires finite paired correlations. The saved charr and dog campaigns used additional eligibility rules for both engines; see [Uncertainty](uncertainty.html#compare-the-bootstrap-records).
 
 ::: {.callout-warning}
 ## Do not choose an effective sample size by copying an example

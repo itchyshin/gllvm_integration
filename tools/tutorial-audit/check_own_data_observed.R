@@ -79,6 +79,18 @@ check <- function() {
 
   knots <- read.csv("tutorial/data/red-knots-original.csv", fileEncoding = "UTF-8-BOM")
   traits <- c("mass", "gizzard", "BMR_W", "exploration", "activity", "feeding")
+  lesson_lines <- readLines("tutorial/use-your-data.qmd")
+  start <- which(startsWith(lesson_lines, 'wide <- read.csv("red-knots-original.csv",'))[1L]
+  end <- start + match("```", lesson_lines[(start + 1L):length(lesson_lines)]) - 1L
+  stopifnot(!is.na(start), file.copy("tutorial/data/red-knots-original.csv", temp))
+  old_dir <- setwd(temp)
+  eval(parse(text = lesson_lines[start:end]))
+  setwd(old_dir)
+  stopifnot(nrow(long) == nrow(knots) * length(traits),
+            sum(is.na(long$value)) == sum(is.na(knots[traits])),
+            identical(long$year, rep(knots$year, length(traits))),
+            identical(as.character(long$animal_id), rep(as.character(knots$RNR), length(traits))))
+  cat("PASS displayed wide-to-long block preserves all Red knots rows, missing values, IDs and years.\n")
   knot_long <- do.call(rbind, lapply(traits, function(trait_name) {
     data.frame(animal_id = knots$RNR, visit = paste(knots$year, knots$replicate, sep = "/"),
                trait = trait_name, value = knots[[trait_name]], year = knots$year)
@@ -191,30 +203,59 @@ if (any(c("--engines", "--bootstrap") %in% args)) {
 
 
   if ("--bootstrap" %in% args) {
+    point_code <- lesson_code('trait_1 <- "boldness" # practice name: replace with a trait in your fitted model')
+    eval(parse(text = point_code))
+    stopifnot(all(is.finite(unique_B[pair])), all(is.finite(unique_W[pair])))
     bootstrap_code <- lesson_code('stopifnot("Refit in the checked own-data build" =')
-    bootstrap_code[bootstrap_code == "n_attempted <- 999L"] <- "n_attempted <- 10L"
+    health_start <- match("health <- fit_gllvm$fit_health", bootstrap_code)
+    health_end <- match("mode <- \"smoke\" # change to \"interval\" only after the smoke check", bootstrap_code) - 1L
+    original_health <- fit_gllvm$fit_health
+    fit_gllvm$fit_health$convergence <- 1L
+    invalid_fit <- tryCatch(eval(parse(text = bootstrap_code[health_start:health_end])), error = conditionMessage)
+    stopifnot(is.character(invalid_fit))
+    fit_gllvm$fit_health <- original_health
+    original_objective <- fit_gllvm$opt$objective
+    fit_gllvm$opt$objective <- Inf
+    nonfinite_objective <- tryCatch(
+      eval(parse(text = bootstrap_code[health_start:health_end])), error = conditionMessage
+    )
+    stopifnot(is.character(nonfinite_objective))
+    fit_gllvm$opt$objective <- original_objective
     output_dir <- tempfile("own-data-bootstrap-")
     dir.create(output_dir)
     old <- setwd(output_dir)
     eval(parse(text = bootstrap_code))
-    stopifnot(file.exists("own-data-bootstrap.rds"))
+    stopifnot(!file.exists("own-data-bootstrap.rds"),
+              isTRUE(all.equal(Sigma_B, own_boot$point_est$Sigma_B)),
+              isTRUE(all.equal(Sigma_W, own_boot$point_est$Sigma_W)))
     setwd(old)
     unlink(output_dir, recursive = TRUE)
-
-    contrast_code <- lesson_code('trait_1 <- "boldness"')
-    endpoints <- eval(parse(text = contrast_code))
-    stopifnot(length(endpoints) == 2L, all(is.finite(endpoints)))
-    cat("PASS displayed bootstrap block with 10 draws:", sum(usable),
-        "usable paired contrasts, ", own_boot$n_failed, " failed refits. Smoke only.\n", sep = " ")
-
-    # Challenge the display when every draw omits covariance matrices.
+    contrast_code <- lesson_code('correlation_from_draw <- function(draw, component, trait_1, trait_2) {')
+    result <- eval(parse(text = contrast_code))
+    stopifnot(mode == "smoke", n_attempted == 10L, is.null(result))
+    cat("PASS displayed smoke:", sum(usable), "usable pairs; no interval endpoints.\n")
     failed_guard <- bootstrap_code[match("if (own_boot$n_failed == n_attempted) {", bootstrap_code):length(bootstrap_code)]
+    saved_boot <- own_boot
     own_boot$n_failed <- n_attempted
     all_failed <- tryCatch(eval(parse(text = failed_guard)), error = conditionMessage)
     stopifnot(grepl("Every refit failed", all_failed, fixed = TRUE))
-    own_boot$draws <- replicate(n_attempted, list(), simplify = FALSE)
-    no_pairs <- tryCatch(eval(parse(text = contrast_code)), error = conditionMessage)
-    stopifnot(grepl("Too few paired contrasts", no_pairs, fixed = TRUE))
-    cat("PASS displayed guards: all failed refits stop, and zero usable paired contrasts stop.\n")
+    own_boot <- saved_boot
+    good_draw <- own_boot$draws[[which(usable)[1L]]]
+    mode <- "interval"
+    n_attempted <- 40L
+    own_boot$draws <- replicate(40L, good_draw, simplify = FALSE)
+    own_boot$n_failed <- 0L
+    eval(parse(text = contrast_code))
+    stopifnot(sum(usable) == 40L)
+    own_boot$draws[[1L]] <- list()
+    own_boot$draws[[2L]] <- list()
+    too_few <- tryCatch(eval(parse(text = contrast_code)), error = conditionMessage)
+    stopifnot(grepl("Too few usable paired contrasts", too_few, fixed = TRUE))
+    n_attempted <- 100L
+    own_boot$draws <- c(replicate(79L, good_draw, simplify = FALSE),
+                        replicate(21L, list(), simplify = FALSE))
+    attrition <- tryCatch(eval(parse(text = contrast_code)), error = conditionMessage)
+    stopifnot(grepl("Too few usable paired contrasts", attrition, fixed = TRUE))
+    cat("PASS fixed draws: 40 usable permit endpoints; 38 and 79% retention stop; all failures stop.\n")
   }
 }

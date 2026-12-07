@@ -113,3 +113,7 @@ This writes `own-data-prepared/` in your current directory, including a
 data, row summary, trait counts, repeat counts, scaling, overall pair audit
 and design-group pair audit as CSV files. It refuses to overwrite an existing output folder. Keep these local outputs
 under your own data-sharing permissions; the script does not upload anything.
+
+If your data have one row per visit and a column per trait, the tutorial's
+[wide-to-long example](../use-your-data.html#convert-one-row-per-visit-to-long-format)
+shows how to retain IDs, year and missing values before the audit.

@@ -105,11 +105,9 @@ Now print the two distance–exit time correlations from your fit. The first row
 
 ```{r}
 #| eval: false
-fresh_charr <- read.csv(
-  "analysis/cache/tutorial-data/charr-glmmTMB-point-results.csv"
-)
-stopifnot(all(fresh_charr$fit_passes_numerical_screen))
-fresh_charr[, c("level", "distance_exit_correlation")]
+source("tutorial/downloads/charr/read-fresh-fit.R")
+fresh_charr <- read_teaching_fit("charr", engine = "glmmTMB")
+fresh_charr$point_results[, c("level", "distance_exit_correlation")]
 ```
 
 ## Compare distance and exit time at two levels
@@ -170,7 +168,7 @@ If the panels look small on a narrow screen or at 200% zoom, swipe across the fi
 
 **Trait key.** 1 Distance, 2 Exit time, 3 Border duration, 4 Centre visits, 5 Centre duration, 6 Shelter visits, 7 Entry visits, 8 Entry duration, 9 Angular velocity.
 
-## Recalculate the paper’s contrast interval
+## Recalculate the paper’s contrast interval {#recalculate-the-papers-contrast-interval}
 
 Subtract the within-fish correlation from the between-fish correlation **within each retained refit**, then take percentiles of those differences. The saved file already contains those differences. Read the draws and select the row type for this pair.
 
@@ -203,7 +201,7 @@ The interval runs from **−0.342 to −0.140**. Under the fitted model and boot
 
 Of 2,000 simulated datasets, **1,066 (53.3%)** passed the paired screening rules. The interval describes those retained refits, and its coverage after screening has not been established. If many refits fail in your own analysis, inspect their diagnostics and failed starts, then check whether interval endpoints change as more usable refits are added before reporting.
 
-**Report your fresh fit.** “My `glmmTMB` fit passed the numerical screen. The distance–exit time correlation was [your estimate] between fish and [your estimate] within fish.” The fresh fit gives your point estimates; the paper interval above comes from its archived paired-engine campaign. To calculate an interval from your own fitted model, see [Use your data](use-your-data.html#obtain-an-interval-for-your-declared-target). That route requires a corresponding checked `gllvmTMB` fit and uses the single-engine bootstrap explained there.
+**Report your fresh fit.** “My `glmmTMB` fit passed the numerical screen. The distance–exit time correlation was [your estimate] between fish and [your estimate] within fish.” The fresh fit gives your point estimates. The interval above comes from the paper’s archived paired-engine campaign.
 
 You’ve finished the main lesson when you can explain what one trial row represents, what the fit check showed, and what the contrast interval tells you. [Next: Dogs](dogs-main-ten.html)
 
@@ -213,6 +211,42 @@ To [try the same steps with your own data](use-your-data.html#make-a-checked-lon
 
 - [Diagnose a fit](diagnostics.html#checks-for-the-current-examples) and [inspect the bootstrap records](uncertainty.html#compare-the-bootstrap-records).
 - [Compare packages or redraw a figure](report-reproduce.html#run-the-main-examples-from-the-download). The [Figure 2 source](downloads.html#fig-gallery-2) uses saved estimates and ordination coordinates.
+
+### Retry the same charr model and reopen a checked fit {#fresh-charr-interval}
+
+If the usual `gllvmTMB` continuation misses the numerical screen, try a different start and optimiser settings on the same data and model. Run the [charr preparation](#prepare-the-observations), install the [checked `gllvmTMB` 0.9.1 build](use-your-data.html#install-the-checked-gllvmtmb-build), and use the [one-thread settings above](#fit-the-same-question-in-both-packages). From the same terminal and extracted folder, run the retry. Allow about five minutes on a computer similar to the check machine.
+
+```sh
+Rscript --vanilla tutorial/downloads/charr/fit-charr.R gllvmTMB --retry
+```
+
+The command checks that the installed package reports version 0.9.1. It starts with `nlminb` using independent variances to initialise the shared structure. It continues with BFGS twice, scaling the parameter steps in the last pass. The script displays the results of all three attempts. The checked final pass gave convergence code 0, a positive-definite Hessian and a maximum absolute gradient of about 0.00538. Several between-fish unique variances are near zero, so also [check the variance components](diagnostics.html#decide-what-a-boundary-warning-means) before interpreting the correlations.
+
+If the retry passes, start a new R session in the same extracted folder. This block verifies that the current R and package builds, fit and data agree with the saved receipt. It then prepares the trait names for the single-engine bootstrap.
+
+```{r}
+#| eval: false
+source("tutorial/downloads/charr/read-fresh-fit.R")
+saved_charr_gllvm <- read_teaching_fit("charr", engine = "gllvmTMB")
+fit_gllvm <- saved_charr_gllvm$fit
+own_fit_version <- packageVersion("gllvmTMB")
+trait_1 <- "Dtot"      # distance
+trait_2 <- "Exit.time" # time to leave shelter
+saved_charr_gllvm$diagnostics
+```
+
+Use this fit and these trait codes in the point-estimate block under [Obtain an interval for your declared target](use-your-data.html#obtain-an-interval-for-your-declared-target). Start with the feasibility check before planning a longer run. This bootstrap uses one engine and excludes a separate Gaussian observation variance from the within-fish correlation. Use its point estimates and refits together. The paper’s displayed within-fish correlations include Gaussian observation variance, and its intervals use the archived paired-engine bootstrap.
+
+**If the retry fails**, use the [checked `glmmTMB` route](#fit-the-same-question-in-both-packages) for fresh point estimates. After running that command, the following block reopens its fit in a new R session in the same folder.
+
+```{r}
+#| eval: false
+source("tutorial/downloads/charr/read-fresh-fit.R")
+saved_charr <- read_teaching_fit("charr", engine = "glmmTMB")
+saved_charr$point_results[, c("level", "distance_exit_correlation")]
+```
+
+You can [replay the paper’s interval](#recalculate-the-papers-contrast-interval) from the saved draws. Report your reopened point estimates and the paper’s interval with their respective sources.
 
 <details>
 <summary>How were the charr bootstrap refits selected?</summary>
