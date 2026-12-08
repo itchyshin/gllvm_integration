@@ -6,14 +6,15 @@ A practical guide to separating associations between individuals from associatio
 
 The three teaching datasets are included in `tutorial/data/`. The dog extract uses randomized IDs. See [data sources and acknowledgements](tutorial/data/README.md).
 
-Use R with `glmmTMB`, `gllvmTMB`, `readxl`, `digest`, `ggplot2`, `jsonlite` and `MASS` installed. The recorded reference environment is R 4.6.0, glmmTMB 1.1.14 and gllvmTMB 0.7.1. This is a version record, not a locked software environment: `pak::pak("itchyshin/gllvmTMB")` installs the repository's current development build and does not recreate the recorded 0.7.1 source state. Newer builds may differ. Installation guidance (run in R):
+Use R with `readxl` and `digest` to prepare the datasets, and install `glmmTMB` for the first Charr fit. The Dogs fit and the own-data bootstrap also use the experimental `gllvmTMB` package. Install the tested 0.9.1 source build in a fresh R session:
 
 ```r
-install.packages(c("glmmTMB", "readxl", "ggplot2", "patchwork", "ggrepel", "digest", "jsonlite", "MASS", "knitr", "rmarkdown", "pak"))
-# Installs the current development build; it is not a historical 0.7.1 source pin.
-pak::pak("itchyshin/gllvmTMB")
+install.packages(c("readxl", "digest", "glmmTMB", "pak"))
+pak::pak("itchyshin/gllvmTMB@79f276a56ed3c2c48fadc38c96e6e0feb514a668")
+packageVersion("gllvmTMB")
 ```
 
+The [software record](tutorial/downloads/software_versions.txt) lists the earlier versions used for archived fits. To redraw the figures, install `ggplot2`, `patchwork` and `ggrepel`. The optional displayed tables use `knitr`.
 The development package may need the R compilation tools for your operating system. Install Quarto separately to render the website; its R-backed table chunks use knitr and rmarkdown. These rendering tools are not needed for the model fits. The website's Start page explains the learning routes and environment checks.
 
 Unzip the download, then run these commands from the folder containing `tutorial/` and `analysis/`:

@@ -34,11 +34,12 @@ The point-fit screen asks for convergence code zero, a positive-definite Hessian
 
 | Current example | Fit attempt | Maximum absolute gradient | What to do |
 |---|---|---:|---|
+| Arctic charr | Checked Mac `glmmTMB` continuation | 0.0016 | This fit passed. If your run fails, save its diagnostics and use the [archived Charr comparison](charr.html#compare-distance-and-exit-time-at-two-levels). |
 | Arctic charr | Recorded `gllvmTMB` continuation | 0.0568 | This attempt missed the screen. For a new fit, use the [fresh Charr checks](charr.html#fresh-charr-interval). |
 | Ten-score dogs | Independent `glmmTMB` start | 0.0373 | Compare with the `gllvmTMB` start and the mapped-start continuation. |
 | Ten-score dogs | `glmmTMB` mapped start with BFGS continuation | 0.00317 | This fit passed the point-fit screen. Check the reconstructed matrices before drawing an interpretation. |
 
-These receipts describe particular fits. A fresh run can give different diagnostics. The archived figure intervals remain with the fits and bootstrap campaigns that generated them.
+These receipts describe particular fits. A fresh run can give different diagnostics. If the [Charr retry](charr.html#fresh-charr-interval) still misses the screen, the checked `glmmTMB` fallback gives fresh point estimates only. The archived figure intervals remain with the fits and bootstrap campaigns that generated them.
 
 ### Decide what a boundary warning means
 

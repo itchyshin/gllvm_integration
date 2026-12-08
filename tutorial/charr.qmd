@@ -9,11 +9,13 @@ subtitle: "The same behaviours can be associated differently among fish and acro
 
 **Choose a route.** To work in R, follow the steps in order from the [two trials](#look-at-two-trials-from-one-fish) to [Finish the example](#finish-the-example). You’ll open the workbook, fit and check one model, then read and recalculate an interval from the paper. To read along without R, look at the two trials, then jump to the [paper’s comparison](#compare-distance-and-exit-time-at-two-levels).
 
+Arctic charr (*Salvelinus alpinus*) are salmonid fish. Here we follow their movement and shelter use across two trials.
+
 [Home](index.html) · [Framework](framework.html)
 
 ## Look at two trials from one fish
 
-To run the optional table code, first extract the [reproduction download](downloads/reproduction.zip), open R in the extracted folder containing `tutorial/` and `analysis/`, and install `readxl` and `knitr`. The complete fitting route below also needs `digest` and `glmmTMB`. You can read the displayed table without running its code.
+You can read the table as displayed. To run its optional code, follow the [setup below](#prepare-the-observations) and use the extracted folder as your working directory in R.
 
 A row in the workbook represents **one fish on one trial**. Here are two trials from the same fish. Distance is how far it travelled, and exit time is how long it took to first leave shelter.
 
@@ -64,9 +66,15 @@ Exit time and distance are right-skewed in the analysis data, and 50 distance me
 
 ## Fit and check the charr model {#fit-the-same-question-in-both-packages}
 
-The nine behaviours are fitted jointly so their between-fish and within-fish associations can be estimated together, as shown in Figure 2A and B below. Separate models for distance and exit time could estimate each trait’s variance, but would not estimate their cross-trait covariance or correlation. The Gaussian model fits a mean for each trait and two shared axes at each level. It estimates separate covariance matrices for differences among fish and deviations within fish. We omit treatment, morph and tank effects in this illustrative model. With no trial effect, a change shared across fish can contribute to the fitted within-fish association.
+The nine behaviours are fitted jointly so their between-fish and within-fish associations can be estimated together, as shown in Figure 2A and B below. Separate models for distance and exit time could estimate each trait’s variance, but would not estimate their cross-trait covariance or correlation. The Gaussian model fits a mean for each trait and two shared axes at each level. It estimates separate covariance matrices for differences among fish and deviations within fish. We omit treatment, morph and tank effects in this illustrative model. Differences associated with those groups can contribute to the fitted between-fish association. With no trial effect, a change shared across fish can contribute to the fitted within-fish association.
 
-For a question about just distance and exit time, a bivariate mixed model with an unstructured covariance at each level is another possible analysis. Here we also want the covariance, ordination and communality of the nine-trait suite. The reduced-rank model represents that suite with fewer covariance parameters than an unstructured nine-trait matrix. Its cross-trait covariances pass through the shared axes, while the remaining trait-specific variance is diagonal. A pair's estimate can therefore change when we change the trait set or number of axes. The model can use observed responses from a trial even when another trait is missing, subject to the model and missingness assumptions.
+We want to estimate the covariance, ordination and communality of the nine-trait suite. The reduced-rank model represents that suite with fewer covariance parameters than an unstructured nine-trait matrix. Its cross-trait covariances pass through the shared axes, while the remaining trait-specific variance is diagonal. A pair's estimate can therefore change when we change the trait set or number of axes. The model can use observed responses from a trial even when another trait is missing, subject to the model and missingness assumptions.
+
+::: {.callout-note}
+## An alternative for a two-trait question
+
+A bivariate mixed model with an unstructured covariance at each level is an option if the question is about distance and exit time alone.
+:::
 
 The script fits the following formula. The fish terms describe variation between individuals; the trial term describes variation within fish. Trait-specific residual dispersion supplies the remaining within-trial variances. See [Framework](framework.html#one-covariance-target-two-ways-to-write-it) for the matching `gllvmTMB` terms.
 
@@ -88,7 +96,7 @@ Rscript --vanilla tutorial/downloads/charr/fit-charr.R glmmTMB
 
 On the Mac used to check this lesson, the fit ran in about 51 seconds with `glmmTMB` 1.1.14. The script refines its initial solution with BFGS. The initial fit can stop at its iteration limit, so use the diagnostics of the continued fit. The script writes the diagnostics and fresh estimates to `analysis/cache/tutorial-data/`.
 
-In R, print the diagnostic row. Continue when `numerical_checks_pass` is `TRUE`. If it is `FALSE`, keep the diagnostics and check the [fit guidance](diagnostics.html#checks-for-the-current-examples) before interpreting a correlation. In the checked run, the continued fit had convergence code 0, a positive-definite Hessian and a maximum absolute gradient of 0.0016.
+In R, print the diagnostic row. Continue when `numerical_checks_pass` is `TRUE`.
 
 ```{r}
 #| eval: false
@@ -97,9 +105,17 @@ diagnostics <- read.csv(
 )
 diagnostics
 if (!isTRUE(diagnostics$numerical_checks_pass)) {
-  stop("This fit did not pass. Check the diagnostics before reporting a result.")
+  stop("The Charr fit failed the numerical checks. See the fallback below.")
 }
 ```
+
+Here are the key fields from a checked Mac run with `glmmTMB` 1.1.14. Check your own fit against the numerical screen.
+
+| Convergence code | Positive-definite Hessian | Maximum absolute gradient | Numerical checks pass |
+|---:|:---:|---:|:---:|
+| 0 | TRUE | 0.0016 | TRUE |
+
+**If your fit fails**, save the diagnostics CSV. Check for convergence code 0, a positive-definite Hessian and a maximum absolute gradient of 0.01 or less. For a missing or unreadable CSV, check the terminal error and working directory first. Use the [paper’s archived comparison](#compare-distance-and-exit-time-at-two-levels) to finish the lesson with checked results.
 
 Now print the two distance–exit time correlations from your fit. The first row compares fish. The second compares trials within fish.
 
@@ -108,6 +124,19 @@ Now print the two distance–exit time correlations from your fit. The first row
 source("tutorial/downloads/charr/read-fresh-fit.R")
 fresh_charr <- read_teaching_fit("charr", engine = "glmmTMB")
 fresh_charr$point_results[, c("level", "distance_exit_correlation")]
+```
+
+Example output from the checked fit, rounded to three decimals:
+
+| Level | Distance–exit time correlation |
+|---|---:|
+| Between fish | −0.739 |
+| Within fish | −0.506 |
+
+The checked Mac and Windows runs both agreed with the paper to three decimals. Your fresh fit supplies point estimates and diagnostics only. The intervals below come from the paper’s saved draws. To compare your checked estimates with the archive, run this from the same terminal folder:
+
+```sh
+Rscript --vanilla tutorial/downloads/compare-fresh-points.R charr
 ```
 
 ## Compare distance and exit time at two levels
@@ -121,7 +150,7 @@ Negative. The between-fish estimate is the smaller number, so between minus with
 
 </details>
 
-The table shows the paper’s selected `glmmTMB` fit and its saved bootstrap intervals. These archived intervals let you inspect the reported uncertainty without rerunning thousands of refits. Your fresh fit above produces point estimates and diagnostics, not new bootstrap intervals; its estimates can differ slightly. Keep its estimates and the paper’s intervals labelled by source.
+The point estimates in this table come from the paper’s selected `glmmTMB` fit. The saved bootstrap draws supply the percentile interval endpoints. The median of those draws can differ from the paper’s fitted estimate. Of 2,000 simulated datasets, **1,066 (53.3%)** passed the paired screening rules. The interval describes those retained refits. Its coverage after screening remains unestablished.
 
 ```{r}
 #| code-fold: true
@@ -154,7 +183,7 @@ knitr::kable(
 
 In Figure 2, find traits **1 (distance)** and **2 (exit time)**. Panel A compares fish. Panel B compares trials within fish. The upper triangle gives the correlation estimates and the lower triangle gives the interval endpoints. A star marks an interval that excludes zero. The table above gives the same estimates and the direct contrast in text.
 
-This is Figure 2 in the manuscript and the Figure Gallery.
+Figure 2 uses the paper’s archived estimates, intervals and ordination coordinates. The gallery script redraws the figure from those saved results without refitting.
 
 If the panels look small on a narrow screen or at 200% zoom, swipe across the figure, or press Tab until the figure has a visible outline and use the arrow keys. The table above gives the exact values for distance and exit time.
 
@@ -187,7 +216,7 @@ distance_exit_draws <- subset(
 nrow(distance_exit_draws)
 ```
 
-You should see **1,066** retained draws out of 2,000 attempted pairs. The next block prints the lower and upper endpoints of the paper’s 95% interval.
+The count should match the retained draws in the table above. The next block prints the two endpoints of the paper’s 95% interval.
 
 ```{r}
 round(quantile(distance_exit_draws$value, c(0.025, 0.975)), 3)
@@ -197,9 +226,9 @@ The interval runs from **−0.342 to −0.140**. Under the fitted model and boot
 
 ## Finish the example
 
-**Report the paper’s result.** “Fish that tended to swim farther also tended to leave shelter sooner. The association was negative at both levels and more negative between fish than within fish (between minus within −0.233, 95% bootstrap interval −0.342 to −0.140).” This pair was chosen after inspecting the traits, so read it as an illustration of the two levels.
+**Report the paper’s result.** “Fish that usually swam farther tended to leave shelter sooner. On trials when a fish swam farther than usual, it also tended to leave shelter sooner than usual. The association was more negative between fish than within fish (between minus within −0.233, 95% bootstrap interval −0.342 to −0.140).” This pair was chosen after inspecting the traits, so read it as an illustration of the two levels.
 
-Of 2,000 simulated datasets, **1,066 (53.3%)** passed the paired screening rules. The interval describes those retained refits, and its coverage after screening has not been established. If many refits fail in your own analysis, inspect their diagnostics and failed starts, then check whether interval endpoints change as more usable refits are added before reporting.
+The [interval table](#compare-distance-and-exit-time-at-two-levels) gives the retention and coverage caveat. If many refits fail in your own analysis, inspect their diagnostics and failed starts, then check whether interval endpoints change as more usable refits are added before reporting.
 
 **Report your fresh fit.** “My `glmmTMB` fit passed the numerical screen. The distance–exit time correlation was [your estimate] between fish and [your estimate] within fish.” The fresh fit gives your point estimates. The interval above comes from the paper’s archived paired-engine campaign.
 
@@ -220,7 +249,9 @@ If the usual `gllvmTMB` continuation misses the numerical screen, try a differen
 Rscript --vanilla tutorial/downloads/charr/fit-charr.R gllvmTMB --retry
 ```
 
-The command checks that the installed package reports version 0.9.1. It starts with `nlminb` using independent variances to initialise the shared structure. It continues with BFGS twice, scaling the parameter steps in the last pass. The script displays the results of all three attempts. The checked final pass gave convergence code 0, a positive-definite Hessian and a maximum absolute gradient of about 0.00538. Several between-fish unique variances are near zero, so also [check the variance components](diagnostics.html#decide-what-a-boundary-warning-means) before interpreting the correlations.
+The command checks that the installed package reports version 0.9.1. It starts with `nlminb` using independent variances to initialise the shared structure. It continues with BFGS twice, scaling the parameter steps in the last pass. Read the diagnostics for all three attempts. In our checked run (Apple silicon macOS, R 4.6.0, `gllvmTMB` 0.9.1 at `79f276a`, TMB 1.9.21 and one thread), the last pass gave convergence code 0, a positive-definite Hessian and a maximum absolute gradient of 0.00538. Ayumi’s independent check with TMB 1.9.25 reproduced the focal correlations to three decimal places, but the best gradient was 0.0140, above the 0.01 cutoff. A rerun on our Mac with TMB 1.9.25 reproduced our 0.00538 result. The cause of the difference between the two setups remains open. Use the diagnostics from your run to decide whether to continue. [Independent check](https://github.com/itchyshin/gllvm_integration/issues/17#issuecomment-7485501823) · [Mac rerun](https://github.com/itchyshin/gllvm_integration/issues/17#issuecomment-7503905211)
+
+Several between-fish unique variances are near zero in the checked fit. [Check the variance components](diagnostics.html#decide-what-a-boundary-warning-means) before interpreting the correlations.
 
 If the retry passes, start a new R session in the same extracted folder. This block verifies that the current R and package builds, fit and data agree with the saved receipt. It then prepares the trait names for the single-engine bootstrap.
 
@@ -237,7 +268,7 @@ saved_charr_gllvm$diagnostics
 
 Use this fit and these trait codes in the point-estimate block under [Obtain an interval for your declared target](use-your-data.html#obtain-an-interval-for-your-declared-target). Start with the feasibility check before planning a longer run. This bootstrap uses one engine and excludes a separate Gaussian observation variance from the within-fish correlation. Use its point estimates and refits together. The paper’s displayed within-fish correlations include Gaussian observation variance, and its intervals use the archived paired-engine bootstrap.
 
-**If the retry fails**, use the [checked `glmmTMB` route](#fit-the-same-question-in-both-packages) for fresh point estimates. After running that command, the following block reopens its fit in a new R session in the same folder.
+**If the retry fails**, stop the fresh Charr interval workflow. Use the [checked `glmmTMB` route](#fit-the-same-question-in-both-packages) for fresh point estimates. After running that command, reopen the checked fit in a new R session in the same folder:
 
 ```{r}
 #| eval: false
@@ -246,12 +277,12 @@ saved_charr <- read_teaching_fit("charr", engine = "glmmTMB")
 saved_charr$point_results[, c("level", "distance_exit_correlation")]
 ```
 
-You can [replay the paper’s interval](#recalculate-the-papers-contrast-interval) from the saved draws. Report your reopened point estimates and the paper’s interval with their respective sources.
+The fallback gives fresh point estimates only. You can [replay the paper’s interval](#recalculate-the-papers-contrast-interval) from the saved draws and report it with the archived estimates.
 
 <details>
 <summary>How were the charr bootstrap refits selected?</summary>
 
-The `glmmTMB` eligibility checks alone passed for 1,870 of the 2,000 attempts. Both packages had to pass the recorded convergence, gradient, likelihood and covariance checks, no competitive unqualified fit could remain, and every target quantity had to be extracted. Positive-definite Hessians were recorded separately but were not required for retention. The intervals describe the draws that passed this screen. If failed refits tended to give different estimates, retaining only passing refits could shift the endpoints. The coverage of these screened intervals has not been established. Of the 1,066 retained pairs, 950 had positive-definite Hessians in both packages. Percentile limits were calculated from the selected `glmmTMB` covariance matrices in each retained refit. The repository provides anonymised, derived target draws so readers can recalculate the displayed percentiles. It does not include the original replicate IDs, fitted objects, individual simulated responses, or campaign runner needed to rerun or audit the full bootstrap campaign.
+The `glmmTMB` eligibility checks alone passed for 1,870 of the 2,000 attempts. Both packages had to pass the recorded convergence, gradient, likelihood and covariance checks, no competitive unqualified fit could remain, and every target quantity had to be extracted. Positive-definite Hessians were recorded separately but were not required for retention. If failed refits tended to give different estimates, retaining only passing refits could shift the endpoints. See the [interval table](#compare-distance-and-exit-time-at-two-levels) for retention and coverage. Of the retained pairs, 950 had positive-definite Hessians in both packages. Percentile limits were calculated from the selected `glmmTMB` covariance matrices in each retained refit. The repository provides anonymised, derived target draws so readers can recalculate the displayed percentiles. It does not include the original replicate IDs, fitted objects, individual simulated responses, or campaign runner needed to rerun or audit the full bootstrap campaign.
 
 </details>
 

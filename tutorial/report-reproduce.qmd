@@ -75,6 +75,8 @@ Rscript --vanilla tutorial/downloads/bootstrap/main-examples/summarise-draws.R c
 Rscript --vanilla tutorial/downloads/bootstrap/main-examples/summarise-draws.R dogs
 ```
 
+The `median` column summarises the saved bootstrap draws. The paper’s point estimates come from the fitted models. The lower and upper percentiles of the draws supply the interval endpoints.
+
 ### Prepare the three datasets {#prepare-the-data-and-fit-the-models}
 
 In R, install the packages for data preparation. `readxl` opens the charr workbook, and `digest` records the checksum of each input file.
@@ -103,11 +105,21 @@ Rscript --vanilla tutorial/downloads/charr/fit-charr.R gllvmTMB
 Rscript --vanilla tutorial/downloads/dogs-main-ten/fit-dogs-main-ten.R
 ```
 
-Check the fit diagnostics before interpreting the fresh estimates. The [Charr](charr.html#fresh-charr-interval) and [Dogs](dogs-main-ten.html#fresh-dogs-interval) lessons show how to reopen a checked fit in a new R session and identify the source of its estimates and intervals. Compare the fresh `glmmTMB` point estimates with the saved figure tables using the command below. The archived intervals stay with their archived estimates.
+Check the fit diagnostics before interpreting the fresh estimates. The [Charr](charr.html#fresh-charr-interval) and [Dogs](dogs-main-ten.html#fresh-dogs-interval) lessons show how to reopen a checked fit in a new R session and identify the source of its estimates and intervals. Choose the comparison for the example you fitted. Each command reads only that example’s checked `glmmTMB` fit and the corresponding archived estimates. The archived intervals stay with their archived estimates.
+
+For Charr:
 
 ```sh
-Rscript --vanilla tutorial/downloads/compare-fresh-points.R
+Rscript --vanilla tutorial/downloads/compare-fresh-points.R charr
 ```
+
+For Dogs:
+
+```sh
+Rscript --vanilla tutorial/downloads/compare-fresh-points.R dogs
+```
+
+Run the same command without an example argument to print the original combined table. That command requires both checked fits.
 
 ### Redraw the manuscript figures
 

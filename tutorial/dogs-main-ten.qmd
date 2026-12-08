@@ -13,11 +13,11 @@ subtitle: "Following ten owner-reported behaviours across nine annual records"
 
 ## Follow one dog across three years
 
-The Morris Animal Foundation supplied a teaching extract containing nine annual records for each of 100 dogs. Each row in the [modified data](data/dogs-modified.csv) represents one dog in one study year. Dog IDs have been replaced with randomized labels that preserve the link between a dog's records. The [data notes](data/README.md) identify the data source, required acknowledgement and sharing conditions.
+The Morris Animal Foundation supplied a teaching extract containing nine annual records for each of 100 golden retrievers. Each row in the [modified data](data/dogs-modified.csv) represents one dog in one study year. Dog IDs have been replaced with randomized labels that preserve the link between a dog's records. The [data notes](data/README.md) identify the data source, required acknowledgement and sharing conditions.
 
 To run the main route, extract the [reproduction download](downloads/reproduction.zip) and open R in the extracted folder containing both `tutorial/` and `analysis/`. The first data blocks use base R. Before fitting, install `digest`, `glmmTMB` and the experimental development package `gllvmTMB` as described in [Install the software](index.html#install-the-software). The fit uses both packages; the later optional table-formatting blocks also need `knitr`.
 
-First, I locate the `tutorial/` folder so the displayed data blocks also work when this page is rendered inside `tutorial/`.
+First, we locate the `tutorial/` folder so the displayed data blocks also work when this page is rendered inside `tutorial/`.
 
 ```{r}
 # Use the repository's tutorial/ folder when running from the root.
@@ -26,7 +26,7 @@ tutorial_dir <- "tutorial"
 if (!dir.exists(tutorial_dir)) tutorial_dir <- "."
 ```
 
-The data are in a comma-separated file, which base R can read with `read.csv()`. I print a few columns to see what each row contains.
+The data are in a comma-separated file, which base R can read with `read.csv()`. We print a few columns to see what each row contains.
 
 ```{r}
 dog_data_path <- file.path(tutorial_dir, "data", "dogs-modified.csv")
@@ -34,7 +34,7 @@ dogs <- read.csv(dog_data_path)
 head(dogs[, c("study_year", "score_dog_directed_fear", "score_touch_sensitivity")])
 ```
 
-Each row is one dog-year record. Owner-reported Canine Behavioral Assessment and Research Questionnaire (C-BARQ) composite scores range from 0 to 4. The ID in this file is a randomized label that links repeated records for the same dog. I use it to select one dog and put its records in year order. The ID is not printed.
+Each row is one dog-year record. Owner-reported Canine Behavioral Assessment and Research Questionnaire (C-BARQ) composite scores range from 0 to 4. The ID in this file is a randomized label that links repeated records for the same dog. We use it to select one dog and put its records in year order. The ID is not printed.
 
 ```{r}
 example_dog_id <- dogs$dog_id[1]
@@ -43,7 +43,7 @@ one_dog <- one_dog[order(one_dog$study_year), ]
 one_dog[1:3, c("study_year", "score_dog_directed_fear", "score_touch_sensitivity")]
 ```
 
-These are the first three years for this dog. Now I give the two scores shorter labels and put the same rows in a table.
+These are the first three years for this dog. Now we give the two scores shorter labels and put the same rows in a table.
 
 ```{r}
 three_years <- one_dog[1:3, c(
@@ -55,9 +55,15 @@ three_years
 
 The scores vary across years for this dog. Three rows cannot establish a within-dog correlation. That estimate uses the repeated records from all dogs. Comparing dogs with one another answers a separate question.
 
-Study year is coded 0 to 8, with 0 marking the first annual assessment. Before we look at the model results, I check why the example uses ten of the fourteen measured scores.
+Study year is coded 0 to 8, with 0 marking the first annual assessment. Before we look at the model results, we check why the example uses ten of the fourteen measured scores.
 
-The extract has 14 scores. We keep the ten scores for which fewer than half of the 900 values are exactly zero. This was a post hoc choice for a manageable Gaussian teaching example. It reduces the most pronounced concentrations at zero; it does not establish that the retained scores are normally distributed. All 900 records and all 9,000 values for the ten chosen scores are retained.
+The extract has 14 scores. We keep the ten scores for which fewer than half of the 900 values are exactly zero. All 900 records and all 9,000 values for the ten chosen scores are retained.
+
+::: {.callout-note}
+## Why these scores?
+
+This was a post hoc choice for a manageable Gaussian teaching example. It reduces the most pronounced concentrations at zero, but does not establish that the retained scores are normally distributed.
+:::
 
 ```{r}
 # Find the score columns by their shared name prefix.
@@ -67,7 +73,7 @@ zero_fraction <- colMeans(dogs[score_names] == 0)
 round(zero_fraction, 3)
 ```
 
-This output shows the fraction of dog-year records scored exactly zero for each behaviour. I remove the shared `score_` prefix and replace underscores with spaces to make a labelled table that is easier to read.
+This output shows the fraction of dog-year records scored exactly zero for each behaviour. We remove the shared `score_` prefix and replace underscores with spaces to make a labelled table that is easier to read.
 
 ```{r}
 behaviour_names <- sub("^score_", "", names(zero_fraction))
@@ -89,7 +95,7 @@ retained_scores
 
 ## Fit and check the dog model {#fit-the-same-model-in-both-packages}
 
-Extract the [reproduction download](downloads/reproduction.zip). Run the terminal commands and the following R blocks from the folder containing `tutorial/` and `analysis/`. Install `digest`, `glmmTMB` and `gllvmTMB` using [Install the software](index.html#install-the-software). Install `knitr` if you want to recreate the displayed tables.
+Follow the [setup above](#follow-one-dog-across-three-years), then run the terminal commands and R blocks from the same extracted folder.
 
 The preparation script selects and standardises ten scores and centres study year at the fifth record and divides it by about 2.58, the standard deviation of years 0–8. Look for **100 dogs, 900 dog-years and 9,000 scores**.
 
@@ -301,6 +307,43 @@ Consider stranger-directed aggression and touch sensitivity. The between-dog int
 
 Change `trait_pair` above to `c("Stranger-directed aggression", "Touch sensitivity")` and repeat both blocks. The direct between-minus-within interval is **0.017 to 0.389**. Comparing overlap alone would miss this estimated difference. This pair was chosen after inspecting the results, so treat it as an exploratory illustration. Each interval is pointwise for its stated pair.
 
+For another question, the [signed and magnitude contrasts](#signed-and-magnitude-contrasts) use a pair with correlations of opposite signs.
+
+The [bootstrap draw guide](downloads/bootstrap/main-examples/README.md) describes these files and their limits. The included [base-R script](downloads/bootstrap/main-examples/summarise-draws.R) calculates intervals for every listed target.
+
+The intervals are pointwise percentiles from a parametric bootstrap. Of 1,200 simulated datasets, 1,095 met the recorded paired eligibility rules. For each retained dataset, both level estimates came from the same selected `glmmTMB` refit. The intervals are conditional on the fitted model and those rules. We have not tested how often this procedure captures the true values in repeated studies, so the intervals should not be read as a verified 95% success rate. The repository provides anonymised, derived target draws so readers can recalculate the displayed percentiles. It does not include original replicate IDs, fitted objects, individual simulated responses, or the campaign runner needed to rerun or audit the full bootstrap campaign.
+
+<details>
+<summary>How were the dog bootstrap refits selected?</summary>
+
+For each package, an initial fit with positive between-dog unique variances had to pass the eligibility checks. We then selected the highest-likelihood eligible fit from the two starts. In 1,111 datasets, each package had an eligible fit from this positive-between start. Sixteen were then excluded because an ineligible candidate had a log likelihood more than 0.001 higher than the selected candidate in at least one package. The remaining 1,095 paired datasets were retained. A positive Hessian in both packages was not required; 721 retained pairs met that additional condition. The level estimates in each retained dataset came from the same selected `glmmTMB` refit.
+
+</details>
+
+## Finish the example
+
+**Report the paper’s result.** After accounting for study year, dogs usually rated as more fearful of other dogs also tended to be more touch-sensitive. The fitted correlation was more positive among dogs than across years within the same dog (between minus within 0.327, 95% bootstrap interval 0.139 to 0.491).
+
+**Report your fresh fit.** Give the two correlations printed by your checked fit. The interval above comes from the paper’s saved fit and its 1,095 retained paired refits.
+
+You’ve finished the main lesson when you can explain what was compared across dogs and within dogs, how year entered the model, and what the contrast interval says. [Use your data](use-your-data.html#make-a-checked-long-data-frame) starts with your own individual, occasion and trait columns.
+
+## Go further
+
+[Read Figure 4](#ordination-how-do-all-ten-behaviours-vary-together) for shared axes, communality and repeatability. See [study-year estimates](#what-changed-over-study-years), the [rank comparison](#how-many-shared-axes), or the [figure redraw scripts](downloads.html#figure-gallery). The [fit-check guide](diagnostics.html#checks-for-the-current-examples) and [bootstrap records](uncertainty.html#compare-the-bootstrap-records) explain the checks in more detail.
+
+### Signed and magnitude contrasts {#signed-and-magnitude-contrasts}
+
+Read the saved draws from the extracted folder if you have not run the earlier correlation blocks:
+
+```{r}
+dog_draw_path <- "tutorial/downloads/bootstrap/main-examples/dogs-target-draws.csv.gz"
+if (!file.exists(dog_draw_path)) {
+  dog_draw_path <- "downloads/bootstrap/main-examples/dogs-target-draws.csv.gz"
+}
+dog_target_draws <- read.csv(gzfile(dog_draw_path))
+```
+
 The signed contrast $r_B-r_W$ asks which correlation is more positive. The magnitude contrast $|r_B|-|r_W|$ asks which association is stronger in either direction. Use dog-directed aggression and trainability to calculate both. Join the two levels by draw so each subtraction compares estimates from the same refit.
 
 ```{r}
@@ -345,28 +388,6 @@ round(cbind(
 
 The paper’s fitted correlations were 0.219 between dogs and −0.118 within dogs. The signed difference was **0.337 (0.094 to 0.573)** and the magnitude difference was **0.100 (−0.104 to 0.332)**. The signed interval lies above zero. The magnitude interval spans zero, so these draws leave the difference in strength uncertain. Both comparisons are exploratory.
 
-The [bootstrap draw guide](downloads/bootstrap/main-examples/README.md) describes these files and their limits. The included [base-R script](downloads/bootstrap/main-examples/summarise-draws.R) calculates intervals for every listed target.
-
-The intervals are pointwise percentiles from a parametric bootstrap. Of 1,200 simulated datasets, 1,095 met the recorded paired eligibility rules. For each retained dataset, both level estimates came from the same selected `glmmTMB` refit. The intervals are conditional on the fitted model and those rules. We have not tested how often this procedure captures the true values in repeated studies, so the intervals should not be read as a verified 95% success rate. The repository provides anonymised, derived target draws so readers can recalculate the displayed percentiles. It does not include original replicate IDs, fitted objects, individual simulated responses, or the campaign runner needed to rerun or audit the full bootstrap campaign.
-
-<details>
-<summary>How were the dog bootstrap refits selected?</summary>
-
-For each package, an initial fit with positive between-dog unique variances had to pass the eligibility checks. We then selected the highest-likelihood eligible fit from the two starts. In 1,111 datasets, each package had an eligible fit from this positive-between start. Sixteen were then excluded because an ineligible candidate had a log likelihood more than 0.001 higher than the selected candidate in at least one package. The remaining 1,095 paired datasets were retained. A positive Hessian in both packages was not required; 721 retained pairs met that additional condition. The level estimates in each retained dataset came from the same selected `glmmTMB` refit.
-
-</details>
-
-## Finish the example
-
-**Report the paper’s result.** After accounting for study year, dogs usually rated as more fearful of other dogs also tended to be more touch-sensitive. The fitted correlation was more positive among dogs than across years within the same dog (between minus within 0.327, 95% bootstrap interval 0.139 to 0.491).
-
-**Report your fresh fit.** Give the two correlations printed by your checked fit. The interval above comes from the paper’s saved fit and its 1,095 retained paired refits.
-
-You’ve finished the main lesson when you can explain what was compared across dogs and within dogs, how year entered the model, and what the contrast interval says. [Use your data](use-your-data.html#make-a-checked-long-data-frame) starts with your own individual, occasion and trait columns.
-
-## Go further
-
-[Read Figure 4](#ordination-how-do-all-ten-behaviours-vary-together) for shared axes, communality and repeatability. See [study-year estimates](#what-changed-over-study-years), the [rank comparison](#how-many-shared-axes), or the [figure redraw scripts](downloads.html#figure-gallery). The [fit-check guide](diagnostics.html#checks-for-the-current-examples) and [bootstrap records](uncertainty.html#compare-the-bootstrap-records) explain the checks in more detail.
 
 ### Take a checked Dogs fit into a new bootstrap {#fresh-dogs-interval}
 
@@ -437,7 +458,7 @@ The [repeatability table](downloads/figure-gallery/data/dogs-figure4-repeatabili
 <details>
 <summary>Optional: fit the models step by step and inspect the checks</summary>
 
-The following route is for readers who want to see the model calls in R. Use it instead of the one-command fit in [Fit and check](#fit-the-same-model-in-both-packages). It creates fitted objects in the current R session, including `fit_glmm_mapped`, which is used by the year-effects calculation below. The commands are set not to run when the page is rendered. In the recorded run on the bundled randomized-ID data, the independent `glmmTMB` and `gllvmTMB` fits took about 17 and 101 seconds, respectively; times depend on the computer and software. These calls produce fresh fits, so their numerical results need not equal the archived values shown above.
+This historical step-by-step route reproduces a recorded comparison that used `gllvmTMB` 0.7.1. Its mapped-start code relies on that version’s object parameters. For the current tested `gllvmTMB` 0.9.1 build, use the [one-command fit in Fit and check](#fit-the-same-model-in-both-packages). The historical blocks below create fitted objects in the current R session, including `fit_glmm_mapped`, which the optional year-effects calculation below uses. The commands are set not to run when the page is rendered. In the recorded run on the bundled randomized-ID data, the independent `glmmTMB` and `gllvmTMB` fits took about 17 and 101 seconds, respectively; times depend on the computer and software. These calls produce fresh fits, so their numerical results need not equal the archived values shown above.
 
 The packages write the same covariance model in different ways. In `glmmTMB`, `rr()` describes the shared axes, while `diag()` and trait-specific Gaussian dispersion supply unique variance. In `gllvmTMB`, `unique = TRUE` includes the corresponding trait-specific variances. Its Gaussian fit also has a small fixed observation variance (about $10^{-6}$); include this once in the within-dog variance, without adding another residual term.
 

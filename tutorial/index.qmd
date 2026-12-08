@@ -80,5 +80,5 @@ The empirical results and figures shown here come from saved analysis outputs. F
 :::
 
 ::: {.nav-footer}
-Next: [Framework: what exactly covaries?](framework.html)
+Next: [Arctic charr](charr.html)
 :::
