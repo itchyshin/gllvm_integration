@@ -44,10 +44,10 @@ For each retained simulated dataset, subtract the within-level correlation from 
 
 | Main example | Retained of simulated | Point contrast | 95% percentile interval |
 |---|---:|---:|---:|
-| Charr, distance and exit time | 1,066 of 2,000 | −0.233 | −0.342 to −0.140 |
+| Charr, distance and exit time | 383 of 400 | −0.477 | −0.571 to −0.393 |
 | Dogs, dog-directed fear and touch sensitivity | 1,095 of 1,200 | 0.327 | 0.139 to 0.491 |
 
-Charr refits passed the recorded numerical and covariance checks in both packages. A positive-definite Hessian was recorded separately. For dogs, both packages needed an eligible fit from the positive between-variance start, and the [dog lesson](dogs-main-ten.html#correlations-between-dogs-and-within-dogs) explains the final screening step. In either example, the limits describe the retained draws.
+Charr simulations and refits used the same constrained five-trait glmmTMB model. Retention required convergence code zero, a positive-definite Hessian, maximum absolute gradient at most 0.01, and finite results. For dogs, both packages needed an eligible fit from the positive between-variance start, and the [dog lesson](dogs-main-ten.html#correlations-between-dogs-and-within-dogs) explains the final screening step. In either example, the limits describe the retained draws.
 
 The archive stores a value for each target and draw, including the paired difference already computed during aggregation. Pick out the charr contrast and calculate its limits. Run the code from the extracted repository root.
 
@@ -59,7 +59,7 @@ distance_exit <- subset(
   charr_draws,
   quantity == "correlation_contrast" & trait_1 == "Distance" & trait_2 == "Exit time"
 )
-stopifnot(nrow(distance_exit) == 1066L, !anyDuplicated(distance_exit$draw))
+stopifnot(nrow(distance_exit) == 383L, !anyDuplicated(distance_exit$draw))
 round(quantile(distance_exit$value, c(.025, .975)), 3)
 ```
 

@@ -3,7 +3,7 @@
 # Run from the repository root after tutorial/data/prepare-dogs.R.
 # This refits point estimates only. It does not regenerate bootstrap intervals.
 
-source("tutorial/downloads/charr/read-fresh-fit.R")
+source("tutorial/downloads/read-fresh-fit.R")
 engines <- c("glmmTMB", "gllvmTMB")
 specs <- stats::setNames(lapply(engines, function(engine) {
   teaching_fit_spec("dogs", engine)

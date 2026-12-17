@@ -62,7 +62,15 @@ rank_grid$AIC <- vapply(rank_grid$fit, function(x) {
 rank_grid$pdHess <- vapply(rank_grid$fit, function(x) {
   inherits(x, "glmmTMB") && isTRUE(x$sdr$pdHess)
 }, logical(1))
-rank_grid[c("d_B", "d_W", "AIC", "pdHess", "status")]
+rank_grid$convergence <- vapply(rank_grid$fit, function(x) {
+  if (inherits(x, "glmmTMB")) as.numeric(x$fit$convergence) else NA_real_
+}, numeric(1))
+rank_grid$gradient <- vapply(rank_grid$fit, function(x) {
+  if (inherits(x, "glmmTMB")) max(abs(x$sdr$gradient.fixed)) else NA_real_
+}, numeric(1))
+rank_grid$passes <- with(rank_grid, !is.na(convergence) & convergence == 0 &
+  pdHess & is.finite(gradient) & gradient <= 0.01 & is.finite(AIC))
+rank_grid[c("d_B", "d_W", "AIC", "convergence", "pdHess", "gradient", "passes", "status")]
 ```
 
 If you use one combined predictor rather than separate within- and between-individual effects, replace those two fixed-effect terms consistently in every candidate. A rank grid is a comparison of covariance structures, not an opportunity to change several modelling decisions at once. After choosing a healthy candidate, refit the matching `gllvmTMB` specification with `unique = TRUE` only as an implementation check; compare reconstructed covariance summaries, rather than signs of latent loadings.

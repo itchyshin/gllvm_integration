@@ -19,7 +19,7 @@ Try [Red knots](red-knots.html) to see how physiology and behaviour vary togethe
 
 ## Data and models
 
-The examples use the original charr workbook and dog records with randomized IDs. The [data notes](data/README.md) give sources, acknowledgments and checksums. The lessons use `glmmTMB` [@brooks2017glmmtmb; @mcgillycuddy2025parsimoniously] and the experimental package `gllvmTMB` [@gllvmtmb2026] with the same observations and mean model. The shortest charr fitting route uses `glmmTMB` alone; the dog fitting script uses both packages.
+The examples use the original charr workbook and dog records with randomized IDs. The [data notes](data/README.md) give sources, acknowledgments and checksums. The Charr fitting route uses `glmmTMB` [@brooks2017glmmtmb; @mcgillycuddy2025parsimoniously]. The Dogs fitting script also uses the experimental package `gllvmTMB` [@gllvmtmb2026].
 
 ## Before you start
 
@@ -40,11 +40,14 @@ To redraw Figures 2–4 from the saved results, install the plotting packages:
 install.packages(c("ggplot2", "patchwork", "ggrepel"))
 ```
 
-For the first charr fit, install `glmmTMB`:
+The constrained Charr script uses a parameter map checked with `glmmTMB` 1.1.14 and TMB 1.9.21. In a fresh R session, check the installed versions.
 
 ```r
-install.packages("glmmTMB")
+packageVersion("glmmTMB")
+packageVersion("TMB")
 ```
+
+Archived builds may require compilation tools. The saved-results route lets you follow the lesson and recalculate the intervals with base R.
 
 The Dogs fit and the own-data bootstrap use the experimental package `gllvmTMB`. In a fresh R session, install the tested 0.9.1 build:
 
@@ -54,7 +57,7 @@ pak::pak("itchyshin/gllvmTMB@79f276a56ed3c2c48fadc38c96e6e0feb514a668")
 packageVersion("gllvmTMB")
 ```
 
-This source build may need R compilation tools. The [software record](downloads/software_versions.txt) gives the earlier versions used for the archived worked fits. For a new interval, read the [own-data bootstrap checks](use-your-data.html#obtain-an-interval-for-your-declared-target) before fitting. The random-slopes scripts list their dependencies in the [lesson](random-slopes.html#reproduce-without-fitting-during-site-render).
+This source build may need [Rtools on Windows](https://cran.r-project.org/bin/windows/Rtools/) or the [Xcode Command Line Tools on macOS](https://mac.r-project.org/tools/). The [software record](downloads/software_versions.txt) gives the earlier versions used for the archived worked fits. For a new interval, read the [own-data bootstrap checks](use-your-data.html#obtain-an-interval-for-your-declared-target) before fitting. The random-slopes scripts list their dependencies in the [lesson](random-slopes.html#reproduce-without-fitting-during-site-render).
 
 [Report and reproduce](report-reproduce.html#run-the-main-examples-from-the-download) gives the commands to run from the extracted folder.
 

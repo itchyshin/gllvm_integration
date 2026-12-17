@@ -45,7 +45,7 @@ If no valid interval was calculated, write “interval not estimated” or “po
 
 ## Report the retained bootstrap record
 
-Report the target and scale, data and fitted model, resampling rule, screening criteria, attempted and retained counts, and percentile calculation. For a new campaign, save the seed list, response mask and one row per attempted refit with its acceptance status and reason. For the published charr and dog campaigns, link the bundled derived targets and receipts. These support recalculating the intervals among the retained refits. Full campaign runners and per-attempt histories for these two campaigns are unavailable in the ZIP.
+Report the target and scale, data and fitted model, resampling rule, screening criteria, attempted and retained counts, and percentile calculation. For a new bootstrap run, save the seed list, response mask and one row per attempted refit with its acceptance status and reason. For the saved Charr and Dogs bootstraps, link the bundled derived targets and receipts. These support recalculating the intervals among the retained refits. The ZIP includes the derived results for these two bootstraps. Repeating the original refits would require the full scripts and per-attempt records.
 
 Do not silently discard non-converged draws, swap the covariance rank after seeing them, or call the result a model-free confidence interval. A bootstrap describes variation under the declared resampling and model procedure. Model checking and sensitivity analysis remain separate questions.
 
@@ -95,31 +95,27 @@ Rscript --vanilla tutorial/data/prepare-red-knots.R
 
 ### Fit the main models
 
-Install `glmmTMB` for the first Charr fit. Install the experimental `gllvmTMB` package if you want to compare the Charr fits or run the two-package Dogs script. Follow [Install the software](index.html#install-the-software). Set `OPENBLAS_NUM_THREADS` and `OMP_NUM_THREADS` to `1` in your terminal before fitting.
-
-Run one charr command for each package you want to try. The dog script runs both packages and compares their starting values.
+For Arctic charr, prepare the workbook above and use the checked `glmmTMB` and TMB builds in the [Charr lesson](charr.html#fit-the-same-question-in-both-packages).
 
 ```sh
-Rscript --vanilla tutorial/downloads/charr/fit-charr.R glmmTMB
-Rscript --vanilla tutorial/downloads/charr/fit-charr.R gllvmTMB
+Rscript --vanilla tutorial/downloads/charr/fit-charr-five.R
+```
+
+For dogs, install both model packages using [Install the software](index.html#install-the-software).
+
+```sh
 Rscript --vanilla tutorial/downloads/dogs-main-ten/fit-dogs-main-ten.R
 ```
 
-Check the fit diagnostics before interpreting the fresh estimates. The [Charr](charr.html#fresh-charr-interval) and [Dogs](dogs-main-ten.html#fresh-dogs-interval) lessons show how to reopen a checked fit in a new R session and identify the source of its estimates and intervals. Choose the comparison for the example you fitted. Each command reads only that example’s checked `glmmTMB` fit and the corresponding archived estimates. The archived intervals stay with their archived estimates.
-
-For Charr:
+Compare the fresh points with the saved results after each fit passes its checks. Choose the example you fitted.
 
 ```sh
 Rscript --vanilla tutorial/downloads/compare-fresh-points.R charr
 ```
 
-For Dogs:
-
 ```sh
 Rscript --vanilla tutorial/downloads/compare-fresh-points.R dogs
 ```
-
-Run the same command without an example argument to print the original combined table. That command requires both checked fits.
 
 ### Redraw the manuscript figures
 
@@ -183,3 +179,14 @@ Record any changes you find before replacing saved results.
 ::: {.nav-footer}
 Return to [Start](index.html), revisit [Diagnostics](diagnostics.html), or explore the optional extension: [Simulated random slopes and changing covariance.](random-slopes.html)
 :::
+
+### Recover the historical Red knots recipe {#recover-the-historical-campaign-recipe}
+
+The archived [bootstrap runner](downloads/extensions/bootstrap-red-knots-intercept.R) remains unchanged. The [historical point-fit recipe](downloads/extensions/fit_red_knots_intercept_only-historical.R) matches the hash recorded in the [reference receipt](downloads/extensions/red-knots-intercept-bootstrap-reference.csv). The receipt records R 4.6.1 and `gllvmTMB` 0.7.1; that environment has not been verified here. To attempt a historical rerun, first recover the recorded source and preparation files and verify every SHA-256 in the receipt, including the runner and point-fit recipe, in an isolated copy. The historical runner expects the point recipe under its original filename. Install the recorded versions, then run the [archive provenance check](downloads/extensions/check-red-knots-historical.R) in that isolated copy. It checks the four recorded file hashes and both version numbers and stops on a mismatch. Run the historical `init` in a new directory and require its strict displayed-fit checks to pass before running any replicates. In that isolated copy, after placing the recorded historical recipe at its original path, the checks and initialization are:
+
+```sh
+Rscript --vanilla tutorial/downloads/extensions/check-red-knots-historical.R
+Rscript --vanilla tutorial/downloads/extensions/bootstrap-red-knots-intercept.R init analysis/cache/red-knot-historical
+```
+
+These instructions do not establish that the historical environment can currently be recreated. The saved intervals above remain the source for the published figure.

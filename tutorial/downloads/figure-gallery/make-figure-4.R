@@ -87,15 +87,21 @@ score_panels <- do.call(rbind, score_panels)
 loading_panels <- do.call(rbind, loading_panels)
 score_panels$pair <- factor(score_panels$pair, levels = axis_names)
 loading_panels$pair <- factor(loading_panels$pair, levels = axis_names)
-loading_panels$label_x <- NA_real_
-loading_panels$label_y <- NA_real_
-for (lev in c("B", "W")) for (pair in axis_names) {
-  idx <- which(loading_panels$level == lev & loading_panels$pair == pair)
-  ordering <- idx[order(atan2(loading_panels$y[idx], loading_panels$x[idx]))]
-  angle <- seq(-pi, pi, length.out = 11L)[-11L]
-  loading_panels$label_x[ordering] <- 4.15 * cos(angle)
-  loading_panels$label_y[ordering] <- 4.15 * sin(angle)
-}
+# Angles in trait-key order for the archived projections. The ring keeps labels
+# clear of the points; the six layouts avoid crossings with leaders or arrows.
+label_angles <- list(
+  `B Axes 1-2` = c(-11, 41, 73, 86, 2, -79, -42, -25, 15, 28),
+  `B Axes 1-3` = c(7, 46, 92, -32, -6, 79, 62, 33, 20, -19),
+  `B Axes 2-3` = c(96, 61, 81, -1, -129, 135, 122, 109, 48, -19),
+  `W Axes 1-2` = c(-40, 6, -7, 149, -55, -27, -68, -81, -94, -107),
+  `W Axes 1-3` = c(19, 4, 48, -130, 35, 100, 87, 61, 74, -93),
+  `W Axes 2-3` = c(160, 105, 92, -66, 134, 79, 118, 173, 147, -167)
+)
+panel_key <- paste(loading_panels$level, loading_panels$pair)
+angle <- mapply(function(panel, trait) label_angles[[panel]][trait],
+                panel_key, loading_panels$trait_number) * pi / 180
+loading_panels$label_x <- 4.45 * cos(angle)
+loading_panels$label_y <- 4.45 * sin(angle)
 
 ordination_panel <- function(lev, title, point_colour) {
   s <- score_panels[score_panels$level == lev, , drop = FALSE]
@@ -128,7 +134,7 @@ ordination_panel <- function(lev, title, point_colour) {
     geom_label(data = l,
                aes(x = label_x, y = label_y,
                    label = as.character(trait_number)),
-               size = 2.25, linewidth = 0, label.padding =
+               size = 2.65, fontface = "bold", linewidth = 0, label.padding =
                  grid::unit(0.04, "lines"), fill = "white",
                colour = "#17252D") +
     facet_wrap(~pair, nrow = 1) +

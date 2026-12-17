@@ -34,23 +34,18 @@ Negative. Higher-than-average intercepts go with lower-than-average slopes.
 The univariate simulation uses 36 animals measured at seven temperatures. Its
 fitted intercept variance was 0.285, slope variance 0.121, intercept--slope
 covariance -0.063, and residual variance 0.312. These values belong to one
-simulated dataset. Use them to calculate repeatability at the reference
-temperature and one unit above it:
+simulated dataset. Use them to calculate repeatability at 1.5 units below the reference and 0.5 units above it.
 
 ```{r}
 #| echo: true
-temperature <- c(0, 1)
+temperature <- c(-1.5, 0.5)
 between_variance <- 0.285 + 2 * temperature * (-0.063) +
   temperature^2 * 0.121
 repeatability <- between_variance / (between_variance + 0.312)
 data.frame(temperature, between_variance, repeatability)
 ```
 
-At the reference temperature, among-animal variance is 0.285 and repeatability
-is about 0.477. One unit above the reference, the negative intercept--slope
-covariance makes the variance slightly smaller, about 0.280, and repeatability
-about 0.473. The plotted curve shows this balance across the temperature
-range.
+At −1.5, the among-animal variance is about 0.746 and repeatability is about 0.705. At +0.5, the variance is about 0.252 and repeatability is about 0.447. The intercept–slope covariance contributes in opposite directions on either side of the reference temperature.
 
 ## A complete univariate fit in glmmTMB
 
@@ -119,7 +114,7 @@ Use the checked covariance matrix to calculate repeatability at the same two tem
 ```{r}
 #| eval: false
 #| echo: true
-temperature <- c(0, 1)
+temperature <- c(-1.5, 0.5)
 slope_covariance <- as.matrix(glmmTMB::VarCorr(fit_univariate)$cond$individual)
 between_variance <- slope_covariance["(Intercept)", "(Intercept)"] +
   2 * temperature * slope_covariance["(Intercept)", "temp_c"] +

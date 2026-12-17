@@ -22,7 +22,7 @@ Numerical health asks whether the selected optimization is internally stable. Mo
 
 ## Checks for the current examples
 
-Start with the fit records in [Arctic charr](charr.html#fit-the-same-question-in-both-packages) and [Dogs](dogs-main-ten.html#fit-the-same-model-in-both-packages). Both lessons report a fit that stopped but exceeded the gradient threshold. Predict which attempt you would carry forward before reading the diagnostics below.
+Start with the fit records in [Arctic charr](charr.html#fit-the-same-question-in-both-packages) and [Dogs](dogs-main-ten.html#fit-the-same-model-in-both-packages). Check the reported convergence, Hessian and gradient before using the estimates.
 
 ## Audit the data before fitting
 
@@ -34,12 +34,11 @@ The point-fit screen asks for convergence code zero, a positive-definite Hessian
 
 | Current example | Fit attempt | Maximum absolute gradient | What to do |
 |---|---|---:|---|
-| Arctic charr | Checked Mac `glmmTMB` continuation | 0.0016 | This fit passed. If your run fails, save its diagnostics and use the [archived Charr comparison](charr.html#compare-distance-and-exit-time-at-two-levels). |
-| Arctic charr | Recorded `gllvmTMB` continuation | 0.0568 | This attempt missed the screen. For a new fit, use the [fresh Charr checks](charr.html#fresh-charr-interval). |
+| Arctic charr | Constrained five-trait `glmmTMB` fit | 0.0071 | Compare convergence, Hessian and gradient with the [lesson](charr.html#fit-the-same-question-in-both-packages). |
 | Ten-score dogs | Independent `glmmTMB` start | 0.0373 | Compare with the `gllvmTMB` start and the mapped-start continuation. |
 | Ten-score dogs | `glmmTMB` mapped start with BFGS continuation | 0.00317 | This fit passed the point-fit screen. Check the reconstructed matrices before drawing an interpretation. |
 
-These receipts describe particular fits. A fresh run can give different diagnostics. If the [Charr retry](charr.html#fresh-charr-interval) still misses the screen, the checked `glmmTMB` fallback gives fresh point estimates only. The archived figure intervals remain with the fits and bootstrap campaigns that generated them.
+These receipts describe particular fits. A fresh run can give different diagnostics. The [Charr fitting script](charr.html#fresh-charr-interval) gives fresh point estimates when the fit passes. The archived figure intervals remain with the fits and bootstrap campaigns that generated them.
 
 ### Decide what a boundary warning means
 
@@ -69,7 +68,13 @@ Use the diagnostic to choose the next question, rather than treating the plot as
 
 ## Common failures and what to do next
 
-Read each card heading to identify the symptom, then consider what it may mean and which check to try next. Each card keeps the advice together on a narrow screen.
+Read each card heading to identify the symptom, then consider what it may mean and which check to try next. Match the warning to the fields reported by the package you used.
+
+| Check | `glmmTMB` | `gllvmTMB` |
+|---|---|---|
+| Optimizer convergence | `fit$fit$convergence` | `fit$fit_health$convergence` |
+| Positive Hessian | `fit$sdr$pdHess` | `fit$fit_health$pd_hessian` |
+| Largest absolute gradient | `max(abs(fit$sdr$gradient.fixed))` | `fit$fit_health$max_gradient` |
 
 ::: {.common-failure-cards}
 ::: {.failure-card}

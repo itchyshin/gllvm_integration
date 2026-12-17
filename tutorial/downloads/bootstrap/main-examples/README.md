@@ -1,12 +1,12 @@
 # Recalculate the charr and dog bootstrap intervals
 
-These two compressed files contain derived target values from the retained paired parametric-bootstrap refits. Each row is one target from one retained refit. The `draw` number was freshly assigned after shuffling; it is not the campaign's original replicate number. Rows from the same draw remain together so that between-minus-within contrasts retain their pairing.
+These two compressed files contain derived target values from retained parametric-bootstrap refits. Each row is one target from one retained refit. The `draw` number identifies a retained dataset within the exported file. Rows from the same draw remain together so that between-minus-within contrasts retain their pairing.
 
 The files contain no animal records, subject IDs, seeds, fitted model objects, campaign replicate numbers, or response hashes. They are analysis results, not the raw study data.
 
-| Example | Attempted refits | Retained paired draws | Included targets |
+| Example | Simulated datasets | Retained draws | Included targets |
 |---|---:|---:|---|
-| Arctic charr | 2,000 | 1,066 | Between- and within-fish correlations, their direct contrasts, communalities, communality contrasts, and repeatabilities |
+| Arctic charr | 400 | 383 | Between- and within-fish correlations, their direct contrasts, communalities, communality contrasts, and repeatabilities |
 | Dogs | 1,200 | 1,095 | Between- and within-dog correlations, their direct contrasts, communalities, communality contrasts, and repeatabilities |
 
 Run the included base-R script from the repository root:

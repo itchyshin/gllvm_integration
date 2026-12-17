@@ -13,6 +13,7 @@ DOWNLOAD_FILES = (
     "README-own-data.md",
     "charr-nine-data-audit.csv",
     "compare-fresh-points.R",
+    "read-fresh-fit.R",
     "dogs-ten-data-audit.csv",
     "make-ordination-teaching.R",
     "ordination-teaching-data.csv",

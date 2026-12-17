@@ -51,7 +51,7 @@ point_recipe_hash <- hash_file(point_script)
 script_hash <- hash_file(this_script)
 engine_version <- as.character(utils::packageVersion("gllvmTMB"))
 r_version <- as.character(getRversion())
-build_helper <- file.path(root, "tutorial/downloads/charr/read-fresh-fit.R")
+build_helper <- file.path(root, "tutorial/downloads/read-fresh-fit.R")
 source(build_helper)
 build_sha256 <- digest::digest(
   lapply(c("gllvmTMB", "TMB", "Matrix"), fit_package_build), algo = "sha256"

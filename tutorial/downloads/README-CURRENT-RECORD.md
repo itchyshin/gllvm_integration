@@ -1,6 +1,6 @@
 # Companion records
 
-The current worked examples are nine-trait Arctic charr and ten-score dogs. The reproduction ZIP includes the inputs under `tutorial/data/`, the fitting and plotting scripts, and the saved results. The charr and dog draws in `tutorial/downloads/bootstrap/main-examples/` support recalculating the published interval endpoints from retained targets. See the tutorial's Report and reproduce page for the commands.
+The current worked examples are five-trait Arctic charr and ten-score dogs. The reproduction ZIP includes the inputs under `tutorial/data/`, the fitting and plotting scripts, and the saved results. The charr and dog draws in `tutorial/downloads/bootstrap/main-examples/` support recalculating the published interval endpoints from retained targets. See the tutorial's Report and reproduce page for the commands.
 
 ## Archived four-trait red-knot campaign
 

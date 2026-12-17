@@ -11,12 +11,12 @@ HERE = Path(__file__).resolve().parent
 DATA = HERE / "data"
 
 DESCRIPTIONS = {
-    "charr-trait-key.csv": "Nine readable Arctic charr trait labels in figure order.",
-    "charr-correlations.csv": "All 72 between- and within-fish correlation estimates and paired percentile limits; 1,066 retained refits.",
-    "charr-communalities.csv": "Between- and within-fish communality estimates and paired percentile limits; 1,066 retained refits.",
-    "charr-repeatability.csv": "Nine repeatability estimates and paired percentile limits; 1,066 retained refits.",
+    "charr-trait-key.csv": "Five readable Arctic charr trait labels in figure order.",
+    "charr-correlations.csv": "All 20 between- and within-fish correlation estimates and percentile limits from 383 retained refits.",
+    "charr-communalities.csv": "Between- and within-fish communality estimates and percentile limits from 383 retained refits.",
+    "charr-repeatability.csv": "Five repeatability estimates and percentile limits from 383 retained refits.",
     "charr-ordination-coordinates.csv": "ID-free, separately rotated between- and within-fish score coordinates for the 1,185-fish, two-occasion teaching data.",
-    "charr-ordination-loadings.csv": "Nine trait loadings at each level after separate varimax rotations.",
+    "charr-ordination-loadings.csv": "Five trait loadings at each level after separate varimax rotations.",
     "dogs-trait-key.csv": "Ten dog trait labels in the Figure 3 order.",
     "dogs-correlations.csv": "All 90 between- and within-dog correlation estimates and paired percentile limits; 1,095 retained refits.",
     "dogs-figure4-trait-key.csv": "Ten numeric figure labels and readable dog trait names.",
@@ -44,6 +44,7 @@ with manifest.open("w", newline="", encoding="utf-8") as stream:
     writer = csv.DictWriter(
         stream,
         fieldnames=["file", "rows", "sha256", "description", "privacy_note"],
+        lineterminator="\n",
     )
     writer.writeheader()
     for path in files:

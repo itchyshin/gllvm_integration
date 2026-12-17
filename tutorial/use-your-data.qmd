@@ -203,6 +203,20 @@ head(my_long[c("individual", "occasion", "temperature_between", "temperature_wit
 
 `temperature_between` compares individuals with different average temperatures. `temperature_within` compares each visit with that individual's own average. The helper stops when either source of variation is absent. Use the [temperature range check](random-slopes.html#a-complete-univariate-fit-in-glmmtmb) on one row per visit to see where your within-animal data support comparisons. If that support is too sparse for the question, narrow the comparison or stop before fitting and interpreting it. Separating predictor effects changes the mean model and the covariance described after adjustment.
 
+### Put the predictor on a useful scale
+
+Use one record per retained visit to calculate the scale. Use the same standard deviation for the between- and within-individual terms so both slopes describe the same temperature increment. Skip this block if you are fitting an intercept-only model.
+
+```r
+visits <- my_long[!duplicated(my_long$occasion), ]
+temperature_sd <- sd(visits$temperature)
+stopifnot(is.finite(temperature_sd), temperature_sd > 0)
+my_long$temperature_between <- (my_long$temperature_between -
+  mean(visits$temperature)) / temperature_sd
+my_long$temperature_within <- my_long$temperature_within / temperature_sd
+head(my_long[c("temperature_between", "temperature_within")])
+```
+
 ## Fit a small first model
 
 The next code blocks are for you to copy and run in your own R session. The tutorial build does not execute them because they need your data, so the fitted objects and output will be specific to your analysis.
@@ -270,23 +284,41 @@ c(prepared_responses = nrow(my_long), fitted_responses = nobs(fit_glmm))
 stopifnot(nobs(fit_glmm) == nrow(my_long))
 ```
 
-### Check your glmmTMB fit
-
-```{r, eval=FALSE}
-summary(fit_glmm)
-glmmTMB::diagnose(fit_glmm)
-
-glmm_gradient <- max(abs(fit_glmm$sdr$gradient.fixed))
-stopifnot(isTRUE(fit_glmm$fit$convergence == 0L), isTRUE(fit_glmm$sdr$pdHess),
-          is.finite(fit_glmm$fit$objective), is.finite(glmm_gradient),
-          glmm_gradient <= 0.01)
-```
-
-Use the [interval guide](uncertainty.html#start-with-the-quantity-you-want-to-estimate) to plan uncertainty for your `glmmTMB` fit.
-
 </details>
 
 ## Check the object you fitted
+
+### Check your glmmTMB fit
+
+```{r, eval=FALSE}
+glmm_checks <- function(fit) {
+  data.frame(convergence = fit$fit$convergence,
+             positive_hessian = isTRUE(fit$sdr$pdHess),
+             maximum_absolute_gradient = max(abs(fit$sdr$gradient.fixed)),
+             objective = fit$fit$objective)
+}
+glmm_passes <- function(x) {
+  isTRUE(x$convergence == 0 && x$positive_hessian &&
+         is.finite(x$maximum_absolute_gradient) &&
+         x$maximum_absolute_gradient <= 0.01 && is.finite(x$objective))
+}
+checks <- glmm_checks(fit_glmm)
+checks
+if (!glmm_passes(checks)) {
+  start <- fit_glmm$obj$env$parList(fit_glmm$fit$par)[c("beta", "betadisp", "theta")]
+  retry_glmm <- update(fit_glmm, start = start, control = glmmTMBControl(
+    optimizer = optim, optArgs = list(method = "BFGS"),
+    optCtrl = list(maxit = 1500, reltol = 1e-11)
+  ))
+  retry_checks <- glmm_checks(retry_glmm)
+  print(retry_checks)
+  if (!glmm_passes(retry_checks) || nobs(retry_glmm) != nrow(my_long))
+    stop("The retry missed the screen. Save both sets of diagnostics before proceeding.")
+  fit_glmm <- retry_glmm
+}
+```
+
+The retry uses the same model and data. If it fails, run `glmmTMB::diagnose()` on both objects and use [Diagnostics](diagnostics.html#common-failures-and-what-to-do-next). For uncertainty, see the [interval guide](uncertainty.html#start-with-the-quantity-you-want-to-estimate).
 
 ### Check your gllvmTMB fit {#check-your-gllvmtmb-fit}
 
@@ -383,7 +415,7 @@ if (mode == "smoke") {
 }
 ```
 
-The 39 usable-draw mathematical floor and 80% retention rule are minimum screens, not evidence of nominal coverage or stable endpoints. The worked interval run attempts 999 refits; investigate missing pairs and add refits if needed. Record attempted, failed, usable and unusable counts, and check whether more refits change endpoints. This is a **model-conditional** interval. The fitted model passes the numerical screen before resampling. For the refits, this package route drops failed fits and nonzero optimizer codes, then the lesson requires finite paired correlations. The saved charr and dog campaigns used additional eligibility rules for both engines; see [Uncertainty](uncertainty.html#compare-the-bootstrap-records).
+The 39 usable-draw mathematical floor and 80% retention rule are minimum screens, not evidence of nominal coverage or stable endpoints. The worked interval run attempts 999 refits; investigate missing pairs and add refits if needed. Record attempted, failed, usable and unusable counts, and check whether more refits change endpoints. This is a **model-conditional** interval. The fitted model passes the numerical screen before resampling. For the refits, this package route drops failed fits and nonzero optimizer codes, then the lesson requires finite paired correlations. This 80% threshold is a rule for this starter. The saved analyses apply their own checks. Charr used one engine and retained 383 of 400. Dogs used a paired screen, and the Red knots example retained 1,361 of 2,000 under its separate screen. For the details, see [Uncertainty](uncertainty.html#compare-the-bootstrap-records).
 
 ::: {.callout-warning}
 ## Do not choose an effective sample size by copying an example

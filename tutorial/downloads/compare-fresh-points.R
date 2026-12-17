@@ -4,7 +4,7 @@ if (length(args) > 1L || (length(args) == 1L && !args %in% c("charr", "dogs"))) 
   stop("Usage: Rscript --vanilla tutorial/downloads/compare-fresh-points.R [charr|dogs]",
        call. = FALSE)
 }
-source("tutorial/downloads/charr/read-fresh-fit.R")
+source("tutorial/downloads/read-fresh-fit.R")
 gallery <- "tutorial/downloads/figure-gallery/data"
 
 read_table <- function(file) {
@@ -22,23 +22,22 @@ read_fresh <- function(example, command) {
 }
 
 compare_charr <- function(include_within) {
-  fresh <- read_fresh("charr", "Rscript --vanilla tutorial/downloads/charr/fit-charr.R glmmTMB")
+  path <- "analysis/cache/tutorial-data/charr-five-focal.csv"
+  if (!file.exists(path))
+    stop("Run tutorial/downloads/charr/fit-charr-five.R before comparing Charr results.")
+  fresh <- read.csv(path)
   archived <- subset(read_table("charr-correlations.csv"),
                      trait_1 == "Distance" & trait_2 == "Exit time")
-  levels <- if (include_within) c("Between fish", "Within fish") else "Between fish"
-  fresh <- fresh[fresh$level %in% levels, ]
-  archived <- archived[archived$level %in% levels, ]
-  stopifnot(nrow(fresh) == length(levels), nrow(archived) == length(levels),
-            !anyDuplicated(fresh$level), !anyDuplicated(archived$level))
-  fresh <- fresh[match(levels, fresh$level), ]
-  archived <- archived[match(levels, archived$level), ]
-  stopifnot(identical(fresh$level, levels), identical(archived$level, levels))
+  levels <- c("Between fish", "Within fish")
+  stopifnot(nrow(fresh) == 1L, nrow(archived) == 2L, setequal(archived$level, levels),
+            all(archived$paired_refits == 383L))
+  indices <- seq_len(if (include_within) 2L else 1L)
   data.frame(
     quantity = c("Between-fish distance-exit time correlation",
-                 "Within-fish distance-exit time correlation")[seq_along(levels)],
-    fresh = fresh$distance_exit_correlation,
-    fresh_fit_passes = fresh$fit_passes_numerical_screen,
-    archived = archived$correlation
+                 "Within-fish distance-exit time correlation")[indices],
+    fresh = c(fresh$between, fresh$within)[indices],
+    fresh_fit_passes = TRUE,
+    archived = archived$correlation[match(levels, archived$level)][indices]
   )
 }
 

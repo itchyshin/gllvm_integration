@@ -2,9 +2,9 @@
 
 A practical guide to separating associations between individuals from associations within individuals using generalised linear latent variable models.
 
-[Read the tutorial](https://itchyshin.github.io/gllvm_integration/) or [download the reproducibility ZIP](https://itchyshin.github.io/gllvm_integration/downloads/reproduction.zip). The main examples follow nine Arctic charr behaviours and ten dog behaviour scores through matched `glmmTMB` and `gllvmTMB` workflows. The six-trait red-knot example and simulated random slopes are extensions.
+[Read the tutorial](https://itchyshin.github.io/gllvm_integration/) or [download the reproducibility ZIP](https://itchyshin.github.io/gllvm_integration/downloads/reproduction.zip). The main examples follow five Arctic charr behaviours and ten dog behaviour scores through multivariate mixed models. The six-trait red-knot example and simulated random slopes are extensions.
 
-The three teaching datasets are included in `tutorial/data/`. The dog extract uses randomized IDs. See [data sources and acknowledgements](tutorial/data/README.md).
+The three teaching datasets are included in `tutorial/data/`. The dog extract uses randomized IDs. See the [three dataset codebooks](tutorial/data/README.md#codebooks) and [data sources and acknowledgements](tutorial/data/README.md).
 
 Use R with `readxl` and `digest` to prepare the datasets, and install `glmmTMB` for the first Charr fit. The Dogs fit and the own-data bootstrap also use the experimental `gllvmTMB` package. Install the tested 0.9.1 source build in a fresh R session:
 

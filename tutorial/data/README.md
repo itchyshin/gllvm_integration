@@ -44,3 +44,38 @@ ID mapping private and outside this repository and all tutorial bundles.
 - Swafford et al. (2023), *Behavior Data Commons*, DOI
   [10.62291/UBOQ4994](https://doi.org/10.62291/UBOQ4994). Follow the preferred
   dataset citation shown by the Data Commons.
+
+## Codebooks
+
+### Arctic charr
+
+A row describes one fish in one open-field trial. Combine `Morph` and `Indiv` for the fish identifier. `Replicate` (A or B) identifies its repeat trial, seven days apart. `Round` is the order within a testing day, and `Trial` is the order within a morph. `Treatment` is enriched (E) or plain (P); `Tank`, `Arena` and `Twosome` describe the rearing tank, testing arena and team.
+
+| Columns | Meaning and units |
+|---|---|
+| `Dtot`, `Exit.time` | Total distance (cm) and latency to first leave shelter (s) in the 20-minute trial |
+| `*.freq`, `*.duration` | Zone visits (counts) and time in the zone (s). The workbook uses `Center` for centre. |
+| `Ang.vel`, `Velocity.initial`, `Velocity` | Absolute angular velocity (degrees/s), mean swimming velocity (cm/s), and mean velocity divided by total length (1/s) |
+| `W1`, `FL1`, `TL1` | Weight at tagging (g), fork length (cm), and total length (cm) |
+| `W`, `FL`, `TL` | Corresponding measurements after the trial |
+| `T1`, `T2`, `Tmean` | Water temperatures at the start and end, and their average (°C) |
+| `SGR` | Specific growth rate from the log change in weight, in percent per day |
+
+The [original Charr codebook](https://doi.org/10.5061/dryad.xgxd254q2) defines the collection fields. The tutorial uses distance, exit time, centre visits, border duration and angular velocity.
+
+### Dogs
+
+`dog_id` is the pseudonymous individual key. `study_year` runs from 0 through 8 and identifies the annual record. The `score_` columns are owner-reported C-BARQ subscale scores. The [score audit](../downloads/dogs-ten-data-audit.csv) identifies the ten retained subscales and the four omitted subscales. The [Figure 4 trait key](../downloads/figure-gallery/data/dogs-figure4-trait-key.csv) gives the labels used in the lesson.
+
+### Red knots
+
+A row describes one bird in one diet period. `RNR` is the bird key. `year` is 0 or 1 for the first or second study year, and `replicate` identifies the period within year. `age` and `sex` are the study's age-class and sex codes.
+
+| Columns | Meaning and units |
+|---|---|
+| `diet` | H is whole mudsnails (*Peringia ulvae*, formerly *Hydrobia ulvae*). T is Trouvit trout pellets. |
+| `mass`, `gizzard`, `BMR_W` | Body mass (g), estimated gizzard mass (g), and basal metabolic rate (W) |
+| `exploration` | Fraction of time walking on patches or searching in the test arena |
+| `activity`, `feeding` | Fractions of in-view time active or feeding in the aviary. These were recorded in the second study year. |
+
+The other workbook fields are source metadata. See [Kok et al.](https://doi.org/10.1086/704593) and [Mathot et al.](https://doi.org/10.1242/jeb.231993) for the protocols.

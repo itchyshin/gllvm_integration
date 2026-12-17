@@ -20,7 +20,7 @@ The [data notes](data/README.md) give the sources and checksums. Use the [run in
 
 | Example | Source records | Analysis records | Repeated structure | Responses used |
 |---|---:|---:|---|---|
-| Arctic charr | 2,370 trials | 2,370 trials; 21,278 observed values | 1,185 fish; two trials each | Nine behaviours selected for the teaching analysis; see the [prepared trait list](charr.html#read-the-six-panel-result) |
+| Arctic charr | 2,370 trials | 2,370 trials; 11,798 observed values | 1,185 fish; two trials each | Five behaviours selected for the teaching analysis; see the [prepared trait list](charr.html#read-the-six-panel-result) |
 | Dogs | 900 annual records | 900 records; 9,000 scores | 100 dogs; nine years each | Ten scores with fewer than half their responses at zero |
 
 Start with [two trials from one fish](charr.html#look-at-two-trials-from-one-fish). The same fish number can occur in different forms, so combine form and fish number before using trial to mark a repeat. If a trait is missing on a trial, the other recorded traits can still contribute to the fit. The [red-knot extension](red-knots.html#keep-each-observed-response) gives a second example where the occasion is a study period.
@@ -37,7 +37,7 @@ Start with [two trials from one fish](charr.html#look-at-two-trials-from-one-fis
 
 ## Prepare the records you will analyse
 
-The nine-trait charr example is the main route, so begin by opening its
+The five-trait charr example is the main route, so begin by opening its
 workbook and identifying one fish's two trials. The `Morph` and `Indiv`
 columns together identify the fish; `Replicate` identifies the trial.
 

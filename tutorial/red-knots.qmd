@@ -68,7 +68,7 @@ The script stores the six-trait analysis data in `analysis/cache/tutorial-data/r
 
 The between-bird covariance describes differences among birds in this model. The within-period covariance describes how trait departures co-vary within a bird-period. Traits in the same period were not necessarily measured at the same moment, so “within-period” does not mean simultaneous measurement. These associations may reflect short-term conditions and differences in when or how each measure was taken.
 
-There are no diet or year terms in this example. Therefore the estimated between-bird component may include variation associated with the study design. We omit those predictors to keep attention on the two covariance levels, not because they are unimportant.
+Each bird received both diets twice in each study year. In the data, **H** denotes whole mudsnails (*Peringia ulvae*, formerly *Hydrobia ulvae*) and **T** denotes Trouvit trout pellets [@kok2019within; @mathot2020redknots]. The intercept-only model describes how traits vary together across periods that include these diet switches. Use the [diet comparison](#what-changes-when-we-account-for-diet) to see how estimating a separate mean for each diet changes the within-bird correlations.
 
 Each response has its own intercept. At each level, the model represents covariance as shared axes plus trait-specific variance. In the code, `d = 2` means two shared axes. The formulae below show the matched structures; the linked runner records the seed, optimizer settings and other fitting controls used for the checked results.
 
@@ -250,13 +250,32 @@ You should see 1,361 retained refits. Use their contrasts to read the interval f
 round(quantile(mass_gizzard$value, c(0.025, 0.975)), 2)
 ```
 
+## What changes when we account for diet?
+
+We fitted the same six traits and two axes per level in `glmmTMB`, twice on the identical 2,101 observed values. The second fit includes `trait:diet`, which lets the mean of each trait differ between diets. Both fits passed the numerical screen. Because each bird received both diets, the comparison helps us see how the switches contribute to the within-bird associations.
+
+| Within-bird correlation | Intercepts only | Trait-specific diet means |
+|---|---:|---:|
+| Gizzard mass and feeding | 0.663 | 0.099 |
+| Activity and feeding | −0.293 | 0.342 |
+
+AIC fell from 5,395.5 to 4,913.1. The gizzard–feeding association became much weaker and the activity–feeding association changed sign. These are point estimates. The figure and saved intervals describe the intercept-only fit. The adjusted estimates describe departures from the expected values for each diet. They do not establish uncertainty for the change in correlation or distinguish diet effects from other changes across periods.
+
+To reproduce the comparison, run the [diet fit script](downloads/extensions/compare-red-knots-diet.R) from the project folder.
+
+```sh
+Rscript --vanilla tutorial/downloads/extensions/compare-red-knots-diet.R
+```
+
+The [fit table](downloads/extensions/red-knots-diet-sensitivity.csv) records the two gradients and model scores.
+
 ## Finish the example
 
 **Report the saved result.** Body mass and gizzard mass were positively associated at both levels. The correlation between birds was more positive than the correlation within periods (between minus within 0.62, 95% bootstrap interval 0.26 to 0.84). For activity and feeding, the between-bird interval spans substantial negative and positive values. The strong point estimate leaves the direction uncertain.
 
 **What would I do with this result?** Gizzard mass and feeding were observed together only in year 1, so these records cannot tell us whether their association changed across years. The 2/2 between-bird interval also spans large negative and positive values. Report that uncertainty and the sampled period. For activity and feeding, the estimated between-minus-within contrast changes sign [across the tested ranks](#compare-the-tested-ranks). Report that rank sensitivity instead of choosing one sign as a general conclusion. If the question requires a comparison across years, collect joint measurements in both years or revise the question to match the available data.
 
-You’ve finished when you can explain the three sample counts, why the gizzard–feeding comparison has data from only one year, and which interval answers whether the mass–gizzard association differs between the two levels. [Next: Random slopes](random-slopes.html)
+You have finished when you can explain the three sample counts, why the gizzard–feeding comparison has data from only one year, and which interval answers whether the mass–gizzard association differs between the two levels. [Next: Random slopes](random-slopes.html)
 
 ## Go further
 
@@ -362,16 +381,7 @@ Rscript --vanilla tutorial/downloads/extensions/bootstrap-red-knots-pilot.R summ
 
 The summary counts attempted and usable replicates and gives reasons for exclusions. Ten replicates are a procedure check, not enough for an interval; the pilot intentionally writes no interval table. Keep the same R installation, package builds and input files between commands. This example was checked using R 4.6.0 and `gllvmTMB` 0.9.1; other versions need their own checks.
 
-### Recover the historical campaign recipe
-
-The archived [bootstrap runner](downloads/extensions/bootstrap-red-knots-intercept.R) remains unchanged. The [historical point-fit recipe](downloads/extensions/fit_red_knots_intercept_only-historical.R) matches the hash recorded in the [reference receipt](downloads/extensions/red-knots-intercept-bootstrap-reference.csv). The receipt records R 4.6.1 and `gllvmTMB` 0.7.1; that environment has not been verified here. To attempt a historical rerun, first recover the recorded source and preparation files and verify every SHA-256 in the receipt, including the runner and point-fit recipe, in an isolated copy. The historical runner expects the point recipe under its original filename. Install the recorded versions, then run the [archive provenance check](downloads/extensions/check-red-knots-historical.R) in that isolated copy. It checks the four recorded file hashes and both version numbers and stops on a mismatch. Run the historical `init` in a new directory and require its strict displayed-fit checks to pass before running any replicates. In that isolated copy, after placing the recorded historical recipe at its original path, the checks and initialization are:
-
-```sh
-Rscript --vanilla tutorial/downloads/extensions/check-red-knots-historical.R
-Rscript --vanilla tutorial/downloads/extensions/bootstrap-red-knots-intercept.R init analysis/cache/red-knot-historical
-```
-
-These instructions do not establish that the historical environment can currently be recreated. The saved intervals above remain the source for the published figure.
+For the historical software and runner, see [Report and reproduce](report-reproduce.html#recover-the-historical-campaign-recipe). []{#recover-the-historical-campaign-recipe}
 
 The 2/2 fits have nearly identical likelihoods and covariance estimates across packages. That agreement checks this matched implementation; it is not independent biological replication. The model remains a simplified Gaussian illustration. The response transformations, intercept-only mean structure, rank and design-linked missingness all matter to its interpretation.
 

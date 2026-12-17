@@ -27,6 +27,7 @@ project:
     - downloads/README-own-data.md
     - downloads/charr-nine-data-audit.csv
     - downloads/compare-fresh-points.R
+    - downloads/read-fresh-fit.R
     - downloads/dogs-ten-data-audit.csv
     - downloads/make-ordination-teaching.R
     - downloads/ordination-teaching-data.csv
@@ -105,8 +106,13 @@ website:
             text: Diagnostics
           - href: uncertainty.qmd
             text: Uncertainty
+          - href: complexity.qmd
+            text: Choosing latent rank
+          - href: ordination.qmd
+            text: Ordination
           - report-reproduce.qmd
-          - downloads.qmd
+          - href: downloads.qmd
+            text: Figures and code
 
 format:
   html:

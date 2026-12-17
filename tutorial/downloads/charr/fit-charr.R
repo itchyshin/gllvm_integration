@@ -11,7 +11,7 @@ if (!retry && (length(args) != 1L || !args[[1L]] %in% c("glmmTMB", "gllvmTMB")))
   stop("Choose glmmTMB, gllvmTMB, or gllvmTMB --retry.", call. = FALSE)
 }
 engine <- args[[1L]]
-source("tutorial/downloads/charr/read-fresh-fit.R")
+source("tutorial/downloads/read-fresh-fit.R")
 spec <- teaching_fit_spec("charr", engine)
 run_id <- begin_teaching_fit(spec)
 prepared_path <- spec$prepared_path

@@ -91,7 +91,7 @@ for (k in seq_len(nrow(correlations))) {
   )
   out <- out + 1L
   cell_rows[[out]] <- data.frame(
-    level = r$level, i = j, j = i, estimate = NA_real_,
+    level = r$level, i = j, j = i, estimate = r$estimate,
     label = interval_text, stringsAsFactors = FALSE
   )
 }
